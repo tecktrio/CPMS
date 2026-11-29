@@ -739,6 +739,9 @@ class InventoryProvider extends ChangeNotifier {
   InventoryProvider({required this.apiClient});
 
   List<StoreRoomModel> get storeRooms => _storeRooms;
+  bool get isLoadingStoreRooms => _isLoadingStoreRooms;
+  String? get storeRoomsError => _storeRoomsError;
+  bool get hasLoadedStoreRooms => _hasLoadedStoreRooms;
   List<ItemModel> get items => _items;
   List<ItemCategoryModel> get itemCategories => _itemCategories;
   List<PackagingMaterialModel> get packagingMaterials => _packagingMaterials;
@@ -749,6 +752,9 @@ class InventoryProvider extends ChangeNotifier {
 
   void clear() {
     _storeRoomsRequest++;
+    _isLoadingStoreRooms = false;
+    _hasLoadedStoreRooms = false;
+    _storeRoomsError = null;
     _itemsRequest++;
     _isLoading = false;
     _storeRooms = [];
@@ -794,6 +800,9 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   int _storeRoomsRequest = 0;
+  bool _isLoadingStoreRooms = false;
+  bool _hasLoadedStoreRooms = false;
+  String? _storeRoomsError;
 
   Future<void> loadStoreRooms({bool silent = false}) async {
     final request = ++_storeRoomsRequest;
@@ -804,19 +813,31 @@ class InventoryProvider extends ChangeNotifier {
         tenant == apiClient.activeTenantId &&
         token == apiClient.authToken;
 
-    if (!silent && _storeRooms.isEmpty) _setLoading(true);
+    _isLoadingStoreRooms = true;
+    _storeRoomsError = null;
+    if (!silent && _storeRooms.isEmpty) {
+      _setLoading(true);
+    } else {
+      notifyListeners();
+    }
     try {
       final data = await apiClient.get(ApiConstants.storeRooms)
           .timeout(const Duration(seconds: 12));
       if (!isCurrent()) return;
       _storeRooms = (data as List).map((item) => StoreRoomModel.fromJson(item)).toList();
+      _hasLoadedStoreRooms = true;
       _errorMessage = null;
     } catch (error) {
       if (!isCurrent()) return;
       _storeRooms = [];
-      _errorMessage = error.toString();
+      _hasLoadedStoreRooms = false;
+      _storeRoomsError = error.toString();
+      _errorMessage = _storeRoomsError;
     } finally {
-      if (isCurrent()) _setLoading(false);
+      if (isCurrent()) {
+        _isLoadingStoreRooms = false;
+        _setLoading(false);
+      }
     }
   }
 

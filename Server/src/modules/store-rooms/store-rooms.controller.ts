@@ -57,6 +57,8 @@ export class StoreRoomsController {
 
   @Get()
   @RequireAnyPermissions(
+    'permission.po.create',
+    'permission.po.update',
     'permission.storeroom.read',
     'permission.storeroom.create',
     'permission.storeroom.update',
@@ -64,7 +66,7 @@ export class StoreRoomsController {
   )
   @ApiOperation({
     summary: 'List all store rooms',
-    description: 'Returns all cold storage rooms with live stock allocation and utilization percentage. Requires storeroom permission.',
+    description: 'Returns live stock by store room for users with store room access or purchase order editing permissions.',
   })
   @ApiResponse({ status: 200, description: 'List of cold rooms with capacity stats' })
   @ApiResponse({ status: 403, description: 'Forbidden - Missing required permission' })

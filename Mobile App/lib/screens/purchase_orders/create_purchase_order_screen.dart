@@ -623,6 +623,31 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     return proceed == true;
   }
 
+  List<PurchaseOrderRoomStock> _availableRoomStock(
+    ItemModel item,
+    List<StoreRoomModel> rooms, {
+    PurchaseOrderItemModel? editing,
+  }) {
+    final saved = widget.existingPo?.items.where((line) => line.itemId == item.itemId) ?? [];
+    final pending = _orderItems.where((line) => line.itemId == item.itemId && line != editing);
+    int selectedFrom(Iterable<PurchaseOrderItemModel> lines, String roomId) =>
+        lines.expand((line) => line.stockAllocations)
+            .where((entry) => entry.storeRoomId == roomId)
+            .fold(0, (sum, entry) => sum + entry.packets);
+
+    final result = <PurchaseOrderRoomStock>[];
+    for (final room in rooms.where((room) => room.isActive)) {
+      final available = room.items.where((slot) => slot.itemId == item.itemId)
+          .fold<int>(0, (sum, slot) => sum + slot.quantity.floor());
+      final packets = available + selectedFrom(saved, room.storeRoomId) -
+          selectedFrom(pending, room.storeRoomId);
+      if (packets > 0) {
+        result.add((id: room.storeRoomId, name: room.roomName, packets: packets));
+      }
+    }
+    return result;
+  }
+
   Future<List<PurchaseOrderStockAllocation>?> _pickStock(
     ItemModel item,
     int packetsPerCarton,
@@ -639,23 +664,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     await inventory.loadStoreRooms(silent: true);
     if (!mounted) return null;
 
-    final saved = widget.existingPo?.items.where((line) => line.itemId == item.itemId) ?? [];
-    final pending = _orderItems.where((line) => line.itemId == item.itemId && line != editing);
-    int selectedFrom(Iterable<PurchaseOrderItemModel> lines, String roomId) =>
-        lines.expand((line) => line.stockAllocations)
-            .where((entry) => entry.storeRoomId == roomId)
-            .fold(0, (sum, entry) => sum + entry.packets);
-
-    final rooms = <PurchaseOrderRoomStock>[];
-    for (final room in inventory.storeRooms.where((room) => room.isActive)) {
-      final available = room.items.where((slot) => slot.itemId == item.itemId)
-          .fold<int>(0, (sum, slot) => sum + slot.quantity.floor());
-      final packets = available + selectedFrom(saved, room.storeRoomId) -
-          selectedFrom(pending, room.storeRoomId);
-      if (packets > 0) {
-        rooms.add((id: room.storeRoomId, name: room.roomName, packets: packets));
-      }
+    if (inventory.storeRoomsError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not check store room stock. Try again.')),
+      );
+      return null;
     }
+    final rooms = _availableRoomStock(item, inventory.storeRooms, editing: editing);
     if (rooms.isEmpty) return const [];
 
     return openCpmsPage<List<PurchaseOrderStockAllocation>>(
@@ -720,74 +735,41 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
   Widget _buildStoreRoomStockBadges(
     ItemModel item,
-    List<StoreRoomModel> storeRooms,
-  ) {
-    final roomBalances = <({String roomName, double qty})>[];
-    for (final room in storeRooms) {
-      final matches = room.items.where((sri) => sri.itemId == item.itemId);
-      if (matches.isNotEmpty) {
-        final roomQty = matches.fold<double>(0, (s, sri) => s + sri.quantity);
-        roomBalances.add((roomName: room.roomName, qty: roomQty));
-      }
-    }
-
-    if (roomBalances.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: const Color(0xFFFECACA)),
-          ),
-          child: const Text(
-            'No stock in store rooms (0)',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFFDC2626),
-            ),
-          ),
-        ),
-      );
-    }
+    InventoryProvider inventory, {
+    PurchaseOrderItemModel? editing,
+  }) {
+    final rooms = _availableRoomStock(item, inventory.storeRooms, editing: editing);
+    final labels = switch ((
+      inventory.isLoadingStoreRooms,
+      inventory.storeRoomsError,
+      inventory.hasLoadedStoreRooms,
+    )) {
+      (true, _, false) => ['Checking store room stock…'],
+      (_, String(), _) => ['Store room stock unavailable'],
+      (_, _, false) => ['Checking store room stock…'],
+      _ when rooms.isEmpty => ['No stock in store rooms (0)'],
+      _ => [for (final room in rooms) '${room.name}: ${room.packets} packets'],
+    };
 
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Wrap(
         spacing: 6,
         runSpacing: 4,
-        children: roomBalances.map((rb) {
-          final qtyText = rb.qty.truncateToDouble() == rb.qty
-              ? rb.qty.toInt().toString()
-              : rb.qty.toStringAsFixed(1);
-          final hasStock = rb.qty > 0;
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: hasStock
-                  ? const Color(0xFFEFF6FF)
-                  : const Color(0xFFFEF2F2),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: hasStock
-                    ? const Color(0xFFBFDBFE)
-                    : const Color(0xFFFECACA),
+        children: [
+          for (final label in labels)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
-            child: Text(
-              '${rb.roomName}: $qtyText',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: hasStock
-                    ? const Color(0xFF1D4ED8)
-                    : const Color(0xFFDC2626),
-              ),
-            ),
-          );
-        }).toList(),
+        ],
       ),
     );
   }
@@ -815,7 +797,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       title: editItem != null ? 'Edit order item' : 'Add order item',
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
-          final items = invProv.items;
+          final inventory = context.watch<InventoryProvider>();
+          final items = inventory.items;
           final filteredItems = items.where((i) {
             final q = itemSearchQuery.toLowerCase();
             return q.isEmpty ||
@@ -1095,7 +1078,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         it.itemType.replaceAll('_', ' '),
                                         style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                                       ),
-                                      _buildStoreRoomStockBadges(it, invProv.storeRooms),
+                                      _buildStoreRoomStockBadges(it, inventory, editing: editItem),
                                     ],
                                   ),
                                   onTap: () {
@@ -1480,7 +1463,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       ),
                                       _buildStoreRoomStockBadges(
                                         item,
-                                        context.read<InventoryProvider>().storeRooms,
+                                        invProv,
                                       ),
                                     ],
                                   ),
@@ -1542,6 +1525,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   ),
                   const SizedBox(height: 12),
 
+                  _buildStoreRoomStockBadges(_quickSelectedItem!, invProv),
+                  const SizedBox(height: 8),
                   // Inputs row: PKT/CTN, CTNS, Metrics, Add Button
                   LayoutBuilder(
                     builder: (context, constraints) {

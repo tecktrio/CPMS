@@ -1,9 +1,73 @@
+import 'dart:async';
+
+import 'package:cpms_mobile/core/network/api_client.dart';
+import 'package:cpms_mobile/providers/inventory_provider.dart';
+import 'package:cpms_mobile/providers/tenant_provider.dart';
+import 'package:cpms_mobile/screens/purchase_orders/create_purchase_order_screen.dart';
+import 'package:provider/provider.dart';
 import 'package:cpms_mobile/providers/purchase_order_provider.dart';
 import 'package:cpms_mobile/screens/purchase_orders/purchase_order_stock_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _StockClient extends ApiClient {
+  final rooms = Completer<dynamic>();
+
+  @override
+  Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
+    return switch (endpoint) {
+      '/store-rooms' => rooms.future,
+      '/items' => [{'item_id': 'test-id', 'item_name': 'test'}],
+      _ => [],
+    };
+  }
+}
+
 void main() {
+  testWidgets('PO search shows live stock by room after the read completes', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = _StockClient();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => TenantProvider(apiClient: api)),
+        ChangeNotifierProvider(create: (_) => InventoryProvider(apiClient: api)),
+        ChangeNotifierProvider(create: (_) => PurchaseOrderProvider(apiClient: api)),
+      ],
+      child: const MaterialApp(home: CreatePurchaseOrderScreen()),
+    ));
+    await tester.pumpAndSettle();
+    final search = find.byWidgetPredicate((widget) =>
+        widget is TextField &&
+        widget.decoration?.hintText == 'Search item title or specification to add...');
+    await tester.ensureVisible(search);
+    await tester.enterText(search, 'test');
+    await tester.pumpAndSettle();
+    expect(find.text('Checking store room stock…'), findsOneWidget);
+    expect(find.text('No stock in store rooms (0)'), findsNothing);
+
+    api.rooms.complete([
+      {
+        'store_room_id': 'cold',
+        'room_name': 'Cold room 1',
+        'items': [
+          {'item_id': 'test-id', 'quantity': 5},
+          {'item_id': 'test-id', 'quantity': 6},
+        ],
+      },
+      {
+        'store_room_id': 'dry',
+        'room_name': 'Dry room',
+        'items': [{'item_id': 'test-id', 'quantity': 3}],
+      },
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Cold room 1: 11 packets'), findsOneWidget);
+    expect(find.text('Dry room: 3 packets'), findsOneWidget);
+  });
+
   testWidgets('multiple rooms offer stock and cap packet selections', (tester) async {
     List<PurchaseOrderStockAllocation>? allocations;
     await tester.pumpWidget(MaterialApp(
