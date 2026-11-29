@@ -40,6 +40,27 @@ class CustomerModel {
   }
 }
 
+class PurchaseOrderStockAllocation {
+  const PurchaseOrderStockAllocation({
+    required this.storeRoomId,
+    required this.packets,
+  });
+
+  final String storeRoomId;
+  final int packets;
+
+  Map<String, dynamic> toJson() => {
+    'store_room_id': storeRoomId,
+    'packets': packets,
+  };
+
+  factory PurchaseOrderStockAllocation.fromJson(Map<String, dynamic> json) =>
+      PurchaseOrderStockAllocation(
+        storeRoomId: json['store_room_id'] as String,
+        packets: (json['packets'] as num).toInt(),
+      );
+}
+
 class PurchaseOrderItemModel {
   final String itemId;
   final String itemName;
@@ -48,6 +69,7 @@ class PurchaseOrderItemModel {
   final int cartons;
   final int totalPackets;
   final double quantityPerPacket;
+  final List<PurchaseOrderStockAllocation> stockAllocations;
   final String unit;
 
   // Lifecycle stage tracking fields
@@ -66,6 +88,7 @@ class PurchaseOrderItemModel {
     required this.cartons,
     int? totalPackets,
     this.quantityPerPacket = 1.0,
+    this.stockAllocations = const [],
     this.unit = '',
     this.completedCartons = 0,
     this.qcPassed = false,
@@ -76,6 +99,8 @@ class PurchaseOrderItemModel {
   }) : totalPackets = totalPackets ?? (packetPerCarton * cartons);
 
   double get totalQuantity => totalPackets * quantityPerPacket;
+  int get stockPackets => stockAllocations.fold(0, (sum, entry) => sum + entry.packets);
+  int get productionPackets => totalPackets - stockPackets;
 
   Map<String, dynamic> toJson() => {
         'item_id': itemId,
@@ -85,6 +110,7 @@ class PurchaseOrderItemModel {
         'cartons': cartons,
         'total_packets': totalPackets,
         'quantity_per_packet': quantityPerPacket,
+        'stock_allocations': stockAllocations.map((entry) => entry.toJson()).toList(),
         'unit': unit,
       };
 
@@ -96,6 +122,7 @@ class PurchaseOrderItemModel {
         'cartons': cartons,
         'total_packets': totalPackets,
         'quantity_per_packet': quantityPerPacket,
+        'stock_allocations': stockAllocations.map((entry) => entry.toJson()).toList(),
         'unit': unit,
         'completed_cartons': completedCartons,
         'qc_passed': qcPassed,
@@ -119,6 +146,9 @@ class PurchaseOrderItemModel {
       cartons: cartons,
       totalPackets: total,
       quantityPerPacket: qtyPerPacket,
+      stockAllocations: (json['stock_allocations'] as List? ?? const [])
+          .map((entry) => PurchaseOrderStockAllocation.fromJson(entry as Map<String, dynamic>))
+          .toList(),
       unit: json['unit'] ?? '',
       completedCartons: (json['completed_cartons'] as num?)?.toInt() ?? 0,
       qcPassed: json['qc_passed'] == true,

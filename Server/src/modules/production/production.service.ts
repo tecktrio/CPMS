@@ -15,6 +15,8 @@ import {
   PurchaseOrderDocument,
   PurchaseOrderStatus,
   PurchaseOrderActivity,
+  productionCartonsForItem,
+  stockPacketsForItem,
 } from '../../database/schemas/purchase-order.schema';
 import { AssignmentStaffService } from './assignment-staff.service';
 import {
@@ -73,7 +75,7 @@ export class ProductionService {
       (sum, a) => sum + (a.assigned_cartons || 0),
       0,
     );
-    const remainingBalance = Math.max(0, item.cartons - alreadyAssigned);
+    const remainingBalance = Math.max(0, productionCartonsForItem(item) - alreadyAssigned);
     if (dto.assigned_cartons > remainingBalance) {
       throw new BadRequestException(
         `Assigned cartons (${dto.assigned_cartons}) cannot exceed remaining balance (${remainingBalance} ctns) for "${item.item_name}"`,
@@ -288,7 +290,7 @@ export class ProductionService {
           (sum, a) => sum + (a.assigned_cartons || 0),
           0,
         );
-        const maxAllowed = Math.max(0, item.cartons - otherAssigned);
+        const maxAllowed = Math.max(0, productionCartonsForItem(item) - otherAssigned);
         if (dto.assigned_cartons > maxAllowed) {
           throw new BadRequestException(
             `Assigned cartons (${dto.assigned_cartons}) cannot exceed remaining PO balance (${maxAllowed} ctns)`,
@@ -394,10 +396,14 @@ export class ProductionService {
 
     for (const it of po.items) {
       it.completed_cartons = itemCompletions.get(it.item_id) || 0;
-      it.production_done = isItemProductionDone(assignmentsByItem.get(it.item_id) ?? []);
+      const finishedAssignments = isItemProductionDone(assignmentsByItem.get(it.item_id) ?? []);
+      const target = productionCartonsForItem(it);
+      it.production_done = stockPacketsForItem(it) > 0
+        ? target === 0 || (finishedAssignments && it.completed_cartons >= target)
+        : finishedAssignments;
       if (['PENDING', 'IN_PRODUCTION', 'PRODUCED'].includes(it.item_status)) {
-        if (it.completed_cartons === 0) it.item_status = 'PENDING';
-        else if (it.production_done) it.item_status = 'PRODUCED';
+        if (it.production_done) it.item_status = 'PRODUCED';
+        else if (it.completed_cartons === 0) it.item_status = 'PENDING';
         else it.item_status = 'IN_PRODUCTION';
       }
     }

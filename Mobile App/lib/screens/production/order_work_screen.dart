@@ -36,6 +36,9 @@ String workText(WorkRecord record, String key) => record[key]?.toString() ?? '';
 int _count(WorkRecord record, String key) =>
     (record[key] as num?)?.toInt() ?? 0;
 
+int _productionTarget(WorkRecord item) =>
+    (item['production_cartons'] as num?)?.toInt() ?? _count(item, 'cartons');
+
 String workDate(Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   return date == null ? '' : DateFormat.yMMMd().format(date.toLocal());
@@ -1243,8 +1246,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   Widget _planningPipeline(WorkRecord item) {
     final total = _count(item, 'cartons');
+    final target = _productionTarget(item);
+    final suppliedFromStock = total > 0 && target == 0;
     final stages = [
-      _PlanningProgress('PRODUCTION', _productionCartons(item), total),
+      _PlanningProgress(
+        suppliedFromStock ? 'FROM STOCK' : 'PRODUCTION',
+        suppliedFromStock ? total : _productionCartons(item),
+        suppliedFromStock ? total : target,
+      ),
       _PlanningProgress('QA', item['checked_at'] != null ? 1 : 0, 1),
       _PlanningProgress('PACKING', _count(item, 'packed_cartons'), total),
       _PlanningProgress('EXPORT', _count(item, 'shipped_cartons'), total),
@@ -1498,7 +1507,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             workText(item, 'qa_assignee').isNotEmpty ||
             item['checked_at'] != null,
       _AssignmentStage.supervisor =>
-        _remainingCartons(item) < _count(item, 'cartons'),
+        _productionTarget(item) == 0 ||
+            _remainingCartons(item) < _productionTarget(item),
       _ => item['${stage.staffKey}_assignment'] != null,
     };
     const green = Color(0xff098462);
@@ -1607,7 +1617,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   ) {
     final pending = _pendingAssignment;
     final editable = !_saving && pending == null && order['editable'] == true;
-    final total = _count(item, 'cartons');
+    final total = _productionTarget(item);
     final remaining = _remainingCartons(item);
     return SingleChildScrollView(
       key: ValueKey((
@@ -1621,6 +1631,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _planningItemHeader(item, overview: false),
+          if (_count(item, 'stock_packets') > 0)
+            Text(
+              "${_count(item, 'stock_packets')} packets from stock · "
+              "${_count(item, 'production_packets')} packets to produce",
+            ),
           const SizedBox(height: 20),
           switch (stage) {
             _AssignmentStage.quality => _planningSection(
@@ -1987,6 +2002,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(workText(item, 'item_name'), style: theme.textTheme.titleMedium),
+        if (_count(item, 'stock_packets') > 0)
+          Text(
+            "PO line: ${_count(item, 'production_packets')} packets to produce "
+            "after using ${_count(item, 'stock_packets')} from stock",
+          ),
         const SizedBox(height: 8),
         if (widget.workspace == DepartmentWorkspace.supervisor)
           for (final assignment in assignments)
@@ -2414,7 +2434,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   entry['assignment_id'] != editingAssignmentId),
         )
         .fold<int>(0, (sum, entry) => sum + _count(entry, 'assigned_cartons'));
-    return _count(item, 'cartons') - assigned;
+    return _productionTarget(item) - assigned;
   }
 
   String _assignmentSummary(WorkRecord assignment) => [
@@ -2451,7 +2471,8 @@ class _QualityItemCardState extends State<_QualityItemCard> {
     final item = widget.item;
     final checked = item['checked_at'] != null;
     final ordered = _count(item, 'cartons');
-    final ready = ordered > 0 && _count(item, 'completed_cartons') >= ordered;
+    final ready = ordered > 0 &&
+        _count(item, 'completed_cartons') >= _productionTarget(item);
     final savedRemark = workText(item, 'note');
     final action = _departmentItemAction(
       widget.editable && !ready ? 'Waiting for production' : 'Mark as checked',
@@ -2544,7 +2565,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
     final checked = item['checked_at'] != null;
     final waiting = checked
         ? null
-        : _count(item, 'completed_cartons') < ordered
+        : _count(item, 'completed_cartons') < _productionTarget(item)
         ? 'Waiting for production'
         : 'Waiting for QA';
     final canEdit = widget.editable && checked && !done && ordered > 0;

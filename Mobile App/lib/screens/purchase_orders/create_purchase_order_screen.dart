@@ -1,3 +1,4 @@
+import 'purchase_order_stock_picker.dart';
 import '../../widgets/cpms_page_title.dart';
 import 'purchase_order_panels.dart';
 import '../../widgets/cpms_form_page.dart';
@@ -622,6 +623,52 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     return proceed == true;
   }
 
+  Future<List<PurchaseOrderStockAllocation>?> _pickStock(
+    ItemModel item,
+    int packetsPerCarton,
+    int cartons, {
+    PurchaseOrderItemModel? editing,
+  }) async {
+    if (widget.existingPo != null && widget.existingPo!.status != 'DRAFT') {
+      return editing?.stockAllocations ?? const [];
+    }
+    final initial = editing?.itemId == item.itemId
+        ? editing!.stockAllocations
+        : const <PurchaseOrderStockAllocation>[];
+    final inventory = context.read<InventoryProvider>();
+    await inventory.loadStoreRooms(silent: true);
+    if (!mounted) return null;
+
+    final saved = widget.existingPo?.items.where((line) => line.itemId == item.itemId) ?? [];
+    final pending = _orderItems.where((line) => line.itemId == item.itemId && line != editing);
+    int selectedFrom(Iterable<PurchaseOrderItemModel> lines, String roomId) =>
+        lines.expand((line) => line.stockAllocations)
+            .where((entry) => entry.storeRoomId == roomId)
+            .fold(0, (sum, entry) => sum + entry.packets);
+
+    final rooms = <PurchaseOrderRoomStock>[];
+    for (final room in inventory.storeRooms.where((room) => room.isActive)) {
+      final available = room.items.where((slot) => slot.itemId == item.itemId)
+          .fold<int>(0, (sum, slot) => sum + slot.quantity.floor());
+      final packets = available + selectedFrom(saved, room.storeRoomId) -
+          selectedFrom(pending, room.storeRoomId);
+      if (packets > 0) {
+        rooms.add((id: room.storeRoomId, name: room.roomName, packets: packets));
+      }
+    }
+    if (rooms.isEmpty) return const [];
+
+    return openCpmsPage<List<PurchaseOrderStockAllocation>>(
+      context: context,
+      builder: (_) => PurchaseOrderStockPicker(
+        rooms: rooms,
+        packetsPerCarton: packetsPerCarton,
+        orderedPackets: packetsPerCarton * cartons,
+        initial: initial.where((entry) => rooms.any((room) => room.id == entry.storeRoomId)).toList(),
+      ),
+    );
+  }
+
   Future<void> _addQuickItemToPo() async {
     if (_quickSelectedItem == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -640,8 +687,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     }
 
     final selected = _quickSelectedItem!;
-    final confirmed = await _confirmLowStockIfNeeded(selected, p * c);
-    if (!confirmed || !mounted) return;
+    final stock = await _pickStock(selected, p, c);
+    if (stock == null || !mounted) return;
+    if (stock.isEmpty && !await _confirmLowStockIfNeeded(selected, p * c)) return;
+    if (!mounted) return;
 
     final qpp = selected.quantity;
     final newItem = PurchaseOrderItemModel(
@@ -650,6 +699,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       specification: selected.specification,
       packetPerCarton: p,
       cartons: c,
+      stockAllocations: stock,
       quantityPerPacket: qpp > 0 ? qpp : 1.0,
       unit: selected.measurementUnit,
     );
@@ -1209,9 +1259,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           return;
                         }
 
-                        final confirmed = await _confirmLowStockIfNeeded(
-                            selectedCatalogItem!, p * c);
-                        if (!confirmed || !mounted) return;
+                        final stock = await _pickStock(selectedCatalogItem!, p, c, editing: editItem);
+                        if (stock == null || !mounted || !ctx.mounted) return;
+                        if (stock.isEmpty && !await _confirmLowStockIfNeeded(selectedCatalogItem!, p * c)) return;
+                        if (!mounted || !ctx.mounted) return;
 
                         final newItem = PurchaseOrderItemModel(
                           itemId: selectedCatalogItem!.itemId,
@@ -1219,6 +1270,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           specification: selectedCatalogItem!.specification,
                           packetPerCarton: p,
                           cartons: c,
+                          stockAllocations: stock,
                           quantityPerPacket: qpp > 0 ? qpp : 1.0,
                           unit: selectedCatalogItem!.measurementUnit,
                         );
@@ -1777,9 +1829,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     }
 
     if (!mounted) return;
-    setState(() => _isSaving = false);
+    if (!ok) setState(() => _isSaving = false);
 
     if (ok) {
+      if (_orderItems.any((item) => item.stockAllocations.isNotEmpty) ||
+          (widget.existingPo?.items.any((item) => item.stockAllocations.isNotEmpty) ?? false)) {
+        await context.read<InventoryProvider>().loadStoreRooms(silent: true);
+        if (!mounted) return;
+      }
       final savedDraft = asDraft || (!isAdmin && widget.existingPo == null);
       final successMsg = savedDraft
           ? 'Purchase Order saved as draft!'
@@ -1891,6 +1948,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               ),
             ],
           ),
+          if (item.stockPackets > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${item.stockPackets} packets from stock · '
+                '${item.productionPackets} packets to produce',
+              ),
+            ),
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 10),

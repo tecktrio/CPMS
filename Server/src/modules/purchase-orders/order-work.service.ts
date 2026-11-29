@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
   PurchaseOrder, PurchaseOrderActivity, PurchaseOrderDocument, PurchaseOrderItem,
-  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses,
+  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem,
 } from '../../database/schemas/purchase-order.schema';
 import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
 import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
@@ -100,7 +100,16 @@ export class OrderWorkService {
         .filter((item) => role !== 'SUPERVISOR' ||
           orderAssignments.some((assignment) => assignment.item_id === item.item_id))
         .map((item) => {
-          const line = { item_id: item.item_id, item_name: item.item_name };
+          const stockPackets = stockPacketsForItem(item);
+          const line = {
+            item_id: item.item_id,
+            item_name: item.item_name,
+            ...(stockPackets > 0 && {
+              production_cartons: productionCartonsForItem(item),
+              production_packets: item.cartons * item.packet_per_carton - stockPackets,
+              stock_packets: stockPackets,
+            }),
+          };
           if (role === 'QC') return {
             ...line, cartons: item.cartons, completed_cartons: item.completed_cartons ?? 0, target_date: item.qa_target_date,
             checked_at: item.qa_checked_at, note: item.qa_note,
@@ -232,7 +241,8 @@ export class OrderWorkService {
     const order = await this.orders.findOne(orderFilter).select('items').lean();
     const item = order?.items.find((line) => line.item_id === itemId);
     if (!item) throw new NotFoundException('Assigned quality check not found');
-    if (item.cartons <= 0 || (item.completed_cartons ?? 0) < item.cartons) {
+    const productionTarget = productionCartonsForItem(item);
+    if (item.cartons <= 0 || (item.completed_cartons ?? 0) < productionTarget) {
       throw new BadRequestException('Production must reach 100% before completing QC');
     }
     const now = new Date();
@@ -244,7 +254,7 @@ export class OrderWorkService {
     const updated = await this.orders.updateOne({
       ...orderFilter,
       items: { $elemMatch: {
-        ...itemMatch, cartons: item.cartons, completed_cartons: { $gte: item.cartons },
+        ...itemMatch, cartons: item.cartons, ...((productionTarget > 0) && { completed_cartons: { $gte: productionTarget } }),
       }},
     }, [
       { $set: {

@@ -102,6 +102,7 @@ test('Export PO management preserves the order status workflow', async () => {
   const controller = new PurchaseOrdersController(new PurchaseOrdersService(
     null,
     { findOne: async () => ({ status: PurchaseOrderStatus.CONFIRMED }) } as never,
+    null,
   ));
   const request = { department_codes: ['EXPORT'] };
 
@@ -424,7 +425,7 @@ test('a packer can update only their own assigned item', async () => {
   };
   let saves = 0;
   const record = { ...order, items: [item], activity: [], async save() { saves++; } };
-  const service = new PurchaseOrdersService(null, null);
+  const service = new PurchaseOrdersService(null, null, null);
   service.findOnePurchaseOrder = async () => record as never;
 
   await assert.rejects(service.updateItemPacking('tenant', 'po', 'first', 5, 'other-packer'), ForbiddenException);
@@ -451,7 +452,7 @@ test('exporters can ship their own packed item and the final shipment closes the
   };
   let saves = 0;
   const record = { ...order, items: [item], activity: [], total_shipped_cartons: 0, async save() { saves++; } };
-  const service = new PurchaseOrdersService(null, null);
+  const service = new PurchaseOrdersService(null, null, null);
   service.findOnePurchaseOrder = async () => record as never;
 
   await assert.rejects(service.updateItemShipping('tenant', 'po', 'first', 5, 'SHIPPED', 'another-exporter'), ForbiddenException);
@@ -507,7 +508,7 @@ test('Sales can confirm drafts but cannot change purchase orders to other status
     activity: [],
     async save() { saves++; },
   };
-  const service = new PurchaseOrdersService(null, null);
+  const service = new PurchaseOrdersService(null, null, null);
   service.findOnePurchaseOrder = async () => po as never;
   await assert.rejects(
     service.createPurchaseOrder('tenant', { status: PurchaseOrderStatus.CONFIRMED } as CreatePurchaseOrderDto, 'sales', true),

@@ -3,6 +3,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -12,6 +13,16 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { PurchaseOrderStatus } from '../../../database/schemas/purchase-order.schema';
+
+export class PurchaseOrderStockAllocationDto {
+  @IsString()
+  @IsNotEmpty()
+  store_room_id: string;
+
+  @IsInt()
+  @Min(1)
+  packets: number;
+}
 
 export class PurchaseOrderItemDto {
   @ApiProperty({ example: 'item-uuid-1', description: 'Catalog Item ID' })
@@ -44,6 +55,13 @@ export class PurchaseOrderItemDto {
   @IsNumber()
   @Min(0)
   cartons: number;
+
+  @ApiPropertyOptional({ type: [PurchaseOrderStockAllocationDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PurchaseOrderStockAllocationDto)
+  stock_allocations?: PurchaseOrderStockAllocationDto[];
 
   @ApiPropertyOptional({ example: 200, description: 'Total packets (optional)' })
   @IsNumber()

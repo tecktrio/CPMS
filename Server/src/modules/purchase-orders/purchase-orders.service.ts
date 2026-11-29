@@ -6,8 +6,9 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
+import { StoreRoom, StoreRoomDocument } from '../../database/schemas/store-room.schema';
 import {
   Customer,
   CustomerDocument,
@@ -16,6 +17,9 @@ import {
   PurchaseOrder,
   PurchaseOrderDocument,
   PurchaseOrderStatus,
+  PurchaseOrderItem,
+  productionCartonsForItem,
+  stockPacketsForItem,
   isItemPackingDone,
   releasedOrderStatuses,
 } from '../../database/schemas/purchase-order.schema';
@@ -35,6 +39,8 @@ export class PurchaseOrdersService {
     private readonly customerModel: Model<CustomerDocument>,
     @InjectModel(PurchaseOrder.name)
     private readonly poModel: Model<PurchaseOrderDocument>,
+    @InjectModel(StoreRoom.name)
+    private readonly storeRoomModel: Model<StoreRoomDocument>,
   ) {}
 
   // ===================== CUSTOMERS =====================
@@ -121,6 +127,81 @@ export class PurchaseOrdersService {
 
   // ===================== PURCHASE ORDERS =====================
 
+  private async saveWithStock(
+    tenantId: string,
+    previous: PurchaseOrderItem[],
+    next: PurchaseOrderItem[],
+    save: (session?: ClientSession) => Promise<unknown>,
+  ) {
+    const lineCounts = new Map<string, number>();
+    for (const item of next ?? []) {
+      lineCounts.set(item.item_id, (lineCounts.get(item.item_id) ?? 0) + 1);
+    }
+    const changes = new Map<string, Map<string, number>>();
+    for (const [items, sign] of [[previous, -1], [next, 1]] as const) {
+      for (const item of items ?? []) {
+        const packets = stockPacketsForItem(item);
+        if (sign > 0 && packets > 0) {
+          if (lineCounts.get(item.item_id) > 1) {
+            throw new BadRequestException('Combine duplicate lines for an item before using store room stock.');
+          }
+          if (new Set(item.stock_allocations?.map((allocation) => allocation.store_room_id)).size !==
+              item.stock_allocations?.length) {
+            throw new BadRequestException('Select each store room only once per item.');
+          }
+          if (!Number.isInteger(item.cartons) || !Number.isInteger(item.packet_per_carton) ||
+              packets > item.cartons * item.packet_per_carton ||
+              item.total_packets !== item.cartons * item.packet_per_carton) {
+            throw new BadRequestException('Selected stock cannot exceed the packets ordered.');
+          }
+        }
+        for (const allocation of item.stock_allocations ?? []) {
+          const room = changes.get(allocation.store_room_id) ?? new Map<string, number>();
+          room.set(item.item_id, (room.get(item.item_id) ?? 0) + sign * allocation.packets);
+          changes.set(allocation.store_room_id, room);
+        }
+      }
+    }
+    if (![...changes.values()].some((room) => [...room.values()].some((packets) => packets !== 0))) {
+      await save();
+      return;
+    }
+
+    await this.poModel.db.transaction(async (session) => {
+      for (const [roomId, allocations] of changes) {
+        if (![...allocations.values()].some((packets) => packets !== 0)) continue;
+        const room = await this.storeRoomModel.findOne({
+          tenant_id: tenantId,
+          store_room_id: roomId,
+        }).session(session);
+        if (!room) throw new ConflictException('A selected store room is no longer available.');
+
+        for (const [itemId, packets] of allocations) {
+          if (packets === 0) continue;
+          const slots = room.items.filter((item) => item.item_id === itemId);
+          if (packets > 0) {
+            if (!room.is_active || slots.reduce((sum, slot) => sum + Math.floor(slot.quantity), 0) < packets) {
+              throw new ConflictException(`Stock in "${room.room_name}" has changed. Refresh and select the available packets again.`);
+            }
+            let remaining = packets;
+            for (const slot of slots) {
+              const taken = Math.min(Math.floor(slot.quantity), remaining);
+              slot.quantity -= taken;
+              remaining -= taken;
+            }
+          } else if (slots.length > 0) {
+            slots[0].quantity -= packets;
+          } else {
+            room.items.push({ item_id: itemId, division: '', quantity: -packets, min_count: 0 });
+            room.item_ids = [...new Set([...room.item_ids, itemId])];
+          }
+        }
+        await room.save({ session });
+      }
+      await save(session);
+    });
+  }
+
   async createPurchaseOrder(
     tenantId: string,
     dto: CreatePurchaseOrderDto,
@@ -160,6 +241,7 @@ export class PurchaseOrdersService {
 
       return {
         item_id: it.item_id,
+        stock_allocations: it.stock_allocations ?? [],
         item_name: it.item_name.trim(),
         specification: it.specification?.trim() || '',
         packet_per_carton: perCarton,
@@ -217,7 +299,11 @@ export class PurchaseOrdersService {
       }],
     });
 
-    await po.save();
+    if (po.status === PurchaseOrderStatus.CANCELLED &&
+        processedItems.some((item) => stockPacketsForItem(item) > 0)) {
+      throw new BadRequestException('A cancelled order cannot use store room stock.');
+    }
+    await this.saveWithStock(tenantId, [], po.items, (session) => po.save({ session }));
     return po;
   }
 
@@ -251,6 +337,21 @@ export class PurchaseOrdersService {
     department = 'Sales',
   ) {
     const po = await this.findOnePurchaseOrder(tenantId, poId);
+    const previousItems = po.items ?? [];
+    const previouslyUsedStock = previousItems.some((item) => stockPacketsForItem(item) > 0);
+    if (po.status !== PurchaseOrderStatus.DRAFT && previouslyUsedStock &&
+        dto.status === PurchaseOrderStatus.DRAFT) {
+      throw new BadRequestException('An order using store room stock cannot return to draft after release.');
+    }
+    if (po.status === PurchaseOrderStatus.CANCELLED && previouslyUsedStock &&
+        dto.status !== undefined && dto.status !== po.status) {
+      throw new BadRequestException('A cancelled order with stock allocations cannot be reopened.');
+    }
+    if (dto.status === PurchaseOrderStatus.CANCELLED && previouslyUsedStock &&
+        previousItems.some((item) => item.packed_cartons > 0 || item.shipped_cartons > 0)) {
+      throw new BadRequestException('An order using store room stock cannot be cancelled after packing starts.');
+    }
+
 
     if (draftWorkflow && dto.status !== undefined && dto.status !== po.status &&
         (po.status !== PurchaseOrderStatus.DRAFT || dto.status !== PurchaseOrderStatus.CONFIRMED)) {
@@ -309,8 +410,18 @@ export class PurchaseOrdersService {
 
         const existingItem = po.items.find((p) => p.item_id === it.item_id);
 
+        const stock = it.stock_allocations ?? existingItem?.stock_allocations ?? [];
+        if (previousStatus !== PurchaseOrderStatus.DRAFT &&
+            (stock.length > 0 || existingItem?.stock_allocations?.length) &&
+            (JSON.stringify(stock.map(({ store_room_id, packets }) => [store_room_id, packets])) !==
+              JSON.stringify((existingItem?.stock_allocations ?? []).map(({ store_room_id, packets }) => [store_room_id, packets])) ||
+              existingItem?.packet_per_carton !== perCarton || existingItem?.cartons !== cartons)) {
+          throw new BadRequestException('Store room allocations and quantities are fixed after an order is released.');
+        }
+
         return {
           item_id: it.item_id,
+          stock_allocations: stock,
           item_name: it.item_name.trim(),
           specification: it.specification?.trim() || '',
           packet_per_carton: perCarton,
@@ -319,8 +430,10 @@ export class PurchaseOrdersService {
           quantity_per_packet: qtyPerPacket,
           unit: it.unit || '',
           completed_cartons: existingItem?.completed_cartons || 0,
-          production_done: existingItem?.production_done === true &&
-            cartons > 0 && existingItem.completed_cartons >= cartons,
+          production_done: existingItem?.production_done === true && cartons > 0 &&
+            existingItem.completed_cartons >= productionCartonsForItem({
+              cartons, packet_per_carton: perCarton, stock_allocations: stock,
+            }),
           qa_user_id: existingItem?.qa_user_id,
           qa_target_date: existingItem?.qa_target_date,
           qa_checked_at: existingItem?.qa_checked_at,
@@ -334,6 +447,12 @@ export class PurchaseOrdersService {
           item_status: existingItem?.item_status || 'PENDING',
         };
       });
+
+      if (previousStatus !== PurchaseOrderStatus.DRAFT &&
+          previousItems.some((item) => stockPacketsForItem(item) > 0 &&
+            !po.items.some((next) => next.item_id === item.item_id))) {
+        throw new BadRequestException('Items using store room stock cannot be removed after an order is released.');
+      }
 
       po.total_cartons = po.items.reduce(
         (sum, it) => sum + (it.cartons || 0),
@@ -353,7 +472,12 @@ export class PurchaseOrdersService {
       detail: previousStatus === po.status ? '' : `${previousStatus} → ${po.status}`,
       at: new Date(),
     });
-    await po.save();
+    await this.saveWithStock(
+      tenantId,
+      previousStatus === PurchaseOrderStatus.CANCELLED ? [] : previousItems,
+      po.status === PurchaseOrderStatus.CANCELLED ? [] : po.items,
+      (session) => po.save({ session }),
+    );
     return po;
   }
 
@@ -377,11 +501,15 @@ export class PurchaseOrdersService {
       throw new BadRequestException('Production is already marked done for this item');
     }
 
+    const target = productionCartonsForItem(item);
+    if (stockPacketsForItem(item) > 0 && completedCartons > target) {
+      throw new BadRequestException('Completed cartons cannot exceed the remaining production quantity.');
+    }
     item.completed_cartons = Math.max(0, completedCartons);
     if (itemStatus) {
       item.item_status = itemStatus;
     } else {
-      if (item.completed_cartons >= item.cartons) {
+      if (item.completed_cartons >= target) {
         item.item_status = 'PRODUCED';
       } else if (item.completed_cartons > 0) {
         item.item_status = 'IN_PRODUCTION';
@@ -528,7 +656,19 @@ export class PurchaseOrdersService {
 
   async removePurchaseOrder(tenantId: string, poId: string) {
     const po = await this.findOnePurchaseOrder(tenantId, poId);
-    await this.poModel.deleteOne({ tenant_id: tenantId, po_id: poId });
+    const allocations = po.status === PurchaseOrderStatus.CANCELLED ? [] : po.items;
+    if (allocations?.some((item) => stockPacketsForItem(item) > 0 &&
+        (item.packed_cartons > 0 || item.shipped_cartons > 0))) {
+      throw new BadRequestException('An order using store room stock cannot be deleted after packing starts.');
+    }
+    await this.saveWithStock(tenantId, allocations, [], (session) =>
+      this.poModel.deleteOne(
+        { tenant_id: tenantId, po_id: poId, ...(session && { __v: po.get('__v') }) },
+        { session },
+      ).then((result) => {
+        if (session && result.deletedCount === 0) throw new ConflictException('The order has changed. Refresh and retry.');
+      }),
+    );
     return { success: true, message: `Purchase order ${po.po_number} deleted` };
   }
 }

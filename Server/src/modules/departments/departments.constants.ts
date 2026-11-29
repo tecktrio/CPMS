@@ -58,6 +58,7 @@ export const FIXED_DEPARTMENTS: FixedDepartmentDefinition[] = [
       'permission.po.read',
       'permission.po.update',
       'permission.item.read',
+      'permission.storeroom.read',
     ],
   },
   {

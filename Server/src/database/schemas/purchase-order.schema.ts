@@ -67,6 +67,15 @@ export class ItemDepartmentAssignment {
 
 const ItemDepartmentAssignmentSchema = SchemaFactory.createForClass(ItemDepartmentAssignment);
 
+@Schema({ _id: false })
+export class PurchaseOrderStockAllocation {
+  @Prop({ type: String, required: true })
+  store_room_id: string;
+
+  @Prop({ type: Number, required: true, min: 1 })
+  packets: number;
+}
+
 @Schema({
   _id: false,
   toJSON: {
@@ -94,6 +103,9 @@ export class PurchaseOrderItem {
 
   @Prop({ type: Number, required: true, min: 0, default: 0 })
   total_packets: number;
+
+  @Prop({ type: [SchemaFactory.createForClass(PurchaseOrderStockAllocation)], default: [] })
+  stock_allocations?: PurchaseOrderStockAllocation[];
 
   @Prop({ type: Number, default: 1, min: 0 })
   quantity_per_packet: number;
@@ -153,6 +165,19 @@ export class PurchaseOrderItem {
     default: 'PENDING',
   })
   item_status: string;
+}
+
+export function stockPacketsForItem(item: Pick<PurchaseOrderItem, 'stock_allocations'>): number {
+  return (item.stock_allocations ?? []).reduce((sum, allocation) => sum + allocation.packets, 0);
+}
+
+export function productionCartonsForItem(
+  item: Pick<PurchaseOrderItem, 'cartons' | 'packet_per_carton' | 'stock_allocations'>,
+): number {
+  const stockPackets = stockPacketsForItem(item);
+  return item.packet_per_carton > 0 && stockPackets > 0
+    ? Math.max(0, item.cartons - Math.floor(stockPackets / item.packet_per_carton))
+    : item.cartons;
 }
 
 export function isItemPackingDone(item: Pick<PurchaseOrderItem, 'cartons' | 'packed_cartons' | 'item_status'>): boolean {
