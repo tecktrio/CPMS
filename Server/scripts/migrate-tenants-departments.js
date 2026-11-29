@@ -22,7 +22,7 @@ const FIXED_DEPARTMENTS = [
   {
     code: 'ADMINISTRATOR',
     name: 'Administrator',
-    description: 'Full access to all operational modules, settings, and team delegations.',
+    description: 'Manages organization settings, staff, and administrative operations.',
     permission_ids: [
       'permission.item.create',
       'permission.item.read',
@@ -298,19 +298,18 @@ async function migrate() {
     for (const mem of memberships) {
       const isOwner = tenant.admin_user_id === mem.user_id;
 
-      // If owner or the only member, assign ALL 9 fixed departments
-      if (isOwner || memberships.length === 1) {
+      if (isOwner) {
         await db.collection('tenant_memberships').updateOne(
           { _id: mem._id },
           {
             $set: {
-              department_ids: seededDeptIds,
+              department_ids: [adminDept.department_id],
               is_active: true,
               updated_at: new Date(),
             },
           },
         );
-        console.log(`    ✓ Migrated owner/admin member (${mem.user_id}) -> Assigned all 9 fixed departments.`);
+        console.log(`    ✓ Migrated owner/admin member (${mem.user_id}) -> Assigned Administrator.`);
         continue;
       }
 
@@ -327,7 +326,9 @@ async function migrate() {
         newDeptIds.add(adminDept.department_id);
       }
 
-      const finalDeptIds = Array.from(newDeptIds);
+      const finalDeptIds = newDeptIds.has(adminDept.department_id)
+        ? [adminDept.department_id]
+        : Array.from(newDeptIds);
       await db.collection('tenant_memberships').updateOne(
         { _id: mem._id },
         {
@@ -350,7 +351,7 @@ async function migrate() {
         },
         {
           $set: {
-            department_ids: seededDeptIds,
+            department_ids: [adminDept.department_id],
             is_active: true,
             updated_at: new Date(),
           },

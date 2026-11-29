@@ -162,16 +162,7 @@ export class PermissionsGuard implements CanActivate {
     ) && !request.department_codes.includes('ADMINISTRATOR') &&
       !request.department_codes.includes('SALES');
 
-    // 4. Users with the Administrator department inherit full access across all modules
-    if (
-      departments.some(
-        (d) => d.department_name.toLowerCase() === 'administrator',
-      )
-    ) {
-      return true;
-    }
-
-    // 5. Aggregate all permission IDs granted across the user's departments (Department-Centric RBAC)
+    // Aggregate the permissions granted by the user's assigned departments.
     const aggregatedPermissions = new Set<string>();
     for (const dept of departments) {
       if (Array.isArray(dept.permission_ids)) {

@@ -70,7 +70,7 @@ class TenantOption {
       tenantId: json['tenant_id'] ?? '',
       companyName: json['company_name'] ?? '',
       isAdmin: json['is_admin'] == true,
-      hasAllDepartmentsAccess: json['has_all_departments_access'] == true || json['is_admin'] == true,
+      hasAllDepartmentsAccess: json['has_all_departments_access'] == true,
       departmentIds: (json['department_ids'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??

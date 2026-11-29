@@ -114,6 +114,7 @@ export class DepartmentsService implements OnModuleInit {
   }> {
     const fixedDepts = await this.seedFixedDepartments();
     const fixedDeptIds = fixedDepts.map((d) => d.department_id);
+    const administratorId = fixedDepts.find((d) => d.department_name === 'Administrator')?.department_id;
     const legacyNames = new Map([
       ['QC', QUALITY_DEPARTMENT_NAME],
       ['Packer', PACKING_DEPARTMENT_NAME],
@@ -145,28 +146,23 @@ export class DepartmentsService implements OnModuleInit {
       let membersMigrated = 0;
 
       for (const mem of memberships) {
-        const isTenantAdmin = tenant.admin_user_id === mem.user_id;
-
-        if (isTenantAdmin) {
-          mem.department_ids = fixedDeptIds;
-          mem.is_active = true;
-          await mem.save();
-          membersMigrated++;
-          continue;
-        }
+        // The owner membership is normalized by the upsert below.
+        if (tenant.admin_user_id === mem.user_id) continue;
 
         const validIds = (mem.department_ids || [])
           .map((id) => legacyDepartmentIds.get(id) ?? id)
           .filter((id) => fixedDeptIds.includes(id));
         if (validIds.length > 0) {
-          mem.department_ids = [...new Set(validIds)];
+          mem.department_ids = administratorId && validIds.includes(administratorId)
+            ? [administratorId]
+            : [...new Set(validIds)];
         }
 
         await mem.save();
         membersMigrated++;
       }
 
-      if (tenant.admin_user_id) {
+      if (tenant.admin_user_id && administratorId) {
         await this.membershipModel.updateOne(
           {
             tenant_id: tenant.tenant_id,
@@ -174,7 +170,7 @@ export class DepartmentsService implements OnModuleInit {
           },
           {
             $set: {
-              department_ids: fixedDeptIds,
+              department_ids: [administratorId],
               is_active: true,
             },
           },

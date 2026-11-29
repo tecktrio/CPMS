@@ -110,14 +110,13 @@ export class TenantsService {
 
     // Automatically seed the 9 fixed preset departments for the new tenant
     const seededDepts = await this.departmentsService.seedFixedDepartments(tenantId);
-    const allDeptIds = seededDepts.map((d) => d.department_id);
+    const administrator = seededDepts.find((d) => d.department_name === 'Administrator');
 
-    // Automatically establish tenant membership for the creator as admin (all departments assigned)
     const membership = new this.membershipModel({
       membership_id: uuidv4(),
       user_id: userId,
       tenant_id: tenantId,
-      department_ids: allDeptIds,
+      department_ids: [administrator.department_id],
       is_active: true,
     });
 
@@ -145,35 +144,15 @@ export class TenantsService {
       is_active: true,
     });
 
-    return Promise.all(
-      tenants.map(async (tenant) => {
-        const isTenantOwner = tenant.admin_user_id === userId;
-        const membership = memberships.find((m) => m.tenant_id === tenant.tenant_id);
-        const allDepts = await this.departmentsService.findAll(tenant.tenant_id);
-        const adminDept = allDepts.find((d) => d.department_name.toLowerCase() === 'administrator');
-
-        let departmentIds = membership?.department_ids || [];
-
-        // Check if user is owner or has Administrator department
-        const hasAdminRole =
-          isTenantOwner ||
-          (adminDept && departmentIds.includes(adminDept.department_id));
-
-        if (hasAdminRole) {
-          departmentIds = allDepts.map((d) => d.department_id);
-        }
-
-        return {
-          tenant_id: tenant.tenant_id,
-          company_name: tenant.company_name,
-          admin_user_id: tenant.admin_user_id,
-          is_admin: hasAdminRole,
-          has_all_departments_access: hasAdminRole,
-          department_ids: departmentIds,
-          created_at: (tenant as any).created_at,
-        };
-      }),
-    );
+    return tenants.map((tenant) => ({
+      tenant_id: tenant.tenant_id,
+      company_name: tenant.company_name,
+      admin_user_id: tenant.admin_user_id,
+      is_admin: tenant.admin_user_id === userId,
+      has_all_departments_access: false,
+      department_ids: memberships.find((m) => m.tenant_id === tenant.tenant_id)?.department_ids || [],
+      created_at: (tenant as any).created_at,
+    }));
   }
 
   async getTenantById(tenantId: string, userId: string) {
@@ -197,33 +176,20 @@ export class TenantsService {
     }
 
     const isAdmin = tenant.admin_user_id === userId;
-    let departmentIds = membership.department_ids || [];
-    let depts: any[] = [];
-    let permissions: string[] = [];
-
-    if (isAdmin) {
-      depts = await this.departmentsService.findAll(tenantId);
-      departmentIds = depts.map((d) => d.department_id);
-      permissions = Array.from(
-        new Set(depts.flatMap((d) => d.permission_ids || [])),
-      );
-    } else {
-      depts = await this.departmentsService.findByIds(
-        tenantId,
-        departmentIds,
-      );
-      permissions = Array.from(
-        new Set(depts.flatMap((d) => d.permission_ids || [])),
-      );
-    }
+    const depts = isAdmin
+      ? await this.getAdministratorDepartments(tenantId)
+      : await this.departmentsService.findByIds(tenantId, membership.department_ids || []);
+    const permissions = Array.from(
+      new Set(depts.flatMap((d) => d.permission_ids || [])),
+    );
 
     return {
       tenant_id: tenant.tenant_id,
       company_name: tenant.company_name,
       admin_user_id: tenant.admin_user_id,
       is_admin: isAdmin,
-      has_all_departments_access: isAdmin,
-      department_ids: departmentIds,
+      has_all_departments_access: false,
+      department_ids: depts.map((d) => d.department_id),
       departments: depts,
       permissions,
     };
@@ -280,17 +246,17 @@ export class TenantsService {
     const isAdmin = tenant.admin_user_id === userId;
 
     if (isAdmin) {
-      const allDepts = await this.departmentsService.findAll(tenantId);
+      const depts = await this.getAdministratorDepartments(tenantId);
       const permissions = Array.from(
-        new Set([...allSystemPerms, ...allDepts.flatMap((d) => d.permission_ids || [])]),
+        new Set([...allSystemPerms, ...depts.flatMap((d) => d.permission_ids || [])]),
       );
       return {
         tenant_id: tenantId,
         company_name: tenant.company_name,
         is_admin: true,
-        has_all_departments_access: true,
-        department_ids: allDepts.map((d) => d.department_id),
-        departments: allDepts,
+        has_all_departments_access: false,
+        department_ids: depts.map((d) => d.department_id),
+        departments: depts,
         permissions,
       };
     }
@@ -353,29 +319,6 @@ export class TenantsService {
       }
     }
 
-    const hasAdminDept = depts.some(
-      (d) => d.department_name.toLowerCase() === 'administrator',
-    );
-
-    if (hasAdminDept) {
-      const allDepts = await this.departmentsService.findAll(tenantId);
-      const permissions = Array.from(
-        new Set([
-          ...allSystemPerms,
-          ...allDepts.flatMap((d) => d.permission_ids || []),
-        ]),
-      );
-      return {
-        tenant_id: tenantId,
-        company_name: tenant.company_name,
-        is_admin: true,
-        has_all_departments_access: true,
-        department_ids: allDepts.map((d) => d.department_id),
-        departments: allDepts,
-        permissions,
-      };
-    }
-
     const permissionsSet = new Set<string>(
       depts.flatMap((d) => d.permission_ids || []),
     );
@@ -401,6 +344,11 @@ export class TenantsService {
       departments: depts,
       permissions: Array.from(permissionsSet),
     };
+  }
+
+  private async getAdministratorDepartments(tenantId: string) {
+    const departments = await this.departmentsService.findAll(tenantId);
+    return departments.filter((department) => department.department_name === 'Administrator');
   }
 
   async addUserToTenant(

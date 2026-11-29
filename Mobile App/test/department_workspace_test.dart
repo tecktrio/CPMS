@@ -28,6 +28,25 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('Administrator staff gets one workspace and department permissions', () async {
+    SharedPreferences.setMockInitialValues({});
+    final tenant = TenantProvider(apiClient: _DirectoryClient());
+    addTearDown(tenant.dispose);
+
+    await tenant.selectTenant(TenantOption(
+      tenantId: 'test-tenant',
+      companyName: 'Test Organization',
+      isAdmin: false,
+      departmentIds: ['administrator'],
+    ));
+
+    expect(tenant.isTenantAdmin, isFalse);
+    expect(tenant.userDepartmentCount, 1);
+    expect(DepartmentWorkspace.resolve(tenant), DepartmentWorkspace.administrator);
+    expect(tenant.hasPermission(AppPermissions.userRead), isTrue);
+    expect(tenant.hasPermission(AppPermissions.productionUpdate), isFalse);
+  });
+
   testWidgets('Users are listed and added within the selected department', (
     tester,
   ) async {
@@ -1197,6 +1216,21 @@ class _DirectoryClient extends ApiClient {
 
   @override
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
+    if (endpoint == '/tenants/test-tenant/permissions') {
+      return {
+        'is_admin': false,
+        'has_all_departments_access': false,
+        'department_ids': ['administrator'],
+        'permissions': [AppPermissions.userRead],
+        'departments': [
+          {
+            'department_id': 'administrator',
+            'department_name': 'Administrator',
+            'permission_ids': [AppPermissions.userRead],
+          },
+        ],
+      };
+    }
     if (endpoint == '/departments') {
       return [
         {'department_id': 'packing', 'department_name': 'Packing'},

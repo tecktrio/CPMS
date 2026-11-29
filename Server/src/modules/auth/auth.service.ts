@@ -253,7 +253,7 @@ export class AuthService implements OnModuleInit {
           tenant_id: t.tenant_id,
           company_name: t.company_name,
           is_admin: isAdmin,
-          has_all_departments_access: isAdmin,
+          has_all_departments_access: false,
           department_ids: mem?.department_ids || [],
         };
       }),
@@ -332,7 +332,7 @@ export class AuthService implements OnModuleInit {
           tenant_id: t.tenant_id,
           company_name: t.company_name,
           is_admin: isAdmin,
-          has_all_departments_access: isAdmin,
+          has_all_departments_access: false,
           department_ids: mem?.department_ids || [],
         };
       }),

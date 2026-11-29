@@ -66,6 +66,7 @@ enum DepartmentWorkspace {
   static DepartmentWorkspace? resolve(TenantProvider tenant) {
     if (tenant.isTenantAdmin) return administrator;
     return switch (tenant.selectedDepartmentName?.trim().toLowerCase()) {
+      'administrator' => administrator,
       'sales' => sales,
       'store room' || 'store rooms' || 'storeroom' => storeRoom,
       'production manager' || 'production managers' => productionManager,

@@ -103,20 +103,10 @@ class TenantProvider extends ChangeNotifier {
 
   bool get isTenantSelected => _activeTenant != null;
 
-  bool get isTenantAdmin {
-    if (_activeTenant == null) return false;
-    if (_activeTenant!.isAdmin || _activeTenant!.hasAllDepartmentsAccess) return true;
-    final dept = selectedDepartmentName?.toLowerCase() ?? '';
-    return dept.contains('admin');
-  }
+  bool get isTenantAdmin => _activeTenant?.isAdmin ?? false;
 
-  /// Whether the user is in the Administrator department or is a Tenant Admin
-  bool get isUserInAdministratorDepartment {
-    if (_activeTenant == null) return false;
-    if (_activeTenant!.isAdmin || _activeTenant!.hasAllDepartmentsAccess) return true;
-    final dept = selectedDepartmentName?.toLowerCase() ?? '';
-    return dept == 'administrator' || dept.contains('admin');
-  }
+  bool get isUserInAdministratorDepartment =>
+      selectedDepartmentName?.trim().toLowerCase() == 'administrator';
 
   /// Whether the user is strictly in the Supervisor department (not Admin, Sales, PM, etc.)
   bool get isUserInSupervisorDepartment {
@@ -189,9 +179,6 @@ class TenantProvider extends ChangeNotifier {
   /// Returns the number of departments the user has access to in the active organization
   int get userDepartmentCount {
     if (_activeTenant == null) return 0;
-    if (isTenantAdmin || _activeTenant!.hasAllDepartmentsAccess) {
-      return _tenantDepartments.length;
-    }
     return _activeTenant!.departmentIds.length;
   }
 
@@ -513,7 +500,6 @@ class TenantProvider extends ChangeNotifier {
           tenantId: t['tenant_id'],
           companyName: t['company_name'],
           isAdmin: true,
-          hasAllDepartmentsAccess: true,
           departmentIds: [],
         );
         await selectTenant(newOption);

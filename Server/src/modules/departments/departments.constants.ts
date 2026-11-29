@@ -11,7 +11,7 @@ export const FIXED_DEPARTMENTS: FixedDepartmentDefinition[] = [
     department_id: '5f3f8ae5-bdaa-47df-b6fb-2918d8893eb9',
     code: 'ADMINISTRATOR',
     name: 'Administrator',
-    description: 'Full access to all operational modules, settings, and team delegations.',
+    description: 'Manages organization settings, staff, and administrative operations.',
     permission_ids: [
       'permission.item.create',
       'permission.item.read',
