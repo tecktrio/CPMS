@@ -68,21 +68,53 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
     final remaining = widget.orderedPackets - _total;
     final cartons = (remaining / widget.packetsPerCarton).ceil();
 
+    final available = widget.rooms.fold<int>(0, (total, room) => total + room.packets);
+    final roomCount = widget.rooms.length;
+    final location = roomCount == 1 ? '1 store room' : '$roomCount store rooms';
+
     return CpmsFormPage(
-      title: const Text('Use available store room stock?'),
+      title: const Text('Available store room stock'),
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final room in widget.rooms)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                '${room.name} has ${room.packets} packets available. '
-                'That covers ${room.packets ~/ widget.packetsPerCarton} full cartons.',
-              ),
+          Text('$available packets of this item are available in $location.'),
+          const SizedBox(height: 12),
+          Table(
+            columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth()},
+            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+            border: TableBorder(
+              horizontalInside: BorderSide(color: Theme.of(context).dividerColor),
             ),
+            children: [
+              const TableRow(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Store room', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('Available packets', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+              for (final room in widget.rooms)
+                TableRow(
+                  children: [
+                    Padding(padding: const EdgeInsets.all(8), child: Text(room.name)),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text('${room.packets}', textAlign: TextAlign.right),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (!_usingStock)
+            const Text('Do you want to use this stock for this PO?'),
           if (_usingStock) ...[
-            const Divider(),
+            const Text('Enter the packets to use from each store room.'),
             for (final room in widget.rooms)
               Row(
                 children: [

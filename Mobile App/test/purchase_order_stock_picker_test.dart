@@ -66,6 +66,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cold room 1: 11 packets'), findsOneWidget);
     expect(find.text('Dry room: 3 packets'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(InkWell, 'test').last);
+    await tester.pumpAndSettle();
+    final add = find.text('Add to Table');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text('14 packets of this item are available in 2 store rooms.'), findsOneWidget);
+    expect(find.text('Do you want to use this stock for this PO?'), findsOneWidget);
+    expect(find.text('Available packets'), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FROM STOCK'), findsOneWidget);
+    expect(find.text('REMAINING'), findsOneWidget);
+    expect(find.text('0 pkts'), findsNWidgets(2));
+    expect(find.text('200 pkts'), findsWidgets);
+    expect(find.text('Low Stock Warning'), findsNothing);
   });
 
   testWidgets('multiple rooms offer stock and cap packet selections', (tester) async {
@@ -97,7 +115,10 @@ void main() {
 
     await tester.tap(find.text('Add Item to Order'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Dry Store has 20 packets available'), findsOneWidget);
+    expect(find.text('25 packets of this item are available in 2 store rooms.'), findsOneWidget);
+    expect(find.text('Dry Store'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
 

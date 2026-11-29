@@ -497,132 +497,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     );
   }
 
-  double _getOverallItemStock(ItemModel item) {
-    final storeRooms = context.read<InventoryProvider>().storeRooms;
-    double storeRoomSum = 0;
-    for (final room in storeRooms) {
-      for (final sri in room.items) {
-        if (sri.itemId == item.itemId) {
-          storeRoomSum += sri.quantity;
-        }
-      }
-    }
-    return storeRoomSum > item.totalAvailableStock
-        ? storeRoomSum
-        : item.totalAvailableStock;
-  }
-
-  Future<bool> _confirmLowStockIfNeeded(ItemModel item, int totalPackets) async {
-    final overallStock = _getOverallItemStock(item);
-    if (totalPackets <= overallStock) return true;
-
-    final stockText = overallStock.truncateToDouble() == overallStock
-        ? overallStock.toInt().toString()
-        : overallStock.toStringAsFixed(1);
-    final shortfall = totalPackets - overallStock;
-    final shortfallText = shortfall.truncateToDouble() == shortfall
-        ? shortfall.toInt().toString()
-        : shortfall.toStringAsFixed(1);
-
-    final proceed = await openCpmsPage<bool>(
-      context: context,
-      builder: (ctx) => CpmsFormPage(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded,
-                color: Color(0xFFD97706), size: 24),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Low Stock Warning',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'The requested quantity for "${item.itemName}" exceeds the overall available stock.',
-              style: const TextStyle(fontSize: 13.5, color: Color(0xFF334155)),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Requested Total Packets: $totalPackets',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF92400E),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Overall Available Stock: $stockText',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF78350F),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Shortfall: $shortfallText',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFFDC2626),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Do you still want to add this item to the Purchase Order?',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel',
-                style: TextStyle(color: Color(0xFF64748B))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD97706),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6)),
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Add Anyway',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-    return proceed == true;
-  }
-
   List<PurchaseOrderRoomStock> _availableRoomStock(
     ItemModel item,
     List<StoreRoomModel> rooms, {
@@ -704,7 +578,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final selected = _quickSelectedItem!;
     final stock = await _pickStock(selected, p, c);
     if (stock == null || !mounted) return;
-    if (stock.isEmpty && !await _confirmLowStockIfNeeded(selected, p * c)) return;
     if (!mounted) return;
 
     final qpp = selected.quantity;
@@ -1244,7 +1117,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
                         final stock = await _pickStock(selectedCatalogItem!, p, c, editing: editItem);
                         if (stock == null || !mounted || !ctx.mounted) return;
-                        if (stock.isEmpty && !await _confirmLowStockIfNeeded(selectedCatalogItem!, p * c)) return;
                         if (!mounted || !ctx.mounted) return;
 
                         final newItem = PurchaseOrderItemModel(
@@ -1857,6 +1729,15 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     }
   }
 
+  Widget _stockPacketCell(int packets) => Expanded(
+    flex: 2,
+    child: Text(
+      '$packets pkts',
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+    ),
+  );
+
   Widget _editItemCards() => LayoutBuilder(
     builder: (context, constraints) {
       const spacing = 16.0;
@@ -1933,14 +1814,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               ),
             ],
           ),
-          if (item.stockPackets > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                '${item.stockPackets} packets from stock · '
-                '${item.productionPackets} packets to produce',
-              ),
-            ),
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 10),
@@ -1948,6 +1821,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
             children: [
               Expanded(child: purchaseOrderItemMetric('PKT / CTN BOX', item.packetPerCarton)),
               Expanded(child: purchaseOrderItemMetric('CTNS', item.cartons)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: purchaseOrderItemMetric('FROM STOCK (PKTS)', item.stockPackets)),
+              Expanded(child: purchaseOrderItemMetric('REMAINING (PKTS)', item.productionPackets)),
             ],
           ),
         ],
@@ -2704,6 +2584,22 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white),
                             ),
                           ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'FROM STOCK',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              'REMAINING',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white),
+                            ),
+                          ),
                           SizedBox(width: 28),
                         ],
                       ),
@@ -2769,6 +2665,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black),
                                 ),
                               ),
+                              _stockPacketCell(item.stockPackets),
+                              _stockPacketCell(item.productionPackets),
                               SizedBox(
                                 width: 28,
                                 child: PopupMenuButton<String>(
@@ -2846,6 +2744,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black),
                             ),
                           ),
+                          _stockPacketCell(_orderItems.fold(0, (total, item) => total + item.stockPackets)),
+                          _stockPacketCell(_orderItems.fold(0, (total, item) => total + item.productionPackets)),
                           const SizedBox(width: 28),
                         ],
                       ),
