@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import '../../core/last_opened_po.dart';
 import '../../widgets/cpms_page_route.dart';
 import '../../widgets/po_search_controls.dart';
 
@@ -70,12 +69,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   String _stageFilter = 'ALL';
   PoSort _sort = PoSort.newest;
   bool get _filteringOrders => _query.isNotEmpty || _stageFilter != 'ALL';
-  late final _lastOpened = LastOpenedPo(
-    account: _api.accountCacheKey,
-    tenant: context.read<TenantProvider>().activeTenant?.tenantId,
-    workspace: widget.workspace.orderWorkRole ?? widget.workspace.name,
-  );
-  bool _orderOpenedManually = false;
   String? _selectedOrderId;
   String? _selectedItemId;
   String _itemQuery = '';
@@ -102,7 +95,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   void initState() {
     super.initState();
     unawaited(_refresh());
-    if (widget.embedded) unawaited(_restoreLastOrder());
     final fastRefresh =
         widget.workspace == DepartmentWorkspace.packing ||
         widget.workspace == DepartmentWorkspace.quality;
@@ -110,12 +102,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       Duration(seconds: fastRefresh ? 10 : 30),
       (_) => _pollAssignedWork(),
     );
-  }
-
-  Future<void> _restoreLastOrder() async {
-    final id = await _lastOpened.read();
-    if (!mounted || _orderOpenedManually || id == null) return;
-    setState(() => _selectedOrderId = id);
   }
 
   Future<void> _pollAssignedWork() async {
@@ -138,7 +124,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     try {
       await _api.loadPage(
         '/order-work?department=${widget.workspace.orderWorkRole}',
-        useCache: _orders == null,
         onData: (data) {
           if (!mounted || request != _ordersRequest) return;
           final orders = workRecords(data);
@@ -167,13 +152,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       );
     } catch (error) {
       if (!mounted || request != _ordersRequest) return;
-      if (_orders == null ||
-          (error is ApiException && error.invalidatesPageCache)) {
-        setState(() {
-          _orders = null;
-          _ordersError = error;
-        });
-      }
+      setState(() {
+        _orders = null;
+        _ordersError = error;
+      });
     }
   }
 
@@ -912,8 +894,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   void _selectOrder(WorkRecord order) {
     final id = workText(order, 'po_id');
-    _orderOpenedManually = true;
-    unawaited(_lastOpened.remember(id));
     setState(() {
       _selectedOrderId = id;
       _selectedItemId = null;

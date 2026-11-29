@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/api_constants.dart';
@@ -256,54 +255,22 @@ class TenantProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Instantly restores locally cached permissions and departments for zero-latency dashboard rendering
-  Future<void> _loadCachedPermissions(String tenantId) async {
-    final account = apiClient.accountCacheKey;
-    if (account == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (apiClient.accountCacheKey != account ||
-          _activeTenant?.tenantId != tenantId) {
-        return;
-      }
-      final cachedPerms = prefs.getStringList(
-        'cpms_tenant_permissions_${account}_$tenantId',
-      );
-      if (cachedPerms != null && cachedPerms.isNotEmpty) {
-        _userPermissions.clear();
-        _userPermissions.addAll(cachedPerms);
-        _hasLoadedPermissions = true;
-      }
-      final cachedDepts = prefs.getString(
-        'cpms_tenant_departments_${account}_$tenantId',
-      );
-      if (cachedDepts != null && cachedDepts.isNotEmpty) {
-        final List decoded = jsonDecode(cachedDepts);
-        _tenantDepartments = decoded.map((item) => DepartmentModel.fromJson(item)).toList();
-      }
-    } catch (_) {}
-  }
-
   Future<void> selectTenant(TenantOption tenant, {String? initialDepartmentName}) async {
     _tenantDepartments = [];
     _userPermissions.clear();
     _hasLoadedPermissions = false;
+    _inFlightPermissionsFuture = null;
     _activeTenant = tenant;
     apiClient.setActiveTenantId(tenant.tenantId);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('cpms_active_tenant', tenant.tenantId);
 
-    // 1. Instantly load cache if available
-    await _loadCachedPermissions(tenant.tenantId);
-
-    // If cache did not have permissions and user is not admin, mark loading so listeners see loading state immediately
     if (!_hasLoadedPermissions && !tenant.isAdmin) {
       _setLoading(true);
     }
     notifyListeners();
 
-    // 2. Fetch fresh permissions and departments from backend before completing selection
     await loadTenantPermissions();
   }
 
@@ -319,14 +286,11 @@ class TenantProvider extends ChangeNotifier {
         _activeTenant = match;
         apiClient.setActiveTenantId(savedTenantId);
 
-        // 1. Instantly restore cached permissions
-        await _loadCachedPermissions(savedTenantId);
         if (!_hasLoadedPermissions && !match.isAdmin) {
           _setLoading(true);
         }
         notifyListeners();
 
-        // 2. Fetch fresh permissions from network
         await loadTenantPermissions();
       }
     }
@@ -347,18 +311,20 @@ class TenantProvider extends ChangeNotifier {
     if (_inFlightPermissionsFuture != null) {
       return _inFlightPermissionsFuture!;
     }
-    _inFlightPermissionsFuture = _performLoadTenantPermissions();
+    final request = _performLoadTenantPermissions();
+    _inFlightPermissionsFuture = request;
     try {
-      await _inFlightPermissionsFuture;
+      await request;
     } finally {
-      _inFlightPermissionsFuture = null;
+      if (_inFlightPermissionsFuture == request) {
+        _inFlightPermissionsFuture = null;
+      }
     }
   }
 
   Future<void> _performLoadTenantPermissions() async {
     if (_activeTenant == null) return;
     final tenantId = _activeTenant!.tenantId;
-    final account = apiClient.accountCacheKey;
     final token = apiClient.authToken;
     bool isCurrent() =>
         _activeTenant?.tenantId == tenantId && apiClient.authToken == token;
@@ -379,6 +345,7 @@ class TenantProvider extends ChangeNotifier {
             .timeout(const Duration(seconds: 12));
       } on ApiException catch (error) {
         if (error.statusCode != 404) rethrow;
+        if (!isCurrent()) return;
         // Fallback 1: try /tenants/:id/my-permissions
         try {
           res = await apiClient
@@ -387,13 +354,10 @@ class TenantProvider extends ChangeNotifier {
         } on ApiException catch (error) {
           if (error.statusCode != 404) rethrow;
           // Fallback 2: try /tenants/:id
-          try {
-            res = await apiClient
-                .get(ApiConstants.tenantById(tenantId))
-                .timeout(const Duration(seconds: 12));
-          } catch (e) {
-            if (isCurrent()) _errorMessage = e.toString();
-          }
+          if (!isCurrent()) return;
+          res = await apiClient
+              .get(ApiConstants.tenantById(tenantId))
+              .timeout(const Duration(seconds: 12));
         }
       }
 
@@ -443,23 +407,13 @@ class TenantProvider extends ChangeNotifier {
         _userPermissions.clear();
         _userPermissions.addAll(freshPermissions);
         _tenantDepartments = freshDepts;
-
-        // Persist to local cache for instant cold starts
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          if (account == null || !isCurrent()) return;
-          await prefs.setStringList(
-            'cpms_tenant_permissions_${account}_$tenantId',
-            _userPermissions.toList(),
-          );
-          await prefs.setString(
-            'cpms_tenant_departments_${account}_$tenantId',
-            jsonEncode(_tenantDepartments.map((d) => d.toJson()).toList()),
-          );
-        } catch (_) {}
       }
     } catch (e) {
-      if (isCurrent()) _errorMessage = e.toString();
+      if (isCurrent()) {
+        _userPermissions.clear();
+        _tenantDepartments = [];
+        _errorMessage = e.toString();
+      }
     } finally {
       if (isCurrent()) {
         _hasLoadedPermissions = true;

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../widgets/cpms_shimmer.dart';
 
-import '../../core/network/api_client.dart';
 
 import '../../widgets/cpms_page_title.dart';
 
@@ -70,7 +69,6 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
     try {
       await context.read<TenantProvider>().apiClient.loadPage(
         '/order-work/accounts/${widget.poId}',
-        useCache: _detail == null,
         onData: (data) {
           if (!mounted || request != _request) return;
           setState(() {
@@ -81,13 +79,10 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
       );
     } catch (error) {
       if (!mounted || request != _request) return;
-      if (_detail == null ||
-          (error is ApiException && error.invalidatesPageCache)) {
-        setState(() {
-          _detail = null;
-          _error = error;
-        });
-      }
+      setState(() {
+        _detail = null;
+        _error = error;
+      });
     } finally {
       if (request == _request) _refreshing = false;
     }

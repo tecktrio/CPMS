@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
-import '../core/sync/sync_manager.dart';
 
 class StoreRoomDivisionModel {
   final String divisionId;
@@ -726,7 +725,6 @@ class PackagingMaterialModel {
 
 class InventoryProvider extends ChangeNotifier {
   final ApiClient apiClient;
-  final SyncManager syncManager = SyncManager();
 
   List<StoreRoomModel> _storeRooms = [];
   List<ItemModel> _items = [];
@@ -738,11 +736,7 @@ class InventoryProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  InventoryProvider({required this.apiClient}) {
-    syncManager.initialize(apiClient: apiClient);
-    // Instant initial restore from local persistent storage cache
-    _restoreLocalCache();
-  }
+  InventoryProvider({required this.apiClient});
 
   List<StoreRoomModel> get storeRooms => _storeRooms;
   List<ItemModel> get items => _items;
@@ -754,6 +748,9 @@ class InventoryProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   void clear() {
+    _storeRoomsRequest++;
+    _itemsRequest++;
+    _isLoading = false;
     _storeRooms = [];
     _items = [];
     _itemCategories = [];
@@ -765,65 +762,61 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Local Cache Restoration (Instant UI load without blocking server)
-  // ---------------------------------------------------------------------------
-
-  Future<void> _restoreLocalCache() async {
-    final tenantId = apiClient.activeTenantId;
-    final token = apiClient.authToken;
-    bool isCurrent() =>
-        tenantId == apiClient.activeTenantId && token == apiClient.authToken;
-    final cachedRooms = await syncManager.loadCachedStoreRooms();
-    if (isCurrent() && cachedRooms.isNotEmpty && _storeRooms.isEmpty) {
-      _storeRooms = cachedRooms
-          .map((json) => StoreRoomModel.fromJson(json))
-          .toList();
-      notifyListeners();
-    }
-
-    final cachedItems = await syncManager.loadCachedItems();
-    if (isCurrent() && cachedItems.isNotEmpty && _items.isEmpty) {
-      _items = cachedItems.map((json) => ItemModel.fromJson(json)).toList();
-      notifyListeners();
-    }
-  }
-
-  void _persistItemsLocally() {
-    syncManager.saveCachedItems(_items.map((i) => i.toJson()).toList());
-  }
-
-  void _persistStoreRoomsLocally() {
-    syncManager.saveCachedStoreRooms(_storeRooms.map((r) => r.toJson()).toList());
-  }
-
-  // ---------------------------------------------------------------------------
   // Store Rooms
   // ---------------------------------------------------------------------------
 
-  Future<void> loadStoreRooms({bool silent = false}) async {
-    if (_storeRooms.isEmpty) await _restoreLocalCache();
-    if (!silent && _storeRooms.isEmpty) {
-      _setLoading(true);
-    }
-    final tenantId = apiClient.activeTenantId;
+  Future<bool> _saveInventory(
+    Future<dynamic> Function() write, {
+    bool refreshItems = false,
+    bool refreshRooms = false,
+  }) async {
+    final tenant = apiClient.activeTenantId;
     final token = apiClient.authToken;
-    final hadPendingChanges = syncManager.hasPendingStoreRoomChanges(tenantId);
+    bool isCurrent() =>
+        tenant == apiClient.activeTenantId && token == apiClient.authToken;
+    _errorMessage = null;
     try {
-      final res = await apiClient
-          .get(ApiConstants.storeRooms)
-          .timeout(const Duration(seconds: 12));
-      if (res is List &&
-          tenantId == apiClient.activeTenantId &&
-          token == apiClient.authToken &&
-          !hadPendingChanges &&
-          !syncManager.hasPendingStoreRoomChanges(tenantId)) {
-        _storeRooms = res.map((item) => StoreRoomModel.fromJson(item)).toList();
-        _persistStoreRoomsLocally();
+      await write();
+    } catch (error) {
+      if (isCurrent()) {
+        _errorMessage = error.toString();
+        notifyListeners();
       }
-      _setLoading(false);
-    } catch (e) {
-      _errorMessage = e.toString();
-      _setLoading(false);
+      return false;
+    }
+    if (isCurrent()) {
+      await Future.wait([
+        if (refreshItems) loadItems(silent: true),
+        if (refreshRooms) loadStoreRooms(silent: true),
+      ]);
+    }
+    return true;
+  }
+
+  int _storeRoomsRequest = 0;
+
+  Future<void> loadStoreRooms({bool silent = false}) async {
+    final request = ++_storeRoomsRequest;
+    final tenant = apiClient.activeTenantId;
+    final token = apiClient.authToken;
+    bool isCurrent() =>
+        request == _storeRoomsRequest &&
+        tenant == apiClient.activeTenantId &&
+        token == apiClient.authToken;
+
+    if (!silent && _storeRooms.isEmpty) _setLoading(true);
+    try {
+      final data = await apiClient.get(ApiConstants.storeRooms)
+          .timeout(const Duration(seconds: 12));
+      if (!isCurrent()) return;
+      _storeRooms = (data as List).map((item) => StoreRoomModel.fromJson(item)).toList();
+      _errorMessage = null;
+    } catch (error) {
+      if (!isCurrent()) return;
+      _storeRooms = [];
+      _errorMessage = error.toString();
+    } finally {
+      if (isCurrent()) _setLoading(false);
     }
   }
 
@@ -834,31 +827,9 @@ class InventoryProvider extends ChangeNotifier {
     double totalCapacityUnits = 0.0,
     List<String>? divisions,
   }) async {
-    // 1. Instant optimistic local creation
     final timestamp = DateTime.now().microsecondsSinceEpoch;
     final suffix = Random.secure().nextInt(1 << 30).toRadixString(36);
-    final tempId = 'room_${timestamp}_$suffix';
     final roomCode = 'ROOM-$timestamp-$suffix'.toUpperCase();
-    final optimisticRoom = StoreRoomModel(
-      storeRoomId: tempId,
-      tenantId: apiClient.activeTenantId ?? '',
-      roomCode: roomCode,
-      roomName: roomName.trim(),
-      description: description?.trim() ?? '',
-      temperature: temperature,
-      totalCapacityUnits: totalCapacityUnits,
-      currentOccupancyUnits: 0.0,
-      capacityUtilizationPercentage: 0.0,
-      activeBatchesCount: 0,
-      divisions: divisions ?? [],
-      isActive: true,
-    );
-
-    _storeRooms.insert(0, optimisticRoom);
-    _persistStoreRoomsLocally();
-    notifyListeners();
-
-    // 2. Queue for background live sync
     final body = <String, dynamic>{
       'room_code': roomCode,
       'room_name': roomName.trim(),
@@ -870,15 +841,10 @@ class InventoryProvider extends ChangeNotifier {
     if (temperature != null) body['temperature'] = temperature;
     if (divisions != null && divisions.isNotEmpty) body['divisions'] = divisions;
 
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.createStoreRoom,
-      targetId: tempId,
-      payload: body,
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.post(ApiConstants.storeRooms, body: body),
+      refreshRooms: true,
+    );
   }
 
   Future<bool> updateStoreRoom({
@@ -906,7 +872,6 @@ class InventoryProvider extends ChangeNotifier {
           ).firstOrNull ?? candidate;
         }).toList();
       }
-      var items = existing.items;
       if (nextDivisions != null) {
         final byId = {for (final division in nextDivisions) division.divisionId: division};
         if (byId.length != nextDivisions.length ||
@@ -914,7 +879,6 @@ class InventoryProvider extends ChangeNotifier {
           _errorMessage = 'Division names must be unique within a store room.';
           return false;
         }
-        items = <StoreRoomItemModel>[];
         for (final item in existing.items) {
           final source = existing.divisionForItem(item);
           final target = source == null ? null : byId[source.divisionId];
@@ -922,26 +886,11 @@ class InventoryProvider extends ChangeNotifier {
             _errorMessage = 'Reassign all items in "${source.name}" before deleting the division.';
             return false;
           }
-          items.add(target == null ? item : item.copyWith(divisionId: target.divisionId, division: target.name));
         }
       }
 
-      _storeRooms[index] = existing.copyWith(
-        roomCode: roomCode?.trim().toUpperCase(),
-        roomName: roomName?.trim(),
-        description: description?.trim(),
-        temperature: temperature,
-        clearTemperature: clearTemperature,
-        totalCapacityUnits: totalCapacityUnits,
-        divisions: nextDivisions?.map((division) => division.name).toList(),
-        divisionObjects: nextDivisions,
-        items: items,
-      );
-      _persistStoreRoomsLocally();
-      notifyListeners();
     }
 
-    // 2. Queue for background live sync
     final body = <String, dynamic>{};
     if (roomCode != null && roomCode.isNotEmpty) {
       body['room_code'] = roomCode.trim().toUpperCase();
@@ -964,63 +913,48 @@ class InventoryProvider extends ChangeNotifier {
       body['divisions'] = divisions;
     }
 
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.updateStoreRoom,
-      targetId: storeRoomId,
-      payload: body,
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.put('${ApiConstants.storeRooms}/$storeRoomId', body: body),
+      refreshRooms: true,
+    );
   }
 
   Future<bool> deleteStoreRoom(String storeRoomId) async {
-    // 1. Instant optimistic deletion
-    _storeRooms.removeWhere((r) => r.storeRoomId == storeRoomId);
-    _persistStoreRoomsLocally();
-    notifyListeners();
-
-    // 2. Queue for background live sync
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.deleteStoreRoom,
-      targetId: storeRoomId,
-      payload: {},
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.delete('${ApiConstants.storeRooms}/$storeRoomId'),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   // ---------------------------------------------------------------------------
-  // Items Management (Optimistic local-first + Live Sync)
+  // Items Management
   // ---------------------------------------------------------------------------
 
+  int _itemsRequest = 0;
+
   Future<void> loadItems({bool silent = false}) async {
-    if (_items.isEmpty) await _restoreLocalCache();
-    if (!silent && _items.isEmpty) {
-      _setLoading(true);
-    }
-    final tenantId = apiClient.activeTenantId;
+    final request = ++_itemsRequest;
+    final tenant = apiClient.activeTenantId;
     final token = apiClient.authToken;
-    final hadPendingChanges = syncManager.hasPendingItemChanges(tenantId);
+    bool isCurrent() =>
+        request == _itemsRequest &&
+        tenant == apiClient.activeTenantId &&
+        token == apiClient.authToken;
+
+    if (!silent && _items.isEmpty) _setLoading(true);
     try {
-      final res = await apiClient
-          .get(ApiConstants.items)
+      final data = await apiClient.get(ApiConstants.items)
           .timeout(const Duration(seconds: 12));
-      if (res is List &&
-          tenantId == apiClient.activeTenantId &&
-          token == apiClient.authToken &&
-          !hadPendingChanges &&
-          !syncManager.hasPendingItemChanges(tenantId)) {
-        _items = res.map((item) => ItemModel.fromJson(item)).toList();
-        _persistItemsLocally();
-      }
-      _setLoading(false);
-    } catch (e) {
-      _errorMessage = e.toString();
-      _setLoading(false);
+      if (!isCurrent()) return;
+      _items = (data as List).map((item) => ItemModel.fromJson(item)).toList();
+      _errorMessage = null;
+    } catch (error) {
+      if (!isCurrent()) return;
+      _items = [];
+      _errorMessage = error.toString();
+    } finally {
+      if (isCurrent()) _setLoading(false);
     }
   }
 
@@ -1064,21 +998,10 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   Future<bool> removeItemImage(String itemId) async {
-    // Optimistic image removal
-    final index = _items.indexWhere((i) => i.itemId == itemId);
-    if (index != -1) {
-      _items[index] = _items[index].copyWith(imageUrl: '');
-      _persistItemsLocally();
-      notifyListeners();
-    }
-
-    try {
-      await apiClient.put('${ApiConstants.items}/$itemId', body: {'image_url': null});
-      return true;
-    } catch (e) {
-      _errorMessage = e.toString();
-      return false;
-    }
+    return _saveInventory(
+      () => apiClient.put('${ApiConstants.items}/$itemId', body: {'image_url': null}),
+      refreshItems: true,
+    );
   }
 
   Future<bool> createItem({
@@ -1094,33 +1017,6 @@ class InventoryProvider extends ChangeNotifier {
     List<ItemIngredientModel>? ingredients,
   }) async {
     final cleanName = itemName.trim();
-    final tempId = 'item_${DateTime.now().millisecondsSinceEpoch}';
-
-    // 1. INSTANT OPTIMISTIC INSERTION
-    final optimisticItem = ItemModel(
-      itemId: tempId,
-      tenantId: apiClient.activeTenantId ?? '',
-      itemName: cleanName,
-      itemType: itemType,
-      measurementUnit: measurementUnit,
-      packingMaterial: packingMaterial,
-      quantity: quantity,
-      reorderThresholdQuantity: reorderThreshold,
-      totalAvailableStock: 0.0,
-      isBelowReorderThreshold: 0.0 < reorderThreshold,
-      reorderShortfallQuantity: reorderThreshold,
-      imageUrl: imageUrl,
-      isActive: true,
-      description: description ?? '',
-      hasIngredients: hasIngredients ?? false,
-      ingredients: ingredients ?? [],
-    );
-
-    _items.insert(0, optimisticItem);
-    _persistItemsLocally();
-    notifyListeners();
-
-    // 2. ENQUEUE FOR BACKGROUND LIVE SYNC
     final body = <String, dynamic>{
       'item_name': cleanName,
       'item_type': itemType,
@@ -1140,15 +1036,10 @@ class InventoryProvider extends ChangeNotifier {
       body['image_url'] = imageUrl;
     }
 
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.createItem,
-      targetId: tempId,
-      payload: body,
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.post(ApiConstants.items, body: body),
+      refreshItems: true,
+    );
   }
 
   Future<bool> updateItem({
@@ -1164,27 +1055,6 @@ class InventoryProvider extends ChangeNotifier {
     bool? hasIngredients,
     List<ItemIngredientModel>? ingredients,
   }) async {
-    // 1. INSTANT OPTIMISTIC UPDATE IN LOCAL MEMORY & DISK CACHE
-    final index = _items.indexWhere((i) => i.itemId == itemId);
-    if (index != -1) {
-      final existing = _items[index];
-      _items[index] = existing.copyWith(
-        itemName: itemName?.trim(),
-        itemType: itemType,
-        measurementUnit: measurementUnit,
-        packingMaterial: packingMaterial,
-        quantity: quantity,
-        reorderThresholdQuantity: reorderThreshold,
-        imageUrl: imageUrl,
-        description: description,
-        hasIngredients: hasIngredients,
-        ingredients: ingredients,
-      );
-      _persistItemsLocally();
-      notifyListeners();
-    }
-
-    // 2. PREPARE PAYLOAD
     final body = <String, dynamic>{};
     if (itemName != null && itemName.isNotEmpty) body['item_name'] = itemName.trim();
     if (itemType != null) body['item_type'] = itemType;
@@ -1201,52 +1071,11 @@ class InventoryProvider extends ChangeNotifier {
       body['image_url'] = imageUrl.isEmpty ? null : imageUrl;
     }
 
-    // 3. TRY DIRECT LIVE API CALL FIRST, FALL BACK TO SYNC QUEUE IF OFFLINE
-    try {
-      final res = await apiClient.put('${ApiConstants.items}/$itemId', body: body);
-      if (res is Map<String, dynamic>) {
-        final updatedItem = ItemModel.fromJson(res);
-        final idx = _items.indexWhere((i) => i.itemId == itemId);
-        if (idx != -1) {
-          _items[idx] = updatedItem;
-        }
-        _persistItemsLocally();
-        _recalculateItemStock(itemId);
-        notifyListeners();
-      }
-      return true;
-    } catch (_) {
-      // Offline fallback: enqueue for background sync
-      syncManager.enqueue(SyncOperation(
-        id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-        type: SyncOperationType.updateItem,
-        targetId: itemId,
-        payload: body,
-        createdAt: DateTime.now(),
-      ));
-      return true;
-    }
-  }
-
-  void _recalculateItemStock(String itemId) {
-    // sri.quantity = number of item units in room (e.g. 2 bags)
-    // item.quantity = package size per unit (e.g. 100 kg per bag)
-    // totalAvailableStock = sri.quantity * item.quantity (e.g. 2 * 100 = 200 kg)
-    double totalStock = 0.0;
-    final itemIdx = _items.indexWhere((i) => i.itemId == itemId);
-    final pkgSize = itemIdx != -1 ? _items[itemIdx].quantity : 1.0;
-    for (final room in _storeRooms) {
-      for (final it in room.items) {
-        if (it.itemId == itemId) {
-          totalStock += it.quantity * pkgSize;
-        }
-      }
-    }
-    if (itemIdx != -1) {
-      final existing = _items[itemIdx];
-      _items[itemIdx] = existing.copyWith(totalAvailableStock: totalStock);
-      _persistItemsLocally();
-    }
+    return _saveInventory(
+      () => apiClient.put('${ApiConstants.items}/$itemId', body: body),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1257,13 +1086,14 @@ class InventoryProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.itemCategories,
-        useCache: _itemCategories.isEmpty,
         refreshGroup: 'loadItemCategories',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _itemCategories = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _itemCategories = res
                 .map((item) => ItemCategoryModel.fromJson(item))
@@ -1273,10 +1103,6 @@ class InventoryProvider extends ChangeNotifier {
         },
       );
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _itemCategories = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
     }
   }
@@ -1352,7 +1178,6 @@ class InventoryProvider extends ChangeNotifier {
       // Remove local items belonging to this category
       _items.removeWhere((i) => i.itemType == code);
       _itemCategories.removeWhere((c) => c.code == code);
-      _persistItemsLocally();
       notifyListeners();
       return true;
     } catch (e) {
@@ -1370,13 +1195,14 @@ class InventoryProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.packagingMaterials,
-        useCache: _packagingMaterials.isEmpty,
         refreshGroup: 'loadPackagingMaterials',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _packagingMaterials = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _packagingMaterials = res
                 .map((item) => PackagingMaterialModel.fromJson(item))
@@ -1386,10 +1212,6 @@ class InventoryProvider extends ChangeNotifier {
         },
       );
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _packagingMaterials = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
     }
   }
@@ -1475,7 +1297,6 @@ class InventoryProvider extends ChangeNotifier {
       _packagingMaterials.removeWhere((m) =>
           m.materialId == idOrName ||
           m.name.toLowerCase() == idOrName.toLowerCase());
-      _persistItemsLocally();
       notifyListeners();
       return true;
     } catch (e) {
@@ -1507,29 +1328,6 @@ class InventoryProvider extends ChangeNotifier {
         divId = room.getDivisionId(div);
       }
       div = room.getDivisionName(divId, fallback: div);
-
-      final existingItems = List<StoreRoomItemModel>.from(room.items);
-      final itemSubIdx = existingItems.indexWhere(
-        (it) => it.itemId == itemId && (it.divisionId == divId || it.division == div),
-      );
-      if (itemSubIdx != -1) {
-        existingItems[itemSubIdx] = existingItems[itemSubIdx].copyWith(
-          divisionId: divId,
-          division: div,
-          quantity: qty,
-        );
-      } else {
-        existingItems.add(StoreRoomItemModel(
-          itemId: itemId,
-          divisionId: divId,
-          division: div,
-          quantity: qty,
-        ));
-      }
-      _storeRooms[roomIdx] = room.copyWith(items: existingItems);
-      _persistStoreRoomsLocally();
-      _recalculateItemStock(itemId);
-      notifyListeners();
     }
 
     final payload = <String, dynamic>{
@@ -1541,15 +1339,11 @@ class InventoryProvider extends ChangeNotifier {
       payload['division_id'] = divId;
     }
 
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.addStoreRoomItem,
-      targetId: storeRoomId,
-      payload: payload,
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.post('${ApiConstants.storeRooms}/$storeRoomId/items', body: payload),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   Future<bool> updateStoreRoomItemQuantity({
@@ -1568,7 +1362,7 @@ class InventoryProvider extends ChangeNotifier {
 
     if (roomIdx != -1) {
       final room = _storeRooms[roomIdx];
-      final existingItems = List<StoreRoomItemModel>.from(room.items);
+      final existingItems = room.items;
       final itemSubIdx = existingItems.indexWhere((it) {
         if (divId.isNotEmpty && it.divisionId.isNotEmpty) {
           return it.itemId == itemId && it.divisionId == divId;
@@ -1583,22 +1377,10 @@ class InventoryProvider extends ChangeNotifier {
         final current = existingItems[itemSubIdx];
         if (divId.isEmpty) divId = current.divisionId;
         if (div == null || div.isEmpty) div = current.division;
-
-        existingItems[itemSubIdx] = current.copyWith(
-          quantity: qty,
-          minCount: minCount == null ? null : (minCount < 0 ? 0.0 : minCount),
-          divisionId: divId,
-          division: div,
-        );
-        _storeRooms[roomIdx] = room.copyWith(items: existingItems);
-        _persistStoreRoomsLocally();
-        _recalculateItemStock(itemId);
-        notifyListeners();
       }
     }
 
     final payload = <String, dynamic>{
-      'item_id': itemId,
       'quantity': qty,
     };
     if (div != null && div.isNotEmpty) {
@@ -1609,15 +1391,11 @@ class InventoryProvider extends ChangeNotifier {
     }
     if (minCount != null) payload['min_count'] = minCount < 0 ? 0.0 : minCount;
 
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.updateStoreRoomItemQuantity,
-      targetId: storeRoomId,
-      payload: payload,
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.put('${ApiConstants.storeRooms}/$storeRoomId/items/$itemId/quantity', body: payload),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   Future<bool> moveStoreRoomItem({
@@ -1645,104 +1423,34 @@ class InventoryProvider extends ChangeNotifier {
       return false;
     }
     final from = items[sourceIndex];
-    final targetIndex = items.indexWhere((item) => item.itemId == source.itemId && divisionId(item) == targetDivisionId);
-    if (targetIndex < 0) {
-      items[sourceIndex] = from.copyWith(divisionId: targetDivisionId, division: target.name);
-    } else {
-      final existing = items[targetIndex];
-      items[targetIndex] = existing.copyWith(
-        divisionId: targetDivisionId,
-        division: target.name,
-        quantity: existing.quantity + from.quantity,
-        minCount: existing.minCount > from.minCount ? existing.minCount : from.minCount,
-      );
-      items.removeAt(sourceIndex);
-    }
-
-    _storeRooms[roomIndex] = room.copyWith(items: items);
-    _persistStoreRoomsLocally();
-    notifyListeners();
-    await syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.moveStoreRoomItem,
-      targetId: storeRoomId,
-      payload: {
-        'item_id': source.itemId,
+    return _saveInventory(
+      () => apiClient.put('${ApiConstants.storeRooms}/$storeRoomId/items/${source.itemId}/division', body: {
         'source_division_id': sourceId,
         'source_division': from.division,
         'division_id': targetDivisionId,
-      },
-      createdAt: DateTime.now(),
-    ));
-    return true;
+      }),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   Future<bool> removeItemFromStoreRoom({
     required String storeRoomId,
     required String itemId,
   }) async {
-    final roomIdx = _storeRooms.indexWhere((r) => r.storeRoomId == storeRoomId);
-    if (roomIdx != -1) {
-      final room = _storeRooms[roomIdx];
-      final existingItems = List<StoreRoomItemModel>.from(room.items);
-      existingItems.removeWhere((it) => it.itemId == itemId);
-      _storeRooms[roomIdx] = room.copyWith(items: existingItems);
-      _persistStoreRoomsLocally();
-      _recalculateItemStock(itemId);
-      notifyListeners();
-    }
-
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.removeStoreRoomItem,
-      targetId: storeRoomId,
-      payload: {'item_id': itemId},
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
-  }
-
-  Future<bool> updateItemStock(String itemId, double newQuantity) async {
-    final clamped = newQuantity < 0 ? 0.0 : newQuantity;
-
-    // 1. INSTANT OPTIMISTIC STOCK UPDATE IN ZERO MILLISECONDS
-    final index = _items.indexWhere((i) => i.itemId == itemId);
-    if (index != -1) {
-      final existing = _items[index];
-      _items[index] = existing.copyWith(totalAvailableStock: clamped);
-      _persistItemsLocally();
-      notifyListeners();
-    }
-
-    // 2. ENQUEUE FOR LIVE BACKGROUND SYNC
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.updateItemStock,
-      targetId: itemId,
-      payload: {'stock_quantity': clamped},
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.delete('${ApiConstants.storeRooms}/$storeRoomId/items/$itemId'),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   Future<bool> deleteItem(String itemId) async {
-    // 1. INSTANT OPTIMISTIC REMOVAL
-    _items.removeWhere((i) => i.itemId == itemId);
-    _persistItemsLocally();
-    notifyListeners();
-
-    // 2. ENQUEUE LIVE BACKGROUND SYNC
-    syncManager.enqueue(SyncOperation(
-      id: 'op_${DateTime.now().microsecondsSinceEpoch}',
-      type: SyncOperationType.deleteItem,
-      targetId: itemId,
-      payload: {},
-      createdAt: DateTime.now(),
-    ));
-
-    return true;
+    return _saveInventory(
+      () => apiClient.delete('${ApiConstants.items}/$itemId'),
+      refreshItems: true,
+      refreshRooms: true,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1753,13 +1461,14 @@ class InventoryProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.stockBatches,
-        useCache: _stockBatches.isEmpty,
         refreshGroup: 'loadStockBatches',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _stockBatches = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _stockBatches = res
                 .map((item) => StockBatchModel.fromJson(item))
@@ -1769,10 +1478,6 @@ class InventoryProvider extends ChangeNotifier {
         },
       );
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _stockBatches = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
     }
   }
@@ -1781,13 +1486,14 @@ class InventoryProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         '${ApiConstants.expiringSoonBatches}?days=$days',
-        useCache: _expiringSoonBatches.isEmpty,
         refreshGroup: 'loadExpiringSoon',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _expiringSoonBatches = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _expiringSoonBatches = res
                 .map((item) => StockBatchModel.fromJson(item))

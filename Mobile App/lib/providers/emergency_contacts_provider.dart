@@ -94,13 +94,14 @@ class EmergencyContactsProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.emergencyContacts,
-        useCache: _contacts.isEmpty,
         refreshGroup: 'loadContacts',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _contacts = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _contacts = res
                 .map(
@@ -116,10 +117,6 @@ class EmergencyContactsProvider extends ChangeNotifier {
       );
       _setLoading(false);
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _contacts = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
       _setLoading(false);
     }

@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_constants.dart';
 
@@ -12,9 +12,6 @@ class ApiException implements Exception {
 
   ApiException(this.message, {this.statusCode});
 
-  bool get invalidatesPageCache =>
-      const {401, 403, 404, 410}.contains(statusCode);
-
   @override
   String toString() => message;
 }
@@ -23,7 +20,6 @@ class ApiClient {
   String? _authToken;
   String? _activeTenantId;
   int _pageReadSequence = 0;
-  final _lastPageResult = <String, int>{};
   final _pageRefreshers = <String, Future<void> Function()>{};
   final _pageRefreshVersions = <String, int>{};
 
@@ -46,61 +42,15 @@ class ApiClient {
   String? get activeTenantId => _activeTenantId;
   String? get authToken => _authToken;
 
-  // Use the authenticated subject and tenant to isolate stored page data.
-  String? get accountCacheKey {
-    try {
-      final payload = _authToken?.split('.')[1];
-      if (payload == null) return null;
-      final claims = jsonDecode(
-        utf8.decode(base64Url.decode(base64Url.normalize(payload))),
-      );
-      final subject = claims is Map ? claims['sub'] : null;
-      return subject is String && subject.isNotEmpty
-          ? Uri.encodeComponent(subject)
-          : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  String? _pageKey(String endpoint, bool accountWide) {
-    final account = accountCacheKey;
-    if (account == null) return null;
-    final tenant = accountWide ? '' : _activeTenantId;
-    if (tenant == null) return null;
-    return 'cpms_page_v1/${Uri.encodeComponent(ApiConstants.baseUrl)}/$account'
-        '/${Uri.encodeComponent(tenant)}/${Uri.encodeComponent(endpoint)}';
-  }
-
-  Future<void> storePage(
-    String endpoint,
-    Object data, {
-    bool accountWide = false,
-  }) async {
-    final key = _pageKey(endpoint, accountWide);
-    if (key == null) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, jsonEncode(data));
-    } catch (_) {
-      // Local storage is optional.
-    }
-  }
-
   Future<void> refreshLoadedPages() =>
       Future.wait(_pageRefreshers.values.toList().map((refresh) => refresh()));
 
-  /// Show the last successful read immediately, then apply fresh data in place.
-  /// Mutation requests and their responses never use this cache.
   Future<void> loadPage(
     String endpoint, {
     required void Function(dynamic data) onData,
     bool accountWide = false,
-    bool useCache = true,
     String? refreshGroup,
-    bool onlyIfChanged = false,
-    bool Function()? shouldApply,
-    void Function(ApiException error)? onAccessLost,
+    void Function(Object error)? onReadError,
   }) async {
     final token = _authToken;
     final tenant = _activeTenantId;
@@ -110,86 +60,33 @@ class ApiClient {
         token == _authToken &&
         (accountWide || tenant == _activeTenantId) &&
         (refreshGroup == null ||
-            _pageRefreshVersions[refreshGroup] == sequence) &&
-        (shouldApply?.call() ?? true);
-    final key = _pageKey(endpoint, accountWide);
-    if (key != null && refreshGroup != null) {
-      _pageRefreshers[refreshGroup] = () async {
-        if (!isCurrent()) return;
-        try {
-          await loadPage(
-            endpoint,
-            onData: (data) {
-              if (isCurrent()) onData(data);
-            },
-            accountWide: accountWide,
-            useCache: false,
-            onlyIfChanged: true,
-            shouldApply: isCurrent,
-          );
-        } on ApiException catch (error) {
-          if (isCurrent() && error.invalidatesPageCache) {
-            _pageRefreshers.remove(refreshGroup);
-            onAccessLost?.call(error);
-          }
-        } catch (_) {
-          // Retry during the next scheduled refresh.
-        }
-      };
-    }
-    SharedPreferences? prefs;
-    String? cached;
-    if (key != null) {
-      try {
-        prefs = await SharedPreferences.getInstance();
-        cached = prefs.getString(key);
-        if (useCache && cached != null && isCurrent()) {
-          onData(jsonDecode(cached));
-        }
-      } catch (_) {
-        cached = null;
-      }
-    }
-    if (!isCurrent()) return;
+            _pageRefreshVersions[refreshGroup] == sequence);
 
-    final dynamic fresh;
-    try {
-      fresh = await get(endpoint).timeout(const Duration(seconds: 12));
-    } catch (error) {
-      if (!isCurrent()) return;
-      final status = error is ApiException ? error.statusCode : null;
-      if (error is ApiException && error.invalidatesPageCache) {
-        if (key != null && sequence >= (_lastPageResult[key] ?? 0)) {
-          _lastPageResult[key] = sequence;
-          try {
-            await prefs?.remove(key);
-          } catch (_) {
-            // Surface the access error even if local storage is unavailable.
-          }
-        }
-      } else if (cached != null &&
-          (useCache || onlyIfChanged) &&
-          (status == null || status >= 500)) {
-        return;
-      }
-      rethrow;
-    }
-    if (!isCurrent()) return;
-    if (key != null) {
-      if (sequence < (_lastPageResult[key] ?? 0)) return;
-      _lastPageResult[key] = sequence;
-    }
-    final encoded = key == null ? null : jsonEncode(fresh);
-    if ((!useCache && !onlyIfChanged) || encoded == null || encoded != cached) {
-      onData(fresh);
-    }
-    if (key != null && encoded != null && encoded != cached) {
+    String? lastResult;
+    var reading = false;
+    Future<void> read({bool background = false}) async {
+      if (!isCurrent() || reading) return;
+      reading = true;
       try {
-        await prefs?.setString(key, encoded);
-      } catch (_) {
-        // The server response is still usable if local storage is unavailable.
+        final data = await get(endpoint).timeout(const Duration(seconds: 12));
+        if (!isCurrent()) return;
+        final result = refreshGroup == null ? null : jsonEncode(data);
+        if (!background || result != lastResult) onData(data);
+        lastResult = result;
+      } catch (error) {
+        if (!isCurrent()) return;
+        lastResult = null;
+        onReadError?.call(error);
+        if (!background) rethrow;
+      } finally {
+        reading = false;
       }
     }
+
+    if (refreshGroup != null) {
+      _pageRefreshers[refreshGroup] = () => read(background: true);
+    }
+    await read();
   }
 
   Map<String, String> _buildHeaders({Map<String, String>? extraHeaders}) {
@@ -214,10 +111,12 @@ class ApiClient {
   }
 
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
-    return _sendRequest(() => http.get(
-          Uri.parse('${ApiConstants.baseUrl}$endpoint'),
-          headers: _buildHeaders(extraHeaders: headers),
-        ));
+    return _sendRequest(
+      () => http.get(
+        Uri.parse('${ApiConstants.baseUrl}$endpoint'),
+        headers: _buildHeaders(extraHeaders: headers),
+      ),
+    );
   }
 
   Future<dynamic> post(
@@ -225,11 +124,13 @@ class ApiClient {
     dynamic body,
     Map<String, String>? headers,
   }) async {
-    return _sendRequest(() => http.post(
-          Uri.parse('${ApiConstants.baseUrl}$endpoint'),
-          headers: _buildHeaders(extraHeaders: headers),
-          body: body != null ? jsonEncode(body) : null,
-        ));
+    return _sendRequest(
+      () => http.post(
+        Uri.parse('${ApiConstants.baseUrl}$endpoint'),
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> put(
@@ -237,11 +138,13 @@ class ApiClient {
     dynamic body,
     Map<String, String>? headers,
   }) async {
-    return _sendRequest(() => http.put(
-          Uri.parse('${ApiConstants.baseUrl}$endpoint'),
-          headers: _buildHeaders(extraHeaders: headers),
-          body: body != null ? jsonEncode(body) : null,
-        ));
+    return _sendRequest(
+      () => http.put(
+        Uri.parse('${ApiConstants.baseUrl}$endpoint'),
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> patch(
@@ -249,21 +152,25 @@ class ApiClient {
     dynamic body,
     Map<String, String>? headers,
   }) async {
-    return _sendRequest(() => http.patch(
-          Uri.parse('${ApiConstants.baseUrl}$endpoint'),
-          headers: _buildHeaders(extraHeaders: headers),
-          body: body != null ? jsonEncode(body) : null,
-        ));
+    return _sendRequest(
+      () => http.patch(
+        Uri.parse('${ApiConstants.baseUrl}$endpoint'),
+        headers: _buildHeaders(extraHeaders: headers),
+        body: body != null ? jsonEncode(body) : null,
+      ),
+    );
   }
 
   Future<dynamic> delete(
     String endpoint, {
     Map<String, String>? headers,
   }) async {
-    return _sendRequest(() => http.delete(
-          Uri.parse('${ApiConstants.baseUrl}$endpoint'),
-          headers: _buildHeaders(extraHeaders: headers),
-        ));
+    return _sendRequest(
+      () => http.delete(
+        Uri.parse('${ApiConstants.baseUrl}$endpoint'),
+        headers: _buildHeaders(extraHeaders: headers),
+      ),
+    );
   }
 
   Future<dynamic> multipartPost(
@@ -321,7 +228,9 @@ class ApiClient {
     });
   }
 
-  Future<dynamic> _sendRequest(Future<http.Response> Function() requestFn) async {
+  Future<dynamic> _sendRequest(
+    Future<http.Response> Function() requestFn,
+  ) async {
     try {
       final response = await requestFn();
       final bodyString = response.body;
@@ -337,14 +246,16 @@ class ApiClient {
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         // Backend wraps responses in { statusCode: 200, data: ... }
-        if (decodedData is Map<String, dynamic> && decodedData.containsKey('data')) {
+        if (decodedData is Map<String, dynamic> &&
+            decodedData.containsKey('data')) {
           return decodedData['data'];
         }
         return decodedData;
       }
 
       // Handle NestJS error response structure
-      String errorMessage = 'Request failed with status: ${response.statusCode}';
+      String errorMessage =
+          'Request failed with status: ${response.statusCode}';
       if (decodedData is Map<String, dynamic>) {
         if (decodedData['message'] != null) {
           if (decodedData['message'] is List) {
@@ -373,4 +284,3 @@ class ApiClient {
     }
   }
 }
-

@@ -277,13 +277,14 @@ class PurchaseOrderProvider with ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.customers,
-        useCache: _customers.isEmpty,
         refreshGroup: 'loadCustomers',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _customers = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _customers = res
                 .map(
@@ -295,10 +296,6 @@ class PurchaseOrderProvider with ChangeNotifier {
         },
       );
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _customers = [];
-        notifyListeners();
-      }
       debugPrint('Failed to load customers: $e');
     }
   }
@@ -388,13 +385,14 @@ class PurchaseOrderProvider with ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.purchaseOrders,
-        useCache: _purchaseOrders.isEmpty,
         refreshGroup: 'loadPurchaseOrders',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _purchaseOrders = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _purchaseOrders = res
                 .map(
@@ -409,10 +407,6 @@ class PurchaseOrderProvider with ChangeNotifier {
         },
       );
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _purchaseOrders = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
       debugPrint('Error loading purchase orders: $e');
     } finally {

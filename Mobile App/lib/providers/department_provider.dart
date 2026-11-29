@@ -125,14 +125,15 @@ class DepartmentProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.permissions,
-        useCache: _systemPermissions.isEmpty,
         refreshGroup: 'loadSystemPermissions',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _systemPermissions = [];
           _permissionsByModule.clear();
           notifyListeners();
         },
         onData: (data) {
+          _errorMessage = null;
           if (data is! List) return;
           _systemPermissions = data
               .map((item) => SystemPermissionModel.fromJson(item))
@@ -145,10 +146,6 @@ class DepartmentProvider extends ChangeNotifier {
         },
       );
     } catch (error) {
-      if (error is ApiException && error.invalidatesPageCache) {
-        _systemPermissions = [];
-        _permissionsByModule.clear();
-      }
       _errorMessage = error.toString();
     } finally {
       if (_isLoading) _setLoading(false);
@@ -219,13 +216,14 @@ class DepartmentProvider extends ChangeNotifier {
     try {
       await apiClient.loadPage(
         ApiConstants.usersDirectory,
-        useCache: _tenantUsers.isEmpty,
         refreshGroup: 'loadTenantUsers',
-        onAccessLost: (_) {
+        onReadError: (error) {
+          _errorMessage = error.toString();
           _tenantUsers = [];
           notifyListeners();
         },
         onData: (res) {
+          _errorMessage = null;
           if (res is List) {
             _tenantUsers = res
                 .map((item) => TenantUserModel.fromJson(item))
@@ -239,10 +237,6 @@ class DepartmentProvider extends ChangeNotifier {
       );
       _setLoading(false);
     } catch (e) {
-      if (e is ApiException && e.invalidatesPageCache) {
-        _tenantUsers = [];
-        notifyListeners();
-      }
       _errorMessage = e.toString();
       _setLoading(false);
     }

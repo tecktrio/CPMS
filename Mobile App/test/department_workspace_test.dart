@@ -121,7 +121,7 @@ void main() {
             create: (_) => _SettingsAuth(apiClient: client),
           ),
           ChangeNotifierProvider<InventoryProvider>(
-            create: (_) => _WorkspaceInventory(apiClient: client),
+            create: (_) => InventoryProvider(apiClient: client),
           ),
           ChangeNotifierProvider(
             create: (_) => DepartmentProvider(apiClient: client),
@@ -290,7 +290,7 @@ void main() {
               create: (_) => PurchaseOrderProvider(apiClient: client),
             ),
             ChangeNotifierProvider<InventoryProvider>(
-              create: (_) => _WorkspaceInventory(apiClient: client),
+              create: (_) => InventoryProvider(apiClient: client),
             ),
           ],
           child: MaterialApp(
@@ -378,7 +378,7 @@ void main() {
             create: (_) => ProductionProvider(apiClient: client),
           ),
           ChangeNotifierProvider<InventoryProvider>(
-            create: (_) => _WorkspaceInventory(apiClient: client),
+            create: (_) => InventoryProvider(apiClient: client),
           ),
         ],
         child: MaterialApp(
@@ -1497,15 +1497,5 @@ class _WorkClient extends ApiClient {
           ],
         },
     ];
-  }
-}
-
-class _WorkspaceInventory extends InventoryProvider {
-  _WorkspaceInventory({required super.apiClient});
-
-  @override
-  void dispose() {
-    syncManager.dispose();
-    super.dispose();
   }
 }

@@ -221,20 +221,6 @@ class AuthProvider extends ChangeNotifier {
         final prefs = await SharedPreferences.getInstance();
         if (_token != null) {
           await prefs.setString('cpms_auth_token', _token!);
-          if (res['user'] is Map) {
-            await apiClient.storePage(
-              ApiConstants.userProfile,
-              res['user'],
-              accountWide: true,
-            );
-          }
-          if (res['available_tenants'] is List) {
-            await apiClient.storePage(
-              ApiConstants.tenants,
-              res['available_tenants'],
-              accountWide: true,
-            );
-          }
         }
       }
 
@@ -289,20 +275,6 @@ class AuthProvider extends ChangeNotifier {
         final prefs = await SharedPreferences.getInstance();
         if (_token != null) {
           await prefs.setString('cpms_auth_token', _token!);
-          if (res['user'] is Map) {
-            await apiClient.storePage(
-              ApiConstants.userProfile,
-              res['user'],
-              accountWide: true,
-            );
-          }
-          if (res['available_tenants'] is List) {
-            await apiClient.storePage(
-              ApiConstants.tenants,
-              res['available_tenants'],
-              accountWide: true,
-            );
-          }
         }
       }
 

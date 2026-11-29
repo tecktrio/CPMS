@@ -1,9 +1,7 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../../widgets/cpms_shimmer.dart';
 
-import '../../core/last_opened_po.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/po_search_controls.dart';
 
@@ -43,31 +41,16 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   bool _creatingPo = false;
   late String _selectedStatus = widget.initialStatus;
   PoSort _sort = PoSort.newest;
-  bool _orderOpenedManually = false;
-  late final _lastOpened = LastOpenedPo(
-    account: context.read<TenantProvider>().apiClient.accountCacheKey,
-    tenant: context.read<TenantProvider>().activeTenant?.tenantId,
-    workspace: 'SALES',
-  );
 
   @override
   void initState() {
     super.initState();
-    if (widget.embedded) unawaited(_restoreLastOrder());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refreshData();
     });
   }
 
-  Future<void> _restoreLastOrder() async {
-    final id = await _lastOpened.read();
-    if (!mounted || _orderOpenedManually || id == null) return;
-    setState(() => _selectedOrderId = id);
-  }
-
   void _selectOrder(String id) {
-    _orderOpenedManually = true;
-    unawaited(_lastOpened.remember(id));
     setState(() => _selectedOrderId = id);
   }
 

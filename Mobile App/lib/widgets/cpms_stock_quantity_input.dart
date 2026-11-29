@@ -10,36 +10,44 @@ class CpmsStockQuantityInput extends StatefulWidget {
 
   final double quantity;
   final String itemName;
-  final ValueChanged<double>? onChanged;
+  final Future<bool> Function(double)? onChanged;
 
   @override
   State<CpmsStockQuantityInput> createState() => _CpmsStockQuantityInputState();
 }
 
 class _CpmsStockQuantityInputState extends State<CpmsStockQuantityInput> {
-  late double _quantity = widget.quantity;
+  bool _saving = false;
   String _format(double value) =>
       value.toString().replaceFirst(RegExp(r'\.0$'), '');
 
-  @override
-  void didUpdateWidget(covariant CpmsStockQuantityInput oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.quantity != widget.quantity) {
-      _quantity = widget.quantity;
-    }
-  }
-
-  void _step(int amount) {
-    final next = (_quantity + amount).clamp(0.0, double.infinity).toDouble();
+  Future<void> _step(int amount) async {
+    final next = (widget.quantity + amount)
+        .clamp(0.0, double.infinity)
+        .toDouble();
     final onChanged = widget.onChanged;
-    if (onChanged == null || !next.isFinite || next == _quantity) return;
-    setState(() => _quantity = next);
-    onChanged(next);
+    if (_saving ||
+        onChanged == null ||
+        !next.isFinite ||
+        next == widget.quantity) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final saved = await onChanged(next);
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save stock quantity.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final canEdit = widget.onChanged != null;
+    final canEdit = widget.onChanged != null && !_saving;
     return SizedBox(
       width: 124,
       child: Row(
@@ -50,17 +58,20 @@ class _CpmsStockQuantityInputState extends State<CpmsStockQuantityInput> {
             constraints: const BoxConstraints.tightFor(width: 34, height: 44),
             padding: EdgeInsets.zero,
             icon: const Icon(Icons.remove, size: 18),
-            onPressed: canEdit && _quantity > 0 ? () => _step(-1) : null,
+            onPressed: canEdit && widget.quantity > 0 ? () => _step(-1) : null,
           ),
           Expanded(
             child: Semantics(
               label: 'Stock quantity for ${widget.itemName}',
               child: Text(
-                _format(_quantity),
+                _format(widget.quantity),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

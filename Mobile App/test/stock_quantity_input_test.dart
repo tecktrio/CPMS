@@ -1,37 +1,44 @@
+import 'dart:async';
+
 import 'package:cpms_mobile/widgets/cpms_stock_quantity_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('stock buttons update the plain quantity without opening an input', (
+  testWidgets('stock buttons show the server quantity while saving', (
     tester,
   ) async {
+    final write = Completer<bool>();
     final updates = <double>[];
-    await tester.pumpWidget(
+
+    Future<void> showQuantity(double quantity) => tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: CpmsStockQuantityInput(
-            quantity: 0,
+            quantity: quantity,
             itemName: 'Materials',
-            onChanged: updates.add,
+            onChanged: (value) {
+              updates.add(value);
+              return write.future;
+            },
           ),
         ),
       ),
     );
 
+    await showQuantity(0);
     await tester.tap(find.byTooltip('Decrease stock'));
     expect(updates, isEmpty);
     await tester.tap(find.byTooltip('Increase stock'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Increase stock'));
-    await tester.pump();
-    expect(updates, [1, 2]);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(updates, [1]);
+    expect(find.text('0'), findsOneWidget);
 
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Decrease stock'));
+    write.complete(true);
     await tester.pump();
-    expect(updates, [1, 2, 1]);
+    await showQuantity(1);
     expect(find.text('1'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
 }
