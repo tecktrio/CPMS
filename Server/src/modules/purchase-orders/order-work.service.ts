@@ -11,7 +11,12 @@ import { User, UserDocument } from '../../database/schemas/user.schema';
 import { AssignmentStaffService } from '../production/assignment-staff.service';
 import { PurchaseOrdersService } from './purchase-orders.service';
 
-import { isAssignmentProductionDone } from '../production/production-completion';
+import {
+  assignmentPacketTargets,
+  completedAssignmentPackets,
+  isAssignmentProductionDone,
+  productionPacketTarget,
+} from '../production/production-completion';
 
 export const orderWorkRoles = ['PRODUCTION_MANAGER', 'SUPERVISOR', 'QC', 'PACKER', 'EXPORT', 'ACCOUNTS'] as const;
 export type OrderWorkRole = (typeof orderWorkRoles)[number];
@@ -59,6 +64,20 @@ export class OrderWorkService {
       ...(role === 'PACKER' && { 'items.packing_assignment.user_id': userId }),
     }).sort({ po_date: -1 }).lean();
 
+    const partialOrderIds = role === 'SUPERVISOR'
+      ? orders.filter((order) => order.items.some((item) =>
+          item.packet_per_carton > 0 &&
+          productionPacketTarget(item) % item.packet_per_carton !== 0 &&
+          byOrder.get(order.po_id)?.some((assignment) =>
+            assignment.item_id === item.item_id && assignment.assigned_packets == null),
+        )).map((order) => order.po_id)
+      : [];
+    const partialAssignments = partialOrderIds.length
+      ? await this.assignments.find({
+          tenant_id: tenantId, po_id: { $in: partialOrderIds }, status: { $ne: 'CANCELLED' },
+        }).lean()
+      : [];
+
     const qualityUserIds = role === 'PRODUCTION_MANAGER'
       ? orders.flatMap((order) => order.items.map((item) => item.qa_user_id)).filter(Boolean)
       : [];
@@ -104,6 +123,9 @@ export class OrderWorkService {
           const line = {
             item_id: item.item_id,
             item_name: item.item_name,
+            ...((role === 'PRODUCTION_MANAGER' || role === 'QC') && {
+              total_packets: item.total_packets ?? item.cartons * item.packet_per_carton,
+            }),
             ...(stockPackets > 0 && {
               production_cartons: productionCartonsForItem(item),
               production_packets: item.cartons * item.packet_per_carton - stockPackets,
@@ -120,8 +142,19 @@ export class OrderWorkService {
             assigned_to_me: true, target_date: item.packing_assignment?.target_date,
             checked_at: item.qa_checked_at, packing_done: isItemPackingDone(item),
           };
-          const lineAssignments = orderAssignments.filter((assignment) => assignment.item_id === item.item_id)
-            .map((assignment) => ({
+          const itemAssignments = orderAssignments.filter((assignment) => assignment.item_id === item.item_id);
+          const packetTargets = role === 'SUPERVISOR'
+            ? assignmentPacketTargets(item, partialOrderIds.includes(order.po_id)
+                ? partialAssignments.filter((assignment) => assignment.po_id === order.po_id && assignment.item_id === item.item_id)
+                : itemAssignments)
+            : new Map<string, number>();
+          const lineAssignments = itemAssignments.map((assignment) => {
+            const packetTarget = packetTargets.get(assignment.assignment_id);
+            return {
+              ...(role === 'SUPERVISOR' && packetTarget > 0 && {
+                assigned_packets: packetTarget,
+                remaining_packets: packetTarget - completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton),
+              }),
               assignment_id: assignment.assignment_id,
               assignee: assignment.supervisor_name,
               ...(role === 'PRODUCTION_MANAGER' && {
@@ -135,7 +168,8 @@ export class OrderWorkService {
               target_date: assignment.target_date,
               status: assignment.status,
               notes: assignment.notes,
-            }));
+            };
+          });
           if (role === 'SUPERVISOR') return { ...line, assignments: lineAssignments };
           return {
             ...line, cartons: item.cartons, qa_user_id: item.qa_user_id,

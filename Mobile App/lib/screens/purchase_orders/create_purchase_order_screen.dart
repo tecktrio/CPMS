@@ -1826,6 +1826,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
+              Expanded(child: purchaseOrderItemMetric('REQUIRED (PKTS)', item.totalPackets)),
               Expanded(child: purchaseOrderItemMetric('FROM STOCK (PKTS)', item.stockPackets)),
               Expanded(child: purchaseOrderItemMetric('REMAINING (PKTS)', item.productionPackets)),
             ],
@@ -2587,6 +2588,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           Expanded(
                             flex: 2,
                             child: Text(
+                              'REQUIRED',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: Text(
                               'FROM STOCK',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.white),
@@ -2665,6 +2674,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black),
                                 ),
                               ),
+                              _stockPacketCell(item.totalPackets),
                               _stockPacketCell(item.stockPackets),
                               _stockPacketCell(item.productionPackets),
                               SizedBox(
@@ -2728,14 +2738,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.black),
                             ),
                           ),
-                          Expanded(
-                            flex: 2,
-                            child: Text(
-                              '$_totalPackets pkts',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: Color(0xFF71717A)),
-                            ),
-                          ),
+                          const Expanded(flex: 2, child: SizedBox.shrink()),
                           Expanded(
                             flex: 2,
                             child: Text(
@@ -2744,6 +2747,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.black),
                             ),
                           ),
+                          _stockPacketCell(_totalPackets),
                           _stockPacketCell(_orderItems.fold(0, (total, item) => total + item.stockPackets)),
                           _stockPacketCell(_orderItems.fold(0, (total, item) => total + item.productionPackets)),
                           const SizedBox(width: 28),

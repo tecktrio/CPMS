@@ -89,6 +89,25 @@ test('QA records contain only assigned lines and checks require matching tenant 
   await assert.rejects(service.checkQuality('tenant', 'my-user', 'po', 'second'), NotFoundException);
 });
 
+test('production and QA receive packet counts on PO items', async () => {
+  const item = { item_id: 'first', item_name: 'First', cartons: 5, packet_per_carton: 10 };
+  const production = work({ find: () => query([{ ...order, items: [item] }]) }, {
+    find: () => query([]),
+  });
+  const qa = work({
+    find: () => query([{ ...order, items: [{ ...item, qa_user_id: 'my-user', total_packets: 52 }] }]),
+  });
+
+  for (const [service, role, packets] of [
+    [production, 'PRODUCTION_MANAGER', 50],
+    [qa, 'QC', 52],
+  ] as const) {
+    const [result] = await service.list('tenant', 'my-user', role);
+    assert.ok('items' in result);
+    assert.equal(result.items[0].total_packets, packets);
+  }
+});
+
 test('export receives counts and basic order details without line or customer address data', async () => {
   const service = work({ find: () => query([order]) });
   const [result] = await service.list('tenant', 'my-user', 'EXPORT');
@@ -258,6 +277,44 @@ test('progress history records each quantity change once on the assignment', asy
     [[0, 2], [2, 5]],
   );
   assert.ok(record.progress_history.every(({ at, user_id }) => at instanceof Date && user_id === 'my-user'));
+});
+
+test('supervisor progress records individual packets and completes a partial carton target', async () => {
+  const item = {
+    ...order.items[0],
+    cartons: 2,
+    packet_per_carton: 10,
+    stock_allocations: [{ store_room_id: 'room', packets: 1 }],
+  };
+  const record = {
+    ...assignment, assigned_cartons: 2, completed_cartons: 0, assigned_packets: 19,
+    completed_packets: undefined, production_done: false, progress_history: [],
+    async save() {},
+  };
+  const po = { ...order, items: [item], activity: [], markModified() {}, async save() {} };
+  const service = new ProductionService({
+    findOne: async () => record,
+    find: async () => [record],
+  } as never, { findOne: async () => po } as never, null);
+
+  await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', {
+    remaining_packets: 20,
+  }), BadRequestException);
+  await service.updateProgress('tenant', 'assignment', 'my-user', { remaining_packets: 18 });
+  assert.equal(record.completed_packets, 1);
+  assert.equal(record.completed_cartons, 0);
+  assert.equal(po.status, 'IN_PRODUCTION');
+  await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', {
+    remaining_packets: 1, mark_done: true,
+  }), BadRequestException);
+
+  await service.updateProgress('tenant', 'assignment', 'my-user', {
+    remaining_packets: 0, mark_done: true,
+  });
+  assert.equal(record.completed_packets, 19);
+  assert.equal(record.completed_cartons, 2);
+  assert.equal(record.production_done, true);
+  assert.deepEqual(record.progress_history.map((entry) => entry.completed_packets), [1, 19]);
 });
 
 test('QA history is written in the same update as the completion timestamp', async () => {

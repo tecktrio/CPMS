@@ -732,8 +732,8 @@ void main() {
           'Shipping Date',
           'Total Items',
           'Total Cartons',
-          'ITEMS & CARTON SPECIFICATION',
-          'PKT / CTN BOX',
+          'ORDER ITEMS',
+          'PACKETS',
         ]) {
           expect(find.text(label), findsOneWidget);
         }
@@ -1164,7 +1164,7 @@ void main() {
   });
 
   testWidgets(
-    'production controls lock after the supervisor marks all cartons done',
+    'supervisor production controls lock after remaining packets reach zero',
     (tester) async {
       final client = _WorkClient();
       final tenant = _WorkspaceTenant(client, 'Supervisor', {
@@ -1186,6 +1186,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PO-124'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('20 of 20 packets remaining'), findsOneWidget);
       await tester.tap(find.byTooltip('Update production'));
       await tester.pumpAndSettle();
 
@@ -1196,27 +1197,44 @@ void main() {
       final increase = find.widgetWithIcon(IconButton, Icons.add);
       final decrease = find.widgetWithIcon(IconButton, Icons.remove);
       expect(tester.widget<FilledButton>(markDone).onPressed, isNull);
-      expect(tester.widget<IconButton>(decrease).onPressed, isNull);
-      await tester.tap(increase);
-      await tester.pumpAndSettle();
-      expect(find.text('50% complete'), findsOneWidget);
+      expect(tester.widget<IconButton>(increase).onPressed, isNull);
       await tester.tap(decrease);
       await tester.pumpAndSettle();
-      expect(find.text('0% complete'), findsOneWidget);
-      await tester.tap(increase);
+      expect(find.text('5% complete'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '10');
       await tester.pumpAndSettle();
-      await tester.tap(increase);
+      expect(find.text('50% complete'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '0');
       await tester.pumpAndSettle();
       expect(find.text('100% complete'), findsOneWidget);
       await tester.tap(markDone);
       await tester.pumpAndSettle();
       expect(client.lastPatch, '/production/assignments/assignment-1/progress');
-      expect(client.patchBody, {'completed_cartons': 2, 'mark_done': true});
+      expect(client.patchBody, {'remaining_packets': 0, 'mark_done': true});
       expect(find.text('Production done'), findsOneWidget);
       expect(tester.widget<IconButton>(increase).onPressed, isNull);
       expect(tester.widget<IconButton>(decrease).onPressed, isNull);
     },
   );
+
+  testWidgets('QA item cards show ordered packets', (tester) async {
+    final client = _WorkClient();
+    final tenant = _WorkspaceTenant(client, 'Quality Assurance', {});
+    addTearDown(tenant.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<TenantProvider>.value(
+        value: tenant,
+        child: const MaterialApp(
+          home: OrderWorkScreen(workspace: DepartmentWorkspace.quality),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PO-124'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('100 ordered packets'), findsOneWidget);
+    expect(find.textContaining('ordered cartons'), findsNothing);
+  });
 
   testWidgets('Quality Assurance opens assigned QC work and saves a remark', (
     tester,
@@ -1630,6 +1648,7 @@ class _WorkClient extends ApiClient {
             'item_id': 'item-123',
             'item_name': 'Private line',
             'cartons': 10,
+            'total_packets': 100,
             if (endpoint == '/order-work?department=QC')
               'completed_cartons': qcProducedCartons,
             if (endpoint == '/order-work?department=QC' &&
@@ -1648,6 +1667,8 @@ class _WorkClient extends ApiClient {
                 {
                   'assignment_id': 'assignment-1',
                   'assigned_cartons': 2,
+                  'assigned_packets': 20,
+                  'remaining_packets': 20,
                   'completed_cartons': 0,
                   'status': 'PENDING',
                 },

@@ -79,10 +79,11 @@ void main() {
     await tester.tap(find.text('No'));
     await tester.pumpAndSettle();
 
+    expect(find.text('REQUIRED'), findsOneWidget);
     expect(find.text('FROM STOCK'), findsOneWidget);
     expect(find.text('REMAINING'), findsOneWidget);
     expect(find.text('0 pkts'), findsNWidgets(2));
-    expect(find.text('200 pkts'), findsWidgets);
+    expect(find.text('200 pkts'), findsNWidgets(4));
     expect(find.text('Low Stock Warning'), findsNothing);
   });
 

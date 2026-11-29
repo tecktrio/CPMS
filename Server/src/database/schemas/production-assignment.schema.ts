@@ -20,6 +20,12 @@ export class ProductionProgressEntry {
 
   @Prop({ type: Number, required: true })
   completed_cartons: number;
+
+  @Prop({ type: Number })
+  previous_packets?: number;
+
+  @Prop({ type: Number })
+  completed_packets?: number;
 }
 
 @Schema({
@@ -66,6 +72,12 @@ export class ProductionAssignment {
 
   @Prop({ type: Number, required: true, min: 1 })
   assigned_cartons: number;
+
+  @Prop({ type: Number, min: 0 })
+  assigned_packets?: number;
+
+  @Prop({ type: Number, min: 0 })
+  completed_packets?: number;
 
   @Prop({ type: Boolean })
   production_done?: boolean;

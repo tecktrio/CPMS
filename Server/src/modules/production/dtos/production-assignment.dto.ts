@@ -1,5 +1,5 @@
 import { IsBoolean, IsDateString, IsNotEmpty, IsInt, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateProductionAssignmentDto {
   @ApiProperty({ description: 'Purchase Order ID' })
@@ -33,10 +33,17 @@ export class CreateProductionAssignmentDto {
 }
 
 export class UpdateProgressDto {
-  @ApiProperty({ description: 'Carton quantity completed so far', minimum: 0 })
+  @ApiProperty({ description: 'Legacy carton quantity completed so far', minimum: 0, required: false })
   @IsInt()
   @Min(0)
-  completed_cartons: number;
+  @IsOptional()
+  completed_cartons?: number;
+
+  @ApiPropertyOptional({ description: 'Assigned packets still outstanding', minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  remaining_packets?: number;
 
   @IsOptional()
   @IsBoolean()

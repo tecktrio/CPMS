@@ -1017,7 +1017,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           ),
           const SizedBox(height: 28),
           const Text(
-            'ITEMS & CARTON SPECIFICATION',
+            'ORDER ITEMS',
             style: TextStyle(
               color: Color(0xff566a85),
               fontSize: 11,
@@ -1404,18 +1404,10 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: purchaseOrderItemMetric('PKT / CTN BOX', item.packetPerCarton),
-              ),
-              Expanded(child: purchaseOrderItemMetric('CTNS', item.cartons)),
-            ],
-          ),
-          if (_expanded) ...[
+          purchaseOrderItemMetric('PACKETS', item.totalPackets),
+          if (_expanded && item.specification.isNotEmpty) ...[
             const SizedBox(height: 10),
-            if (item.specification.isNotEmpty) Text(item.specification),
-            Text('${item.totalPackets} total packets'),
+            Text(item.specification),
           ],
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),

@@ -185,14 +185,14 @@ class ProductionProvider extends ChangeNotifier {
 
   Future<bool> updateProgress({
     required String assignmentId,
-    required int completedCartons,
+    required int remainingPackets,
     bool markDone = false,
   }) async {
     try {
       final res = await apiClient.patch(
         ApiConstants.productionAssignmentProgress(assignmentId),
         body: {
-          'completed_cartons': completedCartons,
+          'remaining_packets': remainingPackets,
           if (markDone) 'mark_done': true,
         },
       );

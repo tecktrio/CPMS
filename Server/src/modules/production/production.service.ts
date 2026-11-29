@@ -25,7 +25,13 @@ import {
   UpdateProgressDto,
 } from './dtos/production-assignment.dto';
 
-import { isAssignmentProductionDone, isItemProductionDone } from './production-completion';
+import {
+  assignmentPacketTargets,
+  completedAssignmentPackets,
+  isAssignmentProductionDone,
+  isItemProductionDone,
+  productionPacketTarget,
+} from './production-completion';
 
 @Injectable()
 export class ProductionService {
@@ -82,6 +88,13 @@ export class ProductionService {
       );
     }
 
+    const packetTargets = assignmentPacketTargets(item, existingForItem);
+    const remainingPackets = productionPacketTarget(item) -
+      [...packetTargets.values()].reduce((sum, target) => sum + target, 0);
+    const assignedPackets = Math.max(0, Math.min(
+      dto.assigned_cartons * item.packet_per_carton, remainingPackets,
+    ));
+
     const newAssignment = new this.assignmentModel({
       assignment_id: uuidv4(),
       tenant_id: tenantId,
@@ -93,6 +106,7 @@ export class ProductionService {
       supervisor_user_id: supervisor.user_id,
       supervisor_name: supervisor.name,
       assigned_cartons: dto.assigned_cartons,
+      assigned_packets: assignedPackets,
       completed_cartons: 0,
       production_done: false,
       status: 'PENDING',
@@ -159,37 +173,76 @@ export class ProductionService {
       throw new NotFoundException('Production assignment not found');
     }
 
-    const order = await this.poModel.exists({
+    const orderFilter = {
       tenant_id: tenantId,
       po_id: assignment.po_id,
       status: { $in: [PurchaseOrderStatus.CONFIRMED, PurchaseOrderStatus.IN_PRODUCTION] },
       'items.item_id': assignment.item_id,
-    });
-    if (!order) throw new NotFoundException('Active purchase order item not found');
+    };
+    const byPacket = dto.remaining_packets != null;
+    if (byPacket === (dto.completed_cartons != null)) {
+      throw new BadRequestException('Provide either remaining packets or completed cartons.');
+    }
+    let completedCartons = dto.completed_cartons;
+    let completedPackets: number | undefined;
+    let previousPackets: number | undefined;
+    let packetTarget: number | undefined;
+    if (byPacket) {
+      const order = await this.poModel.findOne(orderFilter);
+      const item = order?.items.find((line) => line.item_id === assignment.item_id);
+      if (!item) throw new NotFoundException('Active purchase order item not found');
+      const siblings = assignment.assigned_packets == null
+        ? await this.assignmentModel.find({
+            tenant_id: tenantId, po_id: assignment.po_id, item_id: assignment.item_id,
+            status: { $ne: 'CANCELLED' },
+          })
+        : [];
+      packetTarget = assignment.assigned_packets ??
+        assignmentPacketTargets(item, siblings).get(assignmentId) ?? 0;
+      if (!Number.isInteger(dto.remaining_packets) || dto.remaining_packets < 0 ||
+          dto.remaining_packets > packetTarget || packetTarget <= 0) {
+        throw new BadRequestException(`Enter 0 to ${packetTarget} remaining packets.`);
+      }
+      completedPackets = packetTarget - dto.remaining_packets;
+      previousPackets = completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton);
+      completedCartons = dto.remaining_packets === 0
+        ? assignment.assigned_cartons
+        : Math.floor(completedPackets / item.packet_per_carton);
+    } else if (!await this.poModel.exists(orderFilter)) {
+      throw new NotFoundException('Active purchase order item not found');
+    } else if (assignment.completed_packets != null) {
+      throw new BadRequestException('Update this assignment using remaining packets.');
+    }
 
-    if (dto.completed_cartons > assignment.assigned_cartons) {
+    if (completedCartons > assignment.assigned_cartons) {
       throw new BadRequestException(
-        `Completed cartons (${dto.completed_cartons}) cannot exceed assigned cartons (${assignment.assigned_cartons})`,
+        `Completed cartons (${completedCartons}) cannot exceed assigned cartons (${assignment.assigned_cartons})`,
       );
     }
 
-    if (dto.mark_done && dto.completed_cartons !== assignment.assigned_cartons) {
-      throw new BadRequestException('Complete all assigned cartons before marking production done');
+    const complete = byPacket ? dto.remaining_packets === 0 : completedCartons === assignment.assigned_cartons;
+    if (dto.mark_done && !complete) {
+      throw new BadRequestException(byPacket
+        ? 'Set remaining packets to zero before marking production done'
+        : 'Complete all assigned cartons before marking production done');
     }
-    if (isAssignmentProductionDone(assignment) && dto.completed_cartons !== assignment.completed_cartons) {
+    const previousCartons = assignment.completed_cartons;
+    const changed = byPacket ? previousPackets !== completedPackets : previousCartons !== completedCartons;
+    if (isAssignmentProductionDone(assignment) && changed) {
       throw new BadRequestException('Production is already marked done for this assignment');
     }
-
-    const previousCartons = assignment.completed_cartons;
-    const changed = previousCartons !== dto.completed_cartons;
     const markedDone = dto.mark_done === true && !assignment.production_done;
     const now = new Date();
     if (changed) {
-      assignment.completed_cartons = dto.completed_cartons;
-      if (dto.completed_cartons === 0) {
+      assignment.completed_cartons = completedCartons;
+      if (byPacket) {
+        assignment.assigned_packets = packetTarget;
+        assignment.completed_packets = completedPackets;
+      }
+      if ((byPacket ? completedPackets : completedCartons) === 0) {
         assignment.status = 'PENDING';
         assignment.completed_at = null;
-      } else if (dto.completed_cartons >= assignment.assigned_cartons) {
+      } else if (complete) {
         assignment.status = 'COMPLETED';
         assignment.completed_at = now;
       } else {
@@ -201,7 +254,8 @@ export class ProductionService {
         user_id: requestingUserId,
         supervisor_name: assignment.supervisor_name,
         previous_cartons: previousCartons,
-        completed_cartons: dto.completed_cartons,
+        completed_cartons: completedCartons,
+        ...(byPacket && { previous_packets: previousPackets, completed_packets: completedPackets }),
       });
     }
     if (markedDone) assignment.production_done = true;
@@ -213,7 +267,9 @@ export class ProductionService {
       user_id: requestingUserId,
       department: 'Supervisor',
       action: markedDone ? 'Marked production done' : 'Updated production progress',
-      detail: `${assignment.item_name}: ${dto.completed_cartons} / ${assignment.assigned_cartons} cartons`,
+      detail: byPacket
+        ? `${assignment.item_name}: ${dto.remaining_packets} of ${packetTarget} packets remaining`
+        : `${assignment.item_name}: ${completedCartons} / ${assignment.assigned_cartons} cartons`,
       at: now,
     } : undefined);
 
@@ -296,6 +352,18 @@ export class ProductionService {
             `Assigned cartons (${dto.assigned_cartons}) cannot exceed remaining PO balance (${maxAllowed} ctns)`,
           );
         }
+        const targets = assignmentPacketTargets(item, [...otherAssignments, assignment]);
+        const remainingPackets = productionPacketTarget(item) -
+          otherAssignments.reduce((sum, entry) => sum + (targets.get(entry.assignment_id) ?? 0), 0);
+        const nextTarget = Math.max(0, Math.min(
+          dto.assigned_cartons * item.packet_per_carton, remainingPackets,
+        ));
+        const currentTarget = targets.get(assignment.assignment_id) ?? 0;
+        if (nextTarget < completedAssignmentPackets(assignment, currentTarget, item.packet_per_carton) ||
+            (assignment.production_done && nextTarget !== currentTarget)) {
+          throw new BadRequestException('The updated packet target would conflict with recorded production.');
+        }
+        assignment.assigned_packets = nextTarget;
       }
 
       assignment.assigned_cartons = dto.assigned_cartons;
@@ -403,12 +471,15 @@ export class ProductionService {
         : finishedAssignments;
       if (['PENDING', 'IN_PRODUCTION', 'PRODUCED'].includes(it.item_status)) {
         if (it.production_done) it.item_status = 'PRODUCED';
-        else if (it.completed_cartons === 0) it.item_status = 'PENDING';
+        else if (it.completed_cartons === 0 &&
+          !assignmentsByItem.get(it.item_id)?.some((assignment) => assignment.completed_packets > 0)) {
+          it.item_status = 'PENDING';
+        }
         else it.item_status = 'IN_PRODUCTION';
       }
     }
 
-    if (totalCompleted > 0 && po.status === PurchaseOrderStatus.CONFIRMED) {
+    if ((totalCompleted > 0 || activeAssignments.some((assignment) => assignment.completed_packets > 0)) && po.status === PurchaseOrderStatus.CONFIRMED) {
       po.status = PurchaseOrderStatus.IN_PRODUCTION;
     }
     if (activity) po.activity.push(activity);

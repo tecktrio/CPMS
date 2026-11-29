@@ -4,6 +4,7 @@ import '../../widgets/cpms_page_route.dart';
 import '../../widgets/po_search_controls.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../widgets/cpms_shimmer.dart';
 
 import '../../widgets/cpms_form_page.dart';
@@ -441,15 +442,23 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   Future<void> _progress(WorkRecord assignment) async {
     final production = context.read<ProductionProvider>();
-    final assigned = _count(assignment, 'assigned_cartons');
-    var completed = _count(assignment, 'completed_cartons').clamp(0, assigned);
+    final assigned = _count(assignment, 'assigned_packets');
+    if (assigned <= 0) return;
+    var remaining = _count(assignment, 'remaining_packets').clamp(0, assigned);
+    final field = TextEditingController(text: '$remaining');
     var done = assignment['production_done'] == true;
     var saving = false;
     String? error;
-    await openCpmsPage<void>(
-      context: context,
+    final route = MaterialPageRoute<void>(
       builder: (_) => StatefulBuilder(
         builder: (pageContext, update) {
+          void changeRemaining(int value) {
+            update(() {
+              remaining = value.clamp(0, assigned);
+              if (field.text != '$remaining') field.text = '$remaining';
+            });
+          }
+
           Future<void> save({required bool markDone}) async {
             update(() {
               saving = true;
@@ -457,7 +466,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             });
             final saved = await production.updateProgress(
               assignmentId: workText(assignment, 'assignment_id'),
-              completedCartons: completed,
+              remainingPackets: remaining,
               markDone: markDone,
             );
             if (saved && mounted) await _refresh();
@@ -481,25 +490,38 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               content: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Completed cartons'),
+                  const Text('Remaining packets'),
                   Row(
                     children: [
                       IconButton.outlined(
-                        tooltip: 'Decrease completed cartons',
-                        onPressed: saving || done || completed == 0
+                        tooltip: 'Decrease remaining packets',
+                        onPressed: saving || done || remaining == 0
                             ? null
-                            : () => update(() => completed--),
+                            : () => changeRemaining(remaining - 1),
                         icon: const Icon(Icons.remove),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('$completed / $assigned'),
+                      SizedBox(
+                        width: 100,
+                        child: TextField(
+                          controller: field,
+                          enabled: !saving && !done,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          textAlign: TextAlign.center,
+                          onChanged: (value) {
+                            if (value.isEmpty) {
+                              update(() {});
+                            } else {
+                              changeRemaining(int.tryParse(value) ?? assigned);
+                            }
+                          },
+                        ),
                       ),
                       IconButton.outlined(
-                        tooltip: 'Increase completed cartons',
-                        onPressed: saving || done || completed >= assigned
+                        tooltip: 'Increase remaining packets',
+                        onPressed: saving || done || remaining >= assigned
                             ? null
-                            : () => update(() => completed++),
+                            : () => changeRemaining(remaining + 1),
                         icon: const Icon(Icons.add),
                       ),
                     ],
@@ -507,7 +529,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   Text(
                     done
                         ? 'Production done'
-                        : '${assigned > 0 ? completed * 100 ~/ assigned : 0}% complete',
+                        : '${(assigned - remaining) * 100 ~/ assigned}% complete',
                   ),
                   if (saving) const LinearProgressIndicator(),
                   if (error != null)
@@ -526,12 +548,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 ),
                 if (!done)
                   OutlinedButton(
-                    onPressed: saving ? null : () => save(markDone: false),
+                    onPressed: saving || field.text.isEmpty ? null : () => save(markDone: false),
                     child: const Text('Save progress'),
                   ),
                 FilledButton(
                   onPressed:
-                      saving || done || assigned == 0 || completed != assigned
+                      saving || done || field.text.isEmpty || remaining != 0
                       ? null
                       : () => save(markDone: true),
                   child: const Text('Mark production done'),
@@ -542,6 +564,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         },
       ),
     );
+    await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
+    field.dispose();
   }
 
   Future<void> _check(
@@ -1137,7 +1162,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${_count(item, 'cartons')} ordered cartons',
+                      '${_count(item, 'total_packets')} ordered packets',
                       style: const TextStyle(color: Color(0xff566a85)),
                     ),
                     const SizedBox(height: 10),
@@ -1449,14 +1474,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 _planningBadge(stage, const Color(0xff087558)),
               ],
             ),
+            const SizedBox(height: 6),
+            Text("${_count(item, 'total_packets')} ordered packets"),
             if (overview) ...[
               const SizedBox(height: 14),
               const Divider(color: Color(0xffedf1f5)),
               const SizedBox(height: 12),
               _planningPipeline(item),
-            ] else ...[
-              const SizedBox(height: 6),
-              Text('$total ordered cartons'),
             ],
           ],
         ),
@@ -2016,7 +2040,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               subtitle: workText(assignment, 'notes').isEmpty
                   ? null
                   : Text(workText(assignment, 'notes')),
-              trailing: editable
+              trailing: editable && _count(assignment, 'assigned_packets') > 0
                   ? IconButton(
                       tooltip: 'Update production',
                       icon: const Icon(Icons.edit_outlined),
@@ -2438,7 +2462,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   }
 
   String _assignmentSummary(WorkRecord assignment) => [
-    '${_count(assignment, 'completed_cartons')} of ${_count(assignment, 'assigned_cartons')} cartons',
+    if (assignment['assigned_packets'] is num)
+      '${_count(assignment, 'remaining_packets')} of ${_count(assignment, 'assigned_packets')} packets remaining'
+    else
+      'Packet count unavailable',
     assignment['production_done'] == true
         ? 'Production done'
         : workStatus(assignment['status']),
@@ -2487,6 +2514,7 @@ class _QualityItemCardState extends State<_QualityItemCard> {
     return _DepartmentItemCard(
       item: item,
       icon: Icons.fact_check_outlined,
+      quantityLabel: "${_count(item, 'total_packets')} ordered packets",
       content: checked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2699,11 +2727,13 @@ class _DepartmentItemCard extends StatelessWidget {
     required this.item,
     required this.icon,
     required this.content,
+    this.quantityLabel,
   });
 
   final WorkRecord item;
   final IconData icon;
   final Widget content;
+  final String? quantityLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -2746,6 +2776,7 @@ class _DepartmentItemCard extends StatelessWidget {
               subtitle: Text(
                 [
                   'Assigned to you',
+                  if (quantityLabel != null) quantityLabel!,
                   if (due.isNotEmpty) 'Due $due',
                 ].join(' · '),
                 style: const TextStyle(color: muted, fontSize: 12),
