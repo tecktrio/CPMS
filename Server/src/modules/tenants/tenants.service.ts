@@ -9,7 +9,6 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import * as bcrypt from 'bcrypt';
 import { Tenant, TenantDocument } from '../../database/schemas/tenant.schema';
 import {
   TenantMembership,
@@ -393,122 +392,70 @@ export class TenantsService {
       dto.department_ids,
     );
 
-    let rawUsername = dto.user_name?.toLowerCase().trim();
-    if (!rawUsername && dto.email_address) {
-      const emailOrUsername = dto.email_address.toLowerCase().trim();
-      if (!emailOrUsername.includes('@')) {
-        rawUsername = emailOrUsername;
-      } else {
-        const usersByEmail = await this.userModel.find({ email_address: emailOrUsername });
-        if (usersByEmail.length === 1) {
-          rawUsername = usersByEmail[0].user_name;
-        } else if (usersByEmail.length > 1) {
-          throw new BadRequestException(
-            'Multiple accounts found with this email. Please specify the unique username (@username).',
-          );
-        } else {
-          rawUsername = emailOrUsername.split('@')[0];
-        }
-      }
+    const userId = dto.user_id?.trim();
+    const username = dto.user_name?.trim().toLowerCase().replace(/^@/, '');
+    const email = dto.email_address?.trim().toLowerCase();
+    if (!userId && !username && !email) {
+      throw new BadRequestException('Select an existing registered user.');
     }
 
-    if (!rawUsername) {
-      throw new BadRequestException(
-        'Please provide the unique username or email of the user to add to this organization.',
+    let targetUser: UserDocument | null;
+    if (userId || username) {
+      targetUser = await this.userModel.findOne(
+        userId ? { user_id: userId } : { user_name: username },
       );
-    }
-
-    // Look up target user strictly by unique username
-    let targetUser = await this.userModel.findOne({ user_name: rawUsername });
-
-    if (targetUser) {
-      if (targetUser.user_id === tenant.admin_user_id) {
-        throw new ForbiddenException('The organization owner must remain in Administrator.');
-      }
-      // Validate that the user is not already in another tenant
-      const otherTenantOwned = await this.tenantModel.findOne({
-        admin_user_id: targetUser.user_id,
-        tenant_id: { $ne: effectiveTenantId },
-        is_active: true,
-      });
-      if (otherTenantOwned) {
-        throw new BadRequestException(
-          `User "@${targetUser.user_name}" is the admin of another organization (${otherTenantOwned.company_name}). A user can only belong to 1 organization.`,
-        );
-      }
-
-      const otherMembership = await this.membershipModel.findOne({
-        user_id: targetUser.user_id,
-        tenant_id: { $ne: effectiveTenantId },
-        is_active: true,
-      });
-      if (otherMembership) {
-        const otherTenant = await this.tenantModel.findOne({
-          tenant_id: otherMembership.tenant_id,
-        });
-        throw new BadRequestException(
-          `User "@${targetUser.user_name}" is already a member of another organization (${otherTenant?.company_name || 'Organization'}). A user can only belong to 1 organization.`,
-        );
-      }
     } else {
-      // Target user does not exist in system yet: provision a pending activation account with this username
-      const salt = await bcrypt.genSalt(10);
-      const temporaryHash = await bcrypt.hash(uuidv4(), salt);
-      const emailToUse = dto.email_address?.toLowerCase().trim() || `${rawUsername}@cpms.local`;
-
-      targetUser = new this.userModel({
-        user_id: uuidv4(),
-        user_name: rawUsername,
-        full_name: rawUsername,
-        email_address: emailToUse,
-        password_hash: temporaryHash,
-        account_status: UserAccountStatus.PENDING_ACTIVATION,
-      });
-
-      await targetUser.save();
+      const matches = await this.userModel.find({ email_address: email }).limit(2);
+      if (matches.length > 1) {
+        throw new BadRequestException('Multiple accounts use this email. Select the account by username.');
+      }
+      targetUser = matches[0] ?? null;
     }
 
-    // Check existing membership in this tenant
-    const existingMembership = await this.membershipModel.findOne({
-      user_id: targetUser.user_id,
-      tenant_id: effectiveTenantId,
-    });
-
-    if (existingMembership?.is_active && existingMembership.department_ids?.length > 0) {
-      throw new ConflictException('This user already has a department assignment.');
+    if (targetUser?.user_id === tenant.admin_user_id) {
+      throw new ForbiddenException('The organization owner must remain in Administrator.');
+    }
+    if (!targetUser || targetUser.account_status !== UserAccountStatus.ACTIVE) {
+      throw new NotFoundException('No active registered account found for this user.');
     }
 
-    if (existingMembership) {
-      existingMembership.is_active = true;
-      existingMembership.department_ids = dto.department_ids;
-      await existingMembership.save();
-
-      return {
-        message: 'User already in tenant; department assignments updated successfully',
-        membership: existingMembership,
-        user: {
-          user_id: targetUser.user_id,
-          user_name: targetUser.user_name,
-          email_address: targetUser.email_address,
-          full_name: targetUser.full_name,
-          account_status: targetUser.account_status,
-        },
-      };
-    }
-
-    const newMembership = new this.membershipModel({
-      membership_id: uuidv4(),
-      user_id: targetUser.user_id,
-      tenant_id: effectiveTenantId,
-      department_ids: dto.department_ids,
+    const ownedTenant = await this.tenantModel.findOne({
+      admin_user_id: targetUser.user_id,
       is_active: true,
     });
+    if (ownedTenant) {
+      throw new ConflictException('This user already owns an organization.');
+    }
 
-    await newMembership.save();
+    let membership: TenantMembershipDocument;
+    try {
+      membership = await this.membershipModel.findOneAndUpdate(
+        {
+          user_id: targetUser.user_id,
+          $or: [
+            { is_active: false },
+            { tenant_id: effectiveTenantId, 'department_ids.0': { $exists: false } },
+          ],
+        },
+        {
+          $set: {
+            tenant_id: effectiveTenantId,
+            department_ids: dto.department_ids,
+            is_active: true,
+          },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      );
+    } catch (error) {
+      if (error?.code === 11000) {
+        throw new ConflictException('This user already has a department or belongs to another organization.');
+      }
+      throw error;
+    }
 
     return {
       message: 'User added to tenant and assigned to departments successfully',
-      membership: newMembership,
+      membership,
       user: {
         user_id: targetUser.user_id,
         user_name: targetUser.user_name,

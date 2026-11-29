@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ForbiddenException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PermissionsGuard } from '../src/common/guards/permissions.guard';
 import { PERMISSIONS_KEY } from '../src/common/decorators/require-permissions.decorator';
 import { DepartmentsService } from '../src/modules/departments/departments.service';
@@ -128,4 +128,56 @@ test('the owner cannot be assigned through add, update, or department removal', 
   }), ForbiddenException);
   await assert.rejects(service.removeUserFromDepartment('tenant', 'owner', 'owner', 'admin'),
     ForbiddenException);
+});
+
+
+test('adding staff rejects an unknown email and a pending account', async () => {
+  const service = new TenantsService(
+    { findOne: async () => tenant } as never,
+    null,
+    {
+      find: () => ({ limit: async () => [] }),
+      findOne: async () => ({ user_id: 'pending', account_status: 'PENDING_ACTIVATION' }),
+    } as never,
+    null, null, null, null, null, null, null,
+    { validateDepartmentsExist: async () => {} } as never,
+  );
+
+  for (const lookup of [{ email_address: 'missing@example.com' }, { user_id: 'pending' }]) {
+    await assert.rejects(service.addUserToTenant('tenant', 'owner', {
+      ...lookup,
+      department_ids: ['sales'],
+    }), NotFoundException);
+  }
+});
+
+test('adding staff assigns the selected registered account and rejects an occupied membership', async () => {
+  let assigned = false;
+  const service = new TenantsService(
+    { findOne: async (filter) => filter.tenant_id ? tenant : null } as never,
+    {
+      async findOneAndUpdate(filter, update) {
+        assert.equal(filter.user_id, 'staff');
+        assert.deepEqual(update.$set, {
+          tenant_id: 'tenant', department_ids: ['sales'], is_active: true,
+        });
+        if (assigned) throw Object.assign(new Error('Duplicate membership'), { code: 11000 });
+        assigned = true;
+        return { user_id: 'staff', ...update.$set };
+      },
+    } as never,
+    {
+      findOne: async (filter) => {
+        assert.deepEqual(filter, { user_id: 'staff' });
+        return { user_id: 'staff', account_status: 'ACTIVE' };
+      },
+    } as never,
+    null, null, null, null, null, null, null,
+    { validateDepartmentsExist: async () => {} } as never,
+  );
+
+  const selection = { user_id: 'staff', department_ids: ['sales'] };
+  const result = await service.addUserToTenant('tenant', 'owner', selection);
+  assert.equal(result.membership.user_id, 'staff');
+  await assert.rejects(service.addUserToTenant('tenant', 'owner', selection), ConflictException);
 });

@@ -41,6 +41,12 @@ class _UpdateUserDepartmentsScreenState
   bool _isSearchingUsers = false;
   Timer? _debounceTimer;
   GlobalUserSuggestion? _selectedSuggestion;
+  int _searchVersion = 0;
+
+  bool get _canSubmit =>
+      !_isSubmitting &&
+      (_selectedDepartmentId?.isNotEmpty ?? false) &&
+      (isEditing || _selectedSuggestion != null);
 
   bool get isEditing => widget.existingUser != null;
 
@@ -72,20 +78,18 @@ class _UpdateUserDepartmentsScreenState
     if (isEditing) return;
     _debounceTimer?.cancel();
     final trimmed = val.trim();
-    if (trimmed.isEmpty) {
-      setState(() {
-        _userSuggestions = [];
-        _isSearchingUsers = false;
-        _selectedSuggestion = null;
-      });
-      return;
-    }
+    final version = ++_searchVersion;
+    setState(() {
+      _userSuggestions = [];
+      _selectedSuggestion = null;
+      _isSearchingUsers = trimmed.isNotEmpty;
+    });
+    if (trimmed.isEmpty) return;
 
     _debounceTimer = Timer(const Duration(milliseconds: 250), () async {
-      setState(() => _isSearchingUsers = true);
       final results =
           await context.read<DepartmentProvider>().searchGlobalUsers(trimmed);
-      if (!mounted) return;
+      if (!mounted || version != _searchVersion) return;
       setState(() {
         _userSuggestions = results;
         _isSearchingUsers = false;
@@ -94,19 +98,9 @@ class _UpdateUserDepartmentsScreenState
   }
 
   Future<void> _submit() async {
+    if (!_canSubmit) return;
+    final selectedUser = _selectedSuggestion;
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedDepartmentId == null || _selectedDepartmentId!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please select exactly 1 department to assign this staff user.',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
     setState(() => _isSubmitting = true);
 
     final deptProvider = context.read<DepartmentProvider>();
@@ -118,20 +112,8 @@ class _UpdateUserDepartmentsScreenState
         departmentIds: [_selectedDepartmentId!],
       );
     } else {
-      final username = _selectedSuggestion != null
-          ? _selectedSuggestion!.userName
-          : (!_userSearchController.text.contains('@')
-              ? _userSearchController.text.trim().toLowerCase()
-              : null);
-      final email = _selectedSuggestion != null
-          ? _selectedSuggestion!.emailAddress
-          : (_userSearchController.text.contains('@')
-              ? _userSearchController.text.trim().toLowerCase()
-              : null);
-
       success = await deptProvider.addTenantUser(
-        userName: username,
-        emailAddress: email,
+        userId: selectedUser!.userId,
         departmentIds: [_selectedDepartmentId!],
       );
     }
@@ -146,9 +128,7 @@ class _UpdateUserDepartmentsScreenState
               : widget.existingUser!.userName.isNotEmpty
                   ? '@${widget.existingUser!.userName}'
                   : widget.existingUser!.emailAddress)
-          : (_selectedSuggestion != null
-              ? '@${_selectedSuggestion!.userName}'
-              : _userSearchController.text.trim());
+          : '@${selectedUser!.userName}';
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -572,8 +552,7 @@ class _UpdateUserDepartmentsScreenState
                   ),
                   onChanged: _onSearchChanged,
                   validator: (val) {
-                    if (_selectedSuggestion == null &&
-                        (val == null || val.trim().isEmpty)) {
+                    if (_selectedSuggestion == null) {
                       return 'Please search and select a staff user';
                     }
                     return null;
@@ -603,6 +582,11 @@ class _UpdateUserDepartmentsScreenState
                       ],
                     ),
                   ),
+                if (!_isSearchingUsers &&
+                    _selectedSuggestion == null &&
+                    _userSearchController.text.trim().isNotEmpty &&
+                    _userSuggestions.isEmpty)
+                  const Text('No available registered users found.'),
                 if (_userSuggestions.isNotEmpty && _selectedSuggestion == null)
                   Container(
                     margin: const EdgeInsets.only(top: 8),
@@ -627,102 +611,105 @@ class _UpdateUserDepartmentsScreenState
                           const Divider(height: 1, color: Color(0xFFF1F5F9)),
                       itemBuilder: (context, idx) {
                         final s = _userSuggestions[idx];
-                        return ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: s.isAvailable
-                                ? const Color(0xFF0F766E)
-                                : const Color(0xFF94A3B8),
-                            child: Text(
-                              (s.fullName.isNotEmpty
-                                      ? s.fullName[0]
-                                      : s.userName.isNotEmpty
-                                          ? s.userName[0]
-                                          : 'U')
-                                  .toUpperCase(),
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: s.isAvailable
+                                  ? const Color(0xFF0F766E)
+                                  : const Color(0xFF94A3B8),
+                              child: Text(
+                                (s.fullName.isNotEmpty
+                                        ? s.fullName[0]
+                                        : s.userName.isNotEmpty
+                                            ? s.userName[0]
+                                            : 'U')
+                                    .toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              s.fullName.isNotEmpty ? s.fullName : s.userName,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            s.fullName.isNotEmpty ? s.fullName : s.userName,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '@${s.userName} • ${s.emailAddress}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: s.isInCurrentTenant
-                                  ? const Color(0xFFFEF3C7)
-                                  : s.isInOtherTenant
-                                      ? const Color(0xFFFEE2E2)
-                                      : const Color(0xFFDCFCE7),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              s.isInCurrentTenant
-                                  ? 'Already Member'
-                                  : s.isInOtherTenant
-                                      ? (s.otherTenantName != null
-                                          ? 'In: ${s.otherTenantName}'
-                                          : 'In Another Org')
-                                      : 'Available',
-                              style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: s.isInCurrentTenant
-                                    ? const Color(0xFFB45309)
-                                    : s.isInOtherTenant
-                                        ? const Color(0xFFB91C1C)
-                                        : const Color(0xFF15803D),
                               ),
                             ),
+                            subtitle: Text(
+                              '@${s.userName} • ${s.emailAddress}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: s.isInCurrentTenant
+                                    ? const Color(0xFFFEF3C7)
+                                    : s.isInOtherTenant
+                                        ? const Color(0xFFFEE2E2)
+                                        : const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                s.isInCurrentTenant
+                                    ? 'Already Member'
+                                    : s.isInOtherTenant
+                                        ? (s.otherTenantName != null
+                                            ? 'In: ${s.otherTenantName}'
+                                            : 'In Another Org')
+                                        : 'Available',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: s.isInCurrentTenant
+                                      ? const Color(0xFFB45309)
+                                      : s.isInOtherTenant
+                                          ? const Color(0xFFB91C1C)
+                                          : const Color(0xFF15803D),
+                                ),
+                              ),
+                            ),
+                            onTap: () {
+                              if (s.isInCurrentTenant) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'This user is already a member of this organization.',
+                                    ),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
+                              if (s.isInOtherTenant) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'This user is already a member of ${s.otherTenantName ?? "another organization"}. Users cannot belong to multiple organizations.',
+                                    ),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                                return;
+                              }
+                              setState(() {
+                                _selectedSuggestion = s;
+                                _userSearchController.text = s.userName;
+                                _userSuggestions = [];
+                              });
+                            },
                           ),
-                          onTap: () {
-                            if (s.isInCurrentTenant) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'This user is already a member of this organization.',
-                                  ),
-                                  backgroundColor: Colors.orange,
-                                ),
-                              );
-                              return;
-                            }
-                            if (s.isInOtherTenant) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'This user is already a member of ${s.otherTenantName ?? "another organization"}. Users cannot belong to multiple organizations.',
-                                  ),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                              return;
-                            }
-                            setState(() {
-                              _selectedSuggestion = s;
-                              _userSearchController.text = s.userName;
-                              _userSuggestions = [];
-                            });
-                          },
                         );
                       },
                     ),
@@ -934,7 +921,7 @@ class _UpdateUserDepartmentsScreenState
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: _isSubmitting ? null : _submit,
+                  onPressed: _canSubmit ? _submit : null,
                   child: _isSubmitting
                       ? const SizedBox(
                           width: 20,

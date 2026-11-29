@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { User, UserDocument } from '../../database/schemas/user.schema';
+import { User, UserAccountStatus, UserDocument } from '../../database/schemas/user.schema';
 import { Tenant, TenantDocument } from '../../database/schemas/tenant.schema';
 import {
   TenantMembership,
@@ -24,7 +24,7 @@ export class UsersService {
     private readonly departmentModel: Model<DepartmentDocument>,
   ) {}
 
-  async searchGlobalUsers(query: string) {
+  async searchGlobalUsers(query: string, currentTenantId: string) {
     const trimmed = (query || '').trim();
     if (!trimmed) return [];
 
@@ -34,6 +34,7 @@ export class UsersService {
     return this.userModel.aggregate([
       {
         $match: {
+          account_status: UserAccountStatus.ACTIVE,
           $or: [
             { user_name: regex },
             { email_address: regex },
@@ -46,7 +47,18 @@ export class UsersService {
           from: this.membershipModel.collection.name,
           localField: 'user_id',
           foreignField: 'user_id',
-          pipeline: [{ $match: { is_active: true } }, { $limit: 1 }],
+          pipeline: [
+            {
+              $match: {
+                is_active: true,
+                $or: [
+                  { tenant_id: { $ne: currentTenantId } },
+                  { 'department_ids.0': { $exists: true } },
+                ],
+              },
+            },
+            { $limit: 1 },
+          ],
           as: 'active_memberships',
         },
       },

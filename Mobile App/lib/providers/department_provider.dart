@@ -265,7 +265,7 @@ class DepartmentProvider extends ChangeNotifier {
         return res
             .map((item) =>
                 GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
-            .where((user) => user.isAvailable)
+            .where((user) => user.isAvailable && user.userId.isNotEmpty)
             .toList();
       }
       return [];
@@ -275,22 +275,16 @@ class DepartmentProvider extends ChangeNotifier {
   }
 
   Future<bool> addTenantUser({
-    String? emailAddress,
-    String? userName,
+    required String userId,
     required List<String> departmentIds,
   }) async {
     _setLoading(true);
     _errorMessage = null;
     try {
-      final body = <String, dynamic>{
+      final body = {
+        'user_id': userId,
         'department_ids': departmentIds,
       };
-      if (userName != null && userName.trim().isNotEmpty) {
-        body['user_name'] = userName.trim().toLowerCase();
-      }
-      if (emailAddress != null && emailAddress.trim().isNotEmpty) {
-        body['email_address'] = emailAddress.trim().toLowerCase();
-      }
       await apiClient.post(ApiConstants.addUserToTenant, body: body);
       await loadTenantUsers();
       return true;

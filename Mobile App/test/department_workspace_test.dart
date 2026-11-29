@@ -1,4 +1,5 @@
 import 'package:cpms_mobile/screens/departments/departments_list_screen.dart';
+import 'package:cpms_mobile/screens/departments/update_user_departments_screen.dart';
 import 'package:cpms_mobile/widgets/cpms_form_page.dart';
 import 'package:cpms_mobile/widgets/po_search_controls.dart';
 import 'package:cpms_mobile/widgets/cpms_bottom_nav_bar.dart';
@@ -86,6 +87,60 @@ void main() {
     expect(results.map((user) => user.userName), ['available-user']);
   });
 
+  testWidgets('Add Staff requires selecting an available account', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final client = _DirectoryClient();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TenantProvider>(
+            create: (_) => _WorkspaceTenant(client, 'Administrator', {}),
+          ),
+          ChangeNotifierProvider<DepartmentProvider>(
+            create: (_) => DepartmentProvider(apiClient: client),
+          ),
+        ],
+        child: MaterialApp(
+          home: UpdateUserDepartmentsScreen(
+            department: DepartmentModel(
+              departmentId: 'packing',
+              tenantId: 'test-tenant',
+              departmentName: 'Packing',
+              description: '',
+              permissionIds: [],
+              isActive: true,
+            ),
+            embedded: true,
+          ),
+        ),
+      ),
+    );
+
+    final button = find.widgetWithText(ElevatedButton, 'Add Staff Member');
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+    await tester.enterText(find.byType(TextFormField), 'unknown@example.com');
+    await tester.pumpAndSettle();
+    expect(find.text('No available registered users found.'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+    expect(client.addedUser, isNull);
+
+    await tester.enterText(find.byType(TextFormField), 'new-packer');
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+    await tester.tap(find.text('New Packer'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(client.addedUser, {
+      'user_id': 'new-packer',
+      'department_ids': ['packing'],
+    });
+  });
+
   testWidgets('Users are listed and added within the selected department', (
     tester,
   ) async {
@@ -131,10 +186,12 @@ void main() {
     expect(find.text('FIXED SYSTEM DEPARTMENT'), findsNothing);
     await tester.enterText(find.byType(TextFormField), 'new-packer');
     await tester.pumpAndSettle();
+    await tester.tap(find.text('New Packer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Add Staff Member'));
     await tester.pumpAndSettle();
     expect(client.addedUser, {
-      'user_name': 'new-packer',
+      'user_id': 'new-packer',
       'department_ids': ['packing'],
     });
     expect(find.text('Packing User'), findsOneWidget);
@@ -1248,7 +1305,14 @@ class _DirectoryClient extends ApiClient {
       return [
         {'user_name': 'owner', 'is_in_current_tenant': true, 'is_available': false},
         {'user_name': 'assigned-user', 'is_in_other_tenant': true, 'is_available': false},
-        {'user_name': 'available-user', 'is_available': true},
+        {'user_id': 'available', 'user_name': 'available-user', 'is_available': true},
+      ];
+    }
+    if (endpoint == '/users/search-global?q=new-packer') {
+      return [
+        {'user_id': 'new-packer', 'user_name': 'new-packer',
+         'full_name': 'New Packer', 'email_address': 'packer@example.com',
+         'is_available': true},
       ];
     }
     if (endpoint == '/departments') {

@@ -3,13 +3,18 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsEmail,
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
 } from 'class-validator';
 
 export class AddUserDto {
+  @ApiPropertyOptional({ description: 'ID of the selected registered account' })
+  @IsUUID()
+  @IsOptional()
+  user_id?: string;
+
   @ApiPropertyOptional({
     example: 'tenant-uuid-001',
     description:
