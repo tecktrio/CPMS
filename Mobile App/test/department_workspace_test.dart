@@ -119,19 +119,27 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     final button = find.widgetWithText(ElevatedButton, 'Add Staff Member');
+    final account = find.widgetWithText(CheckboxListTile, '@new-packer');
+    expect(account, findsOneWidget);
+    expect(find.text('packer@example.com'), findsOneWidget);
+    expect(find.text('+91 98765 43210'), findsOneWidget);
     expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
-    await tester.enterText(find.byType(TextFormField), 'unknown@example.com');
+
+    await tester.enterText(find.byType(TextField), 'unknown@example.com');
     await tester.pumpAndSettle();
     expect(find.text('No available registered users found.'), findsOneWidget);
     expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
     expect(client.addedUser, isNull);
 
-    await tester.enterText(find.byType(TextFormField), 'new-packer');
+    await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
+    expect(account, findsOneWidget);
     expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
-    await tester.tap(find.text('New Packer'));
+    await tester.tap(account);
     await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(account).value, isTrue);
     expect(tester.widget<ElevatedButton>(button).onPressed, isNotNull);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -184,9 +192,7 @@ void main() {
     await tester.tap(find.text('Add user'));
     await tester.pumpAndSettle();
     expect(find.text('FIXED SYSTEM DEPARTMENT'), findsNothing);
-    await tester.enterText(find.byType(TextFormField), 'new-packer');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New Packer'));
+    await tester.tap(find.widgetWithText(CheckboxListTile, '@new-packer'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Add Staff Member'));
     await tester.pumpAndSettle();
@@ -1308,10 +1314,11 @@ class _DirectoryClient extends ApiClient {
         {'user_id': 'available', 'user_name': 'available-user', 'is_available': true},
       ];
     }
-    if (endpoint == '/users/search-global?q=new-packer') {
+    if (endpoint == '/users/search-global?q=') {
       return [
         {'user_id': 'new-packer', 'user_name': 'new-packer',
          'full_name': 'New Packer', 'email_address': 'packer@example.com',
+         'phone_number': '+91 98765 43210',
          'is_available': true},
       ];
     }

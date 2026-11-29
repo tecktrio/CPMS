@@ -7,6 +7,8 @@ import {
   Param,
   Body,
   Query,
+  ParseIntPipe,
+  DefaultValuePipe,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -112,11 +114,7 @@ export class UsersController {
 
   @Get('search-global')
   @UseGuards(TenantGuard, PermissionsGuard)
-  @RequireAnyPermissions(
-    'permission.user.read',
-    'permission.user.add',
-    'permission.user.update',
-  )
+  @RequirePermissions('permission.user.add')
   @ApiHeader({
     name: 'X-Tenant-ID',
     description: 'Active tenant UUID',
@@ -129,9 +127,10 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Matching global users' })
   async searchGlobal(
     @Query('q') query: string,
+    @Query('offset', new DefaultValuePipe(0), ParseIntPipe) offset: number,
     @CurrentTenant() tenantId: string,
   ) {
-    return this.usersService.searchGlobalUsers(query, tenantId);
+    return this.usersService.searchGlobalUsers(query, tenantId, offset);
   }
 
   @Get(':id')

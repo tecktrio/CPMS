@@ -72,6 +72,7 @@ class GlobalUserSuggestion {
   final String fullName;
   final String emailAddress;
   final String? avatarUrl;
+  final String? phoneNumber;
   final bool isInCurrentTenant;
   final bool isInOtherTenant;
   final String? otherTenantName;
@@ -83,6 +84,7 @@ class GlobalUserSuggestion {
     required this.fullName,
     required this.emailAddress,
     this.avatarUrl,
+    this.phoneNumber,
     required this.isInCurrentTenant,
     required this.isInOtherTenant,
     this.otherTenantName,
@@ -96,6 +98,7 @@ class GlobalUserSuggestion {
       fullName: json['full_name'] ?? '',
       emailAddress: json['email_address'] ?? '',
       avatarUrl: json['avatar_url'],
+      phoneNumber: json['phone_number'],
       isInCurrentTenant: json['is_in_current_tenant'] == true,
       isInOtherTenant: json['is_in_other_tenant'] == true,
       otherTenantName: json['other_tenant_name'],
@@ -253,25 +256,21 @@ class DepartmentProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<GlobalUserSuggestion>> searchGlobalUsers(String query) async {
-    final q = query.trim();
-    if (q.isEmpty) return [];
+  static const availableUsersPageSize = 20;
 
-    try {
-      final res = await apiClient.get(
-        '${ApiConstants.searchGlobalUsers}?q=${Uri.encodeComponent(q)}',
-      );
-      if (res is List) {
-        return res
-            .map((item) =>
-                GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
-            .where((user) => user.isAvailable && user.userId.isNotEmpty)
-            .toList();
-      }
-      return [];
-    } catch (_) {
-      return [];
-    }
+  Future<List<GlobalUserSuggestion>> searchGlobalUsers(
+    String query, {
+    int offset = 0,
+  }) async {
+    final encodedQuery = Uri.encodeComponent(query.trim());
+    final page = offset == 0 ? '' : '&offset=$offset';
+    final result = await apiClient.get(
+      '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
+    );
+    return (result as List)
+        .map((item) => GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
+        .where((user) => user.isAvailable && user.userId.isNotEmpty)
+        .toList();
   }
 
   Future<bool> addTenantUser({

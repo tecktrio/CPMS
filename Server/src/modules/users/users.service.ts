@@ -24,10 +24,8 @@ export class UsersService {
     private readonly departmentModel: Model<DepartmentDocument>,
   ) {}
 
-  async searchGlobalUsers(query: string, currentTenantId: string) {
-    const trimmed = (query || '').trim();
-    if (!trimmed) return [];
-
+  async searchGlobalUsers(query: string, currentTenantId: string, offset = 0) {
+    const trimmed = (query || '').trim().replace(/^@/, '');
     const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'i');
 
@@ -35,11 +33,13 @@ export class UsersService {
       {
         $match: {
           account_status: UserAccountStatus.ACTIVE,
-          $or: [
-            { user_name: regex },
-            { email_address: regex },
-            { full_name: regex },
-          ],
+          ...(trimmed && {
+            $or: [
+              { user_name: regex },
+              { email_address: regex },
+              { full_name: regex },
+            ],
+          }),
         },
       },
       {
@@ -72,6 +72,8 @@ export class UsersService {
         },
       },
       { $match: { active_memberships: { $size: 0 }, owned_tenants: { $size: 0 } } },
+      { $sort: { user_name: 1, user_id: 1 } },
+      ...(offset > 0 ? [{ $skip: offset }] : []),
       { $limit: 20 },
       {
         $project: {
@@ -81,6 +83,7 @@ export class UsersService {
           full_name: 1,
           email_address: 1,
           avatar_url: 1,
+          phone_number: 1,
           is_available: { $literal: true },
           is_in_current_tenant: { $literal: false },
           is_in_other_tenant: { $literal: false },
