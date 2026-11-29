@@ -109,11 +109,11 @@ export class TenantsController {
   @ApiOperation({
     summary: 'Add user to tenant organization',
     description:
-      'Tenant admin adds a user by providing the tenant ID, email address, and an array of department IDs. Assigning multiple departments to a single user is fully supported.',
+      'Assigns an eligible registered user to one department in the tenant.',
   })
   @ApiResponse({
     status: 201,
-    description: 'User successfully added/updated in tenant with assigned departments',
+    description: 'Registered user assigned to the department',
   })
   @ApiResponse({ status: 403, description: 'Only Tenant Admin can add users' })
   @ApiResponse({ status: 404, description: 'Tenant not found' })
@@ -133,7 +133,7 @@ export class TenantsController {
   })
   @ApiOperation({
     summary: 'Invite user into tenant (alias for add-user)',
-    description: 'Tenant admin invites/adds a user by email and assigns departments.',
+    description: 'Assigns an eligible registered user by email to one department in the tenant.',
   })
   @ApiResponse({ status: 201, description: 'User membership created' })
   async inviteUser(

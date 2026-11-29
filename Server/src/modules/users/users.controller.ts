@@ -123,10 +123,10 @@ export class UsersController {
     required: true,
   })
   @ApiOperation({
-    summary: 'Search global users by username, email, or name with organization availability status',
-    description: 'Returns matching users with availability indicators for assigning to this tenant.',
+    summary: 'Search registered users eligible for department assignment',
+    description: 'Returns unassigned users from this tenant or without an active organization.',
   })
-  @ApiResponse({ status: 200, description: 'Matching global users' })
+  @ApiResponse({ status: 200, description: 'Matching assignable users' })
   async searchGlobal(
     @Query('q') query: string,
     @CurrentTenant() tenantId: string,

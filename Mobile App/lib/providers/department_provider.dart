@@ -69,9 +69,6 @@ class GlobalUserSuggestion {
   final String fullName;
   final String emailAddress;
   final String? avatarUrl;
-  final bool isInCurrentTenant;
-  final bool isInOtherTenant;
-  final String? otherTenantName;
   final bool isAvailable;
 
   GlobalUserSuggestion({
@@ -80,9 +77,6 @@ class GlobalUserSuggestion {
     required this.fullName,
     required this.emailAddress,
     this.avatarUrl,
-    required this.isInCurrentTenant,
-    required this.isInOtherTenant,
-    this.otherTenantName,
     required this.isAvailable,
   });
 
@@ -93,9 +87,6 @@ class GlobalUserSuggestion {
       fullName: json['full_name'] ?? '',
       emailAddress: json['email_address'] ?? '',
       avatarUrl: json['avatar_url'],
-      isInCurrentTenant: json['is_in_current_tenant'] == true,
-      isInOtherTenant: json['is_in_other_tenant'] == true,
-      otherTenantName: json['other_tenant_name'],
       isAvailable: json['is_available'] == true,
     );
   }
@@ -268,6 +259,7 @@ class DepartmentProvider extends ChangeNotifier {
         return res
             .map((item) =>
                 GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
+            .where((user) => user.isAvailable && user.userId.isNotEmpty)
             .toList();
       }
       return [];
@@ -277,23 +269,16 @@ class DepartmentProvider extends ChangeNotifier {
   }
 
   Future<bool> addTenantUser({
-    String? emailAddress,
-    String? userName,
+    required String userId,
     required List<String> departmentIds,
   }) async {
     _setLoading(true);
     _errorMessage = null;
     try {
-      final body = <String, dynamic>{
+      await apiClient.post(ApiConstants.addUserToTenant, body: {
+        'user_id': userId,
         'department_ids': departmentIds,
-      };
-      if (userName != null && userName.trim().isNotEmpty) {
-        body['user_name'] = userName.trim().toLowerCase();
-      }
-      if (emailAddress != null && emailAddress.trim().isNotEmpty) {
-        body['email_address'] = emailAddress.trim().toLowerCase();
-      }
-      await apiClient.post(ApiConstants.addUserToTenant, body: body);
+      });
       await loadTenantUsers();
       return true;
     } catch (e) {

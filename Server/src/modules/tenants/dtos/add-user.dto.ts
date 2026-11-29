@@ -3,7 +3,6 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
-  IsEmail,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -18,6 +17,11 @@ export class AddUserDto {
   @IsString()
   @IsOptional()
   tenant_id?: string;
+
+  @ApiPropertyOptional({ description: 'UUID of the selected registered user' })
+  @IsString()
+  @IsOptional()
+  user_id?: string;
 
   @ApiPropertyOptional({
     example: 'operator_jane',

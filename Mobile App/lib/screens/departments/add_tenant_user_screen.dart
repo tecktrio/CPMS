@@ -24,6 +24,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
   List<GlobalUserSuggestion> _userSuggestions = [];
   bool _isSearchingUsers = false;
   Timer? _debounceTimer;
+  int _searchRevision = 0;
   GlobalUserSuggestion? _selectedSuggestion;
 
   bool get isEditing => widget.existingUser != null;
@@ -52,20 +53,18 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
     if (isEditing) return;
     _debounceTimer?.cancel();
     final trimmed = val.trim();
-    if (trimmed.isEmpty) {
-      setState(() {
-        _userSuggestions = [];
-        _isSearchingUsers = false;
-        _selectedSuggestion = null;
-      });
-      return;
-    }
+    final revision = ++_searchRevision;
+    setState(() {
+      _userSuggestions = [];
+      _isSearchingUsers = trimmed.isNotEmpty;
+      _selectedSuggestion = null;
+    });
+    if (trimmed.isEmpty) return;
 
     _debounceTimer = Timer(const Duration(milliseconds: 250), () async {
-      setState(() => _isSearchingUsers = true);
       final results =
           await context.read<DepartmentProvider>().searchGlobalUsers(trimmed);
-      if (!mounted) return;
+      if (!mounted || revision != _searchRevision) return;
       setState(() {
         _userSuggestions = results;
         _isSearchingUsers = false;
@@ -73,7 +72,14 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
     });
   }
 
+  bool get _canSubmit =>
+      !_isSubmitting &&
+      (isEditing ||
+          (_selectedSuggestion != null &&
+              (_selectedDepartmentId?.isNotEmpty ?? false)));
+
   Future<void> _submit() async {
+    if (!_canSubmit) return;
     if (!_formKey.currentState!.validate()) return;
     if (_selectedDepartmentId == null || _selectedDepartmentId!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -97,7 +103,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
       );
     } else {
       success = await deptProvider.addTenantUser(
-        userName: _usernameController.text.trim().toLowerCase(),
+        userId: _selectedSuggestion!.userId,
         departmentIds: [_selectedDepartmentId!],
       );
     }
@@ -348,12 +354,9 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         : null,
                   ),
                   onChanged: _onSearchChanged,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return 'Please search and select a staff user';
-                    }
-                    return null;
-                  },
+                  validator: (_) => _selectedSuggestion == null
+                      ? 'Please search and select a staff user'
+                      : null,
                 ),
                 if (_isSearchingUsers)
                   Padding(
@@ -370,7 +373,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         ),
                         SizedBox(width: 8),
                         Text(
-                          'Searching global registered users...',
+                          'Searching eligible staff...',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -378,6 +381,13 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         ),
                       ],
                     ),
+                  ),
+                if (!_isSearchingUsers &&
+                    _usernameController.text.trim().isNotEmpty &&
+                    _userSuggestions.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('No eligible staff found.'),
                   ),
                 if (_userSuggestions.isNotEmpty && _selectedSuggestion == null)
                   Container(
@@ -403,102 +413,49 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                           const Divider(height: 1, color: Color(0xFFF1F5F9)),
                       itemBuilder: (context, idx) {
                         final s = _userSuggestions[idx];
-                        return ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: s.isAvailable
-                                ? const Color(0xFF0F766E)
-                                : const Color(0xFF94A3B8),
-                            child: Text(
-                              (s.fullName.isNotEmpty
-                                      ? s.fullName[0]
-                                      : s.userName.isNotEmpty
-                                          ? s.userName[0]
-                                          : 'U')
-                                  .toUpperCase(),
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: const Color(0xFF0F766E),
+                              child: Text(
+                                (s.fullName.isNotEmpty
+                                        ? s.fullName[0]
+                                        : s.userName.isNotEmpty
+                                            ? s.userName[0]
+                                            : 'U')
+                                    .toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            title: Text(
+                              s.fullName.isNotEmpty ? s.fullName : s.userName,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            s.fullName.isNotEmpty ? s.fullName : s.userName,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '@${s.userName} • ${s.emailAddress}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: s.isInCurrentTenant
-                                  ? const Color(0xFFFEF3C7)
-                                  : s.isInOtherTenant
-                                      ? const Color(0xFFFEE2E2)
-                                      : const Color(0xFFDCFCE7),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              s.isInCurrentTenant
-                                  ? 'Already Member'
-                                  : s.isInOtherTenant
-                                      ? (s.otherTenantName != null
-                                          ? 'In: ${s.otherTenantName}'
-                                          : 'In Another Org')
-                                      : 'Available',
-                              style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: s.isInCurrentTenant
-                                    ? const Color(0xFFB45309)
-                                    : s.isInOtherTenant
-                                        ? const Color(0xFFB91C1C)
-                                        : const Color(0xFF15803D),
                               ),
                             ),
+                            subtitle: Text(
+                              '@${s.userName} • ${s.emailAddress}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            onTap: () {
+                              setState(() {
+                                _selectedSuggestion = s;
+                                _usernameController.text = s.userName;
+                                _userSuggestions = [];
+                              });
+                            },
                           ),
-                          onTap: () {
-                            if (s.isInCurrentTenant) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'This user is already a member of this organization.',
-                                  ),
-                                  backgroundColor: Colors.orange,
-                                ),
-                              );
-                              return;
-                            }
-                            if (s.isInOtherTenant) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'This user is already a member of ${s.otherTenantName ?? "another organization"}. Users cannot belong to multiple organizations.',
-                                  ),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                              return;
-                            }
-                            setState(() {
-                              _selectedSuggestion = s;
-                              _usernameController.text = s.userName;
-                              _userSuggestions = [];
-                            });
-                          },
                         );
                       },
                     ),
@@ -625,7 +582,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         )
                       : const Icon(Icons.check),
                   label: Text(_isSubmitting ? 'Saving...' : (isEditing ? 'Update Staff User' : 'Add Staff to Tenant')),
-                  onPressed: _isSubmitting ? null : _submit,
+                  onPressed: _canSubmit ? _submit : null,
                 ),
               ),
               const AppFooter(topPadding: 16, bottomPadding: 24),

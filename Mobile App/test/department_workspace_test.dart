@@ -63,20 +63,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Packing User'), findsOneWidget);
     expect(find.text('Sales User'), findsNothing);
+    final userSearch = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.decoration?.hintText == 'Search users',
+    );
     expect(
       tester.getCenter(find.text('Add user')).dx,
-      greaterThan(tester.getCenter(find.byType(TextField)).dx),
+      greaterThan(tester.getCenter(userSearch).dx),
     );
 
     await tester.tap(find.text('Add user'));
     await tester.pumpAndSettle();
     expect(find.text('FIXED SYSTEM DEPARTMENT'), findsNothing);
+    final addStaff = find.widgetWithText(ElevatedButton, 'Add Staff Member');
+    expect(tester.widget<ElevatedButton>(addStaff).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextFormField), 'unknown@example.com');
+    await tester.pumpAndSettle();
+    expect(find.text('No eligible staff found.'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(addStaff).onPressed, isNull);
+    expect(client.addedUser, isNull);
+
     await tester.enterText(find.byType(TextFormField), 'new-packer');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Add Staff Member'));
+    expect(tester.widget<ElevatedButton>(addStaff).onPressed, isNull);
+    expect(find.text('Assigned Packer'), findsNothing);
+    expect(find.text('Other Organization Packer'), findsNothing);
+    await tester.tap(find.text('New Packer'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(addStaff).onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('Change User'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ElevatedButton>(addStaff).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextFormField), 'new-packer');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Packer'));
+    await tester.pumpAndSettle();
+    await tester.tap(addStaff);
     await tester.pumpAndSettle();
     expect(client.addedUser, {
-      'user_name': 'new-packer',
+      'user_id': 'new-packer-id',
       'department_ids': ['packing'],
     });
     expect(find.text('Packing User'), findsOneWidget);
@@ -1174,6 +1201,26 @@ class _DirectoryClient extends ApiClient {
       return [
         {'department_id': 'packing', 'department_name': 'Packing'},
         {'department_id': 'sales', 'department_name': 'Sales'},
+      ];
+    }
+    if (endpoint == '/users/search-global?q=new-packer') {
+      return [
+        {
+          'user_id': 'new-packer-id',
+          'user_name': 'new-packer',
+          'full_name': 'New Packer',
+          'is_available': true,
+        },
+        {
+          'user_id': 'packer',
+          'full_name': 'Assigned Packer',
+          'is_available': false,
+        },
+        {
+          'user_id': 'other-org-packer',
+          'full_name': 'Other Organization Packer',
+          'is_available': false,
+        },
       ];
     }
     if (endpoint == '/users') {

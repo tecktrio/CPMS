@@ -8,7 +8,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import * as bcrypt from 'bcrypt';
+import { assignableStaffAccount, blockingStaffMembership } from '../../database/staff-assignment';
 import { Tenant, TenantDocument } from '../../database/schemas/tenant.schema';
 import {
   TenantMembership,
@@ -17,7 +17,6 @@ import {
 import {
   User,
   UserDocument,
-  UserAccountStatus,
 } from '../../database/schemas/user.schema';
 import { Item, ItemDocument } from '../../database/schemas/item.schema';
 import {
@@ -444,115 +443,69 @@ export class TenantsService {
       dto.department_ids,
     );
 
-    let rawUsername = dto.user_name?.toLowerCase().trim();
-    if (!rawUsername && dto.email_address) {
-      const emailOrUsername = dto.email_address.toLowerCase().trim();
-      if (!emailOrUsername.includes('@')) {
-        rawUsername = emailOrUsername;
-      } else {
-        const usersByEmail = await this.userModel.find({ email_address: emailOrUsername });
-        if (usersByEmail.length === 1) {
-          rawUsername = usersByEmail[0].user_name;
-        } else if (usersByEmail.length > 1) {
-          throw new BadRequestException(
-            'Multiple accounts found with this email. Please specify the unique username (@username).',
-          );
-        } else {
-          rawUsername = emailOrUsername.split('@')[0];
-        }
-      }
+    const userId = dto.user_id?.trim();
+    const username = dto.user_name?.trim().toLowerCase();
+    const email = dto.email_address?.trim().toLowerCase();
+    const identity = userId
+      ? { user_id: userId }
+      : username
+        ? { user_name: username }
+        : { email_address: email };
+
+    if (!userId && !username && !email) {
+      throw new BadRequestException('Select a registered staff user.');
     }
 
-    if (!rawUsername) {
+    const users = await this.userModel.find(identity).limit(2);
+    if (users.length > 1) {
       throw new BadRequestException(
-        'Please provide the unique username or email of the user to add to this organization.',
+        'Multiple accounts use this email. Select the user by their unique username.',
       );
     }
 
-    // Look up target user strictly by unique username
-    let targetUser = await this.userModel.findOne({ user_name: rawUsername });
-
-    if (targetUser) {
-      // Validate that the user is not already in another tenant
-      const otherTenantOwned = await this.tenantModel.findOne({
+    const targetUser = users[0];
+    const eligibilityError =
+      'Select an active registered user without a department assignment or membership in another organization.';
+    if (
+      !targetUser ||
+      targetUser.account_status !== assignableStaffAccount.account_status ||
+      targetUser.department_id ||
+      (await this.tenantModel.exists({
         admin_user_id: targetUser.user_id,
-        tenant_id: { $ne: effectiveTenantId },
         is_active: true,
-      });
-      if (otherTenantOwned) {
-        throw new BadRequestException(
-          `User "@${targetUser.user_name}" is the admin of another organization (${otherTenantOwned.company_name}). A user can only belong to 1 organization.`,
-        );
-      }
-
-      const otherMembership = await this.membershipModel.findOne({
-        user_id: targetUser.user_id,
-        tenant_id: { $ne: effectiveTenantId },
-        is_active: true,
-      });
-      if (otherMembership) {
-        const otherTenant = await this.tenantModel.findOne({
-          tenant_id: otherMembership.tenant_id,
-        });
-        throw new BadRequestException(
-          `User "@${targetUser.user_name}" is already a member of another organization (${otherTenant?.company_name || 'Organization'}). A user can only belong to 1 organization.`,
-        );
-      }
-    } else {
-      // Target user does not exist in system yet: provision a pending activation account with this username
-      const salt = await bcrypt.genSalt(10);
-      const temporaryHash = await bcrypt.hash(uuidv4(), salt);
-      const emailToUse = dto.email_address?.toLowerCase().trim() || `${rawUsername}@cpms.local`;
-
-      targetUser = new this.userModel({
-        user_id: uuidv4(),
-        user_name: rawUsername,
-        full_name: rawUsername,
-        email_address: emailToUse,
-        password_hash: temporaryHash,
-        account_status: UserAccountStatus.PENDING_ACTIVATION,
-      });
-
-      await targetUser.save();
+      }))
+    ) {
+      throw new BadRequestException(eligibilityError);
     }
 
-    // Check existing membership in this tenant
-    const existingMembership = await this.membershipModel.findOne({
-      user_id: targetUser.user_id,
-      tenant_id: effectiveTenantId,
-    });
-
-    if (existingMembership) {
-      existingMembership.is_active = true;
-      existingMembership.department_ids = dto.department_ids;
-      await existingMembership.save();
-
-      return {
-        message: 'User already in tenant; department assignments updated successfully',
-        membership: existingMembership,
-        user: {
+    let membership: TenantMembershipDocument;
+    try {
+      membership = await this.membershipModel.findOneAndUpdate(
+        {
           user_id: targetUser.user_id,
-          user_name: targetUser.user_name,
-          email_address: targetUser.email_address,
-          full_name: targetUser.full_name,
-          account_status: targetUser.account_status,
+          $nor: [blockingStaffMembership(effectiveTenantId)],
         },
-      };
+        {
+          $set: {
+            tenant_id: effectiveTenantId,
+            department_ids: dto.department_ids,
+            is_active: true,
+          },
+          $setOnInsert: { membership_id: uuidv4() },
+        },
+        { upsert: true, new: true },
+      );
+    } catch (error) {
+      // The unique user_id index prevents overwriting an ineligible or concurrent assignment.
+      if (error?.code === 11000) {
+        throw new BadRequestException(eligibilityError);
+      }
+      throw error;
     }
-
-    const newMembership = new this.membershipModel({
-      membership_id: uuidv4(),
-      user_id: targetUser.user_id,
-      tenant_id: effectiveTenantId,
-      department_ids: dto.department_ids,
-      is_active: true,
-    });
-
-    await newMembership.save();
 
     return {
       message: 'User added to tenant and assigned to departments successfully',
-      membership: newMembership,
+      membership,
       user: {
         user_id: targetUser.user_id,
         user_name: targetUser.user_name,
