@@ -51,7 +51,10 @@ class TenantProvider extends ChangeNotifier {
   final ApiClient apiClient;
 
   TenantOption? _activeTenant;
+  List<DepartmentModel> _assignedDepartments = [];
   List<DepartmentModel> _tenantDepartments = [];
+  bool _isLoadingDepartments = false;
+  String? _departmentsError;
   final Set<String> _userPermissions = {};
   bool _isLoading = false;
   bool _hasLoadedPermissions = false;
@@ -72,7 +75,7 @@ class TenantProvider extends ChangeNotifier {
 
     // 2. Check if the user is assigned the Administrator department
     for (final assignedId in _activeTenant!.departmentIds) {
-      for (final d in _tenantDepartments) {
+      for (final d in _assignedDepartments) {
         if (d.departmentId == assignedId &&
             d.departmentName.toLowerCase() == 'administrator') {
           return 'Administrator';
@@ -83,7 +86,7 @@ class TenantProvider extends ChangeNotifier {
     // 3. For operational staff, resolve their assigned department
     if (_activeTenant!.departmentIds.isNotEmpty) {
       for (final assignedId in _activeTenant!.departmentIds) {
-        for (final d in _tenantDepartments) {
+        for (final d in _assignedDepartments) {
           if (d.departmentId == assignedId) {
             return d.departmentName;
           }
@@ -95,6 +98,8 @@ class TenantProvider extends ChangeNotifier {
   }
 
   List<DepartmentModel> get tenantDepartments => _tenantDepartments;
+  bool get isLoadingDepartments => _isLoadingDepartments;
+  String? get departmentsError => _departmentsError;
   Set<String> get userPermissions => _userPermissions;
   bool get isLoading => _isLoading;
   bool get hasLoadedPermissions => _hasLoadedPermissions;
@@ -112,7 +117,7 @@ class TenantProvider extends ChangeNotifier {
     if (_activeTenant == null) return false;
     if (isTenantAdmin || isUserInAdministratorDepartment) return false;
     for (final assignedId in _activeTenant!.departmentIds) {
-      for (final d in _tenantDepartments) {
+      for (final d in _assignedDepartments) {
         if (d.departmentId == assignedId &&
             d.departmentName.trim().toLowerCase().contains('supervisor')) {
           return true;
@@ -128,7 +133,7 @@ class TenantProvider extends ChangeNotifier {
     if (_activeTenant == null) return false;
     if (isTenantAdmin || isUserInAdministratorDepartment) return false;
     for (final assignedId in _activeTenant!.departmentIds) {
-      for (final d in _tenantDepartments) {
+      for (final d in _assignedDepartments) {
         if (d.departmentId == assignedId &&
             d.departmentName.trim().toLowerCase().contains('pack')) {
           return true;
@@ -144,7 +149,7 @@ class TenantProvider extends ChangeNotifier {
     if (_activeTenant == null) return false;
     if (isTenantAdmin || isUserInAdministratorDepartment) return false;
     for (final assignedId in _activeTenant!.departmentIds) {
-      for (final d in _tenantDepartments) {
+      for (final d in _assignedDepartments) {
         if (d.departmentId == assignedId) {
           final name = d.departmentName.trim().toLowerCase();
           if (name == 'qc' || name.contains('qc') || name.contains('quality')) {
@@ -162,7 +167,7 @@ class TenantProvider extends ChangeNotifier {
     if (_activeTenant == null) return false;
     if (isTenantAdmin || isUserInAdministratorDepartment) return false;
     for (final assignedId in _activeTenant!.departmentIds) {
-      for (final d in _tenantDepartments) {
+      for (final d in _assignedDepartments) {
         if (d.departmentId == assignedId) {
           final name = d.departmentName.trim().toLowerCase();
           if (name == 'export' || name.contains('export') || name.contains('ship')) {
@@ -194,7 +199,7 @@ class TenantProvider extends ChangeNotifier {
     // Check all user's assigned departments permissions
     if (_activeTenant!.departmentIds.isNotEmpty) {
       for (final assignedId in _activeTenant!.departmentIds) {
-        for (final d in _tenantDepartments) {
+        for (final d in _assignedDepartments) {
           if (d.departmentId == assignedId) {
             if (d.permissionIds.contains(permissionId)) return true;
           }
@@ -212,7 +217,7 @@ class TenantProvider extends ChangeNotifier {
         }
         if (_activeTenant!.departmentIds.isNotEmpty) {
           for (final assignedId in _activeTenant!.departmentIds) {
-            for (final d in _tenantDepartments) {
+            for (final d in _assignedDepartments) {
               if (d.departmentId == assignedId) {
                 if (d.permissionIds.any((p) => p.startsWith(modulePrefix))) {
                   return true;
@@ -238,7 +243,7 @@ class TenantProvider extends ChangeNotifier {
 
     if (_activeTenant!.departmentIds.isNotEmpty) {
       for (final assignedId in _activeTenant!.departmentIds) {
-        for (final d in _tenantDepartments) {
+        for (final d in _assignedDepartments) {
           if (d.departmentId == assignedId) {
             if (d.permissionIds.any((p) => p.startsWith(prefix))) {
               return true;
@@ -256,7 +261,10 @@ class TenantProvider extends ChangeNotifier {
   }
 
   Future<void> selectTenant(TenantOption tenant, {String? initialDepartmentName}) async {
+    _assignedDepartments = [];
     _tenantDepartments = [];
+    _isLoadingDepartments = false;
+    _departmentsError = null;
     _userPermissions.clear();
     _hasLoadedPermissions = false;
     _inFlightPermissionsFuture = null;
@@ -298,7 +306,10 @@ class TenantProvider extends ChangeNotifier {
 
   void clear() {
     _activeTenant = null;
+    _assignedDepartments = [];
     _tenantDepartments = [];
+    _isLoadingDepartments = false;
+    _departmentsError = null;
     _userPermissions.clear();
     _hasLoadedPermissions = false;
     _inFlightPermissionsFuture = null;
@@ -331,7 +342,7 @@ class TenantProvider extends ChangeNotifier {
     apiClient.setActiveTenantId(tenantId);
 
     // Only set loading if no permissions are currently available
-    if (_userPermissions.isEmpty && _tenantDepartments.isEmpty) {
+    if (_userPermissions.isEmpty && _assignedDepartments.isEmpty) {
       _setLoading(true);
     }
     _errorMessage = null;
@@ -406,12 +417,12 @@ class TenantProvider extends ChangeNotifier {
 
         _userPermissions.clear();
         _userPermissions.addAll(freshPermissions);
-        _tenantDepartments = freshDepts;
+        _assignedDepartments = freshDepts;
       }
     } catch (e) {
       if (isCurrent()) {
         _userPermissions.clear();
-        _tenantDepartments = [];
+        _assignedDepartments = [];
         _errorMessage = e.toString();
       }
     } finally {
@@ -422,18 +433,34 @@ class TenantProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadTenantDepartments({bool force = false}) async {
-    if (_tenantDepartments.isEmpty || force) {
-      try {
-        final res = await apiClient.get(ApiConstants.departments);
-        if (res is List) {
-          _tenantDepartments =
-              res.map((item) => DepartmentModel.fromJson(item)).toList();
+  Future<void> loadTenantDepartments() async {
+    if (activeTenant == null) return;
+    _isLoadingDepartments = true;
+    _departmentsError = null;
+    notifyListeners();
+
+    try {
+      await apiClient.loadPage(
+        ApiConstants.departments,
+        refreshGroup: 'loadTenantDepartments',
+        onData: (data) {
+          _tenantDepartments = (data as List)
+              .map((department) => DepartmentModel.fromJson(department))
+              .where((department) => department.isActive)
+              .toList();
+          _isLoadingDepartments = false;
+          _departmentsError = null;
           notifyListeners();
-          return;
-        }
-      } catch (_) {}
-      await loadTenantPermissions();
+        },
+        onReadError: (error) {
+          _tenantDepartments = [];
+          _isLoadingDepartments = false;
+          _departmentsError = error.toString();
+          notifyListeners();
+        },
+      );
+    } catch (_) {
+      // The read error callback updates the directory state.
     }
   }
 

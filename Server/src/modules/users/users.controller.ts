@@ -123,15 +123,14 @@ export class UsersController {
     required: true,
   })
   @ApiOperation({
-    summary: 'Search global users by username, email, or name with organization availability status',
-    description: 'Returns matching users with availability indicators for assigning to this tenant.',
+    summary: 'Search users available for assignment',
+    description: 'Returns matching users who have no active organization membership or ownership.',
   })
   @ApiResponse({ status: 200, description: 'Matching global users' })
   async searchGlobal(
     @Query('q') query: string,
-    @CurrentTenant() tenantId: string,
   ) {
-    return this.usersService.searchGlobalUsers(query, tenantId);
+    return this.usersService.searchGlobalUsers(query);
   }
 
   @Get(':id')

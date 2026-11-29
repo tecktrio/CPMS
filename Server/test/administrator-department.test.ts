@@ -5,6 +5,7 @@ import { PermissionsGuard } from '../src/common/guards/permissions.guard';
 import { PERMISSIONS_KEY } from '../src/common/decorators/require-permissions.decorator';
 import { DepartmentsService } from '../src/modules/departments/departments.service';
 import { TenantsService } from '../src/modules/tenants/tenants.service';
+import { UsersService } from '../src/modules/users/users.service';
 
 const administrator = {
   department_id: 'admin',
@@ -85,4 +86,46 @@ test('Administrator staff must have the permission required by a guarded operati
       }),
     }),
   } as never), ForbiddenException);
+});
+
+
+test('tenant roster reports the owner only in Administrator despite legacy assignments', async () => {
+  const service = new UsersService(
+    { find: async () => [{ user_id: 'owner' }, { user_id: 'staff' }] } as never,
+    { find: async () => [
+      { user_id: 'owner', department_ids: ['admin', 'sales'] },
+      { user_id: 'staff', department_ids: ['sales'] },
+    ] } as never,
+    { findOne: async () => tenant } as never,
+    null,
+    { findOne: async () => administrator } as never,
+  );
+
+  const users = await service.findAllInTenant('tenant');
+  assert.deepEqual(users.map(({ user_id, department_ids, is_organization_owner }) => ({
+    user_id, department_ids, is_organization_owner,
+  })), [
+    { user_id: 'owner', department_ids: ['admin'], is_organization_owner: true },
+    { user_id: 'staff', department_ids: ['sales'], is_organization_owner: false },
+  ]);
+});
+
+test('the owner cannot be assigned through add, update, or department removal', async () => {
+  const service = new TenantsService(
+    { findOne: async () => tenant } as never,
+    null,
+    { findOne: async () => ({ user_id: 'owner' }) } as never,
+    null, null, null, null, null, null, null,
+    { validateDepartmentsExist: async () => {} } as never,
+  );
+
+  await assert.rejects(service.addUserToTenant('tenant', 'owner', {
+    user_name: 'owner',
+    department_ids: ['sales'],
+  }), ForbiddenException);
+  await assert.rejects(service.updateTenantUser('tenant', 'owner', 'owner', {
+    department_ids: ['sales'],
+  }), ForbiddenException);
+  await assert.rejects(service.removeUserFromDepartment('tenant', 'owner', 'owner', 'admin'),
+    ForbiddenException);
 });

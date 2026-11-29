@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -421,6 +422,9 @@ export class TenantsService {
     let targetUser = await this.userModel.findOne({ user_name: rawUsername });
 
     if (targetUser) {
+      if (targetUser.user_id === tenant.admin_user_id) {
+        throw new ForbiddenException('The organization owner must remain in Administrator.');
+      }
       // Validate that the user is not already in another tenant
       const otherTenantOwned = await this.tenantModel.findOne({
         admin_user_id: targetUser.user_id,
@@ -469,6 +473,10 @@ export class TenantsService {
       user_id: targetUser.user_id,
       tenant_id: effectiveTenantId,
     });
+
+    if (existingMembership?.is_active && existingMembership.department_ids?.length > 0) {
+      throw new ConflictException('This user already has a department assignment.');
+    }
 
     if (existingMembership) {
       existingMembership.is_active = true;
@@ -549,6 +557,10 @@ export class TenantsService {
       throw new ForbiddenException(
         'Only the Tenant Admin can update users in this organization',
       );
+    }
+
+    if (targetUserId === tenant.admin_user_id) {
+      throw new ForbiddenException('The organization owner must remain in Administrator.');
     }
 
     if (!dto.department_ids || dto.department_ids.length !== 1) {
@@ -678,6 +690,10 @@ export class TenantsService {
       throw new ForbiddenException(
         'Only the Tenant Admin can modify department assignments in this organization',
       );
+    }
+
+    if (targetUserId === tenant.admin_user_id) {
+      throw new ForbiddenException('The organization owner must remain in Administrator.');
     }
 
     const membership = await this.membershipModel.findOne({

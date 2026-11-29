@@ -36,6 +36,7 @@ class TenantUserModel {
   final String? avatarUrl;
   final List<String> departmentIds;
   final String accountStatus;
+  final bool isOrganizationOwner;
 
   TenantUserModel({
     required this.userId,
@@ -45,6 +46,7 @@ class TenantUserModel {
     this.avatarUrl,
     required this.departmentIds,
     required this.accountStatus,
+    this.isOrganizationOwner = false,
   });
 
   factory TenantUserModel.fromJson(Map<String, dynamic> json) {
@@ -59,6 +61,7 @@ class TenantUserModel {
               .toList() ??
           [],
       accountStatus: json['account_status'] ?? 'ACTIVE',
+      isOrganizationOwner: json['is_organization_owner'] == true,
     );
   }
 }
@@ -262,6 +265,7 @@ class DepartmentProvider extends ChangeNotifier {
         return res
             .map((item) =>
                 GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
+            .where((user) => user.isAvailable)
             .toList();
       }
       return [];

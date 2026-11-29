@@ -47,6 +47,45 @@ void main() {
     expect(tenant.hasPermission(AppPermissions.productionUpdate), isFalse);
   });
 
+  test('permission refresh preserves the department directory', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = _DirectoryClient();
+    final tenant = TenantProvider(apiClient: client);
+    addTearDown(tenant.dispose);
+    await tenant.selectTenant(TenantOption(
+      tenantId: 'test-tenant',
+      companyName: 'Test Organization',
+      isAdmin: false,
+      departmentIds: ['administrator'],
+    ));
+
+    await tenant.loadTenantDepartments();
+    await tenant.loadTenantPermissions();
+
+    expect(tenant.tenantDepartments.map((d) => d.departmentName), [
+      'Packing',
+      'Sales',
+    ]);
+    expect(tenant.selectedDepartmentName, 'Administrator');
+    expect(tenant.hasPermission(AppPermissions.userRead), isTrue);
+
+    client.departmentReadFails = true;
+    await tenant.loadTenantDepartments();
+
+    expect(tenant.tenantDepartments, isEmpty);
+    expect(tenant.departmentsError, 'Directory unavailable');
+    expect(tenant.selectedDepartmentName, 'Administrator');
+  });
+
+  test('assignment search excludes users already in an organization', () async {
+    final department = DepartmentProvider(apiClient: _DirectoryClient());
+    addTearDown(department.dispose);
+
+    final results = await department.searchGlobalUsers('user');
+
+    expect(results.map((user) => user.userName), ['available-user']);
+  });
+
   testWidgets('Users are listed and added within the selected department', (
     tester,
   ) async {
@@ -1186,6 +1225,7 @@ void main() {
 
 class _DirectoryClient extends ApiClient {
   Object? addedUser;
+  bool departmentReadFails = false;
 
   @override
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
@@ -1204,7 +1244,15 @@ class _DirectoryClient extends ApiClient {
         ],
       };
     }
+    if (endpoint == '/users/search-global?q=user') {
+      return [
+        {'user_name': 'owner', 'is_in_current_tenant': true, 'is_available': false},
+        {'user_name': 'assigned-user', 'is_in_other_tenant': true, 'is_available': false},
+        {'user_name': 'available-user', 'is_available': true},
+      ];
+    }
     if (endpoint == '/departments') {
+      if (departmentReadFails) throw ApiException('Directory unavailable');
       return [
         {'department_id': 'packing', 'department_name': 'Packing'},
         {'department_id': 'sales', 'department_name': 'Sales'},

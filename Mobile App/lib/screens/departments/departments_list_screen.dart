@@ -69,7 +69,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final tenant = context.read<TenantProvider>();
     final dept = context.read<DepartmentProvider>();
     await Future.wait([
-      tenant.loadTenantDepartments(force: true),
+      tenant.loadTenantDepartments(),
       dept.loadTenantUsers(),
       dept.loadSystemPermissions(),
     ]);
@@ -104,7 +104,10 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final isUnassigned = _departmentId == '';
     final showingUsers = selectedDepartment != null || isUnassigned;
     final unassigned = deptProvider.tenantUsers
-        .where((user) => !user.departmentIds.any(departmentNames.containsKey))
+        .where((user) => user.departmentIds.isEmpty ||
+            (tenant.departmentsError == null &&
+                !tenant.isLoadingDepartments &&
+                !user.departmentIds.any(departmentNames.containsKey)))
         .toList();
     final allUsers = isUnassigned
         ? unassigned
@@ -114,6 +117,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
           }).toList();
     final query = _searchQuery.toLowerCase();
     final filteredUsers = allUsers.where((user) {
+      if (query.isNotEmpty && user.isOrganizationOwner) return false;
       return [
         user.fullName,
         user.userName,
@@ -281,14 +285,16 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                     search,
                   const SizedBox(height: 20),
                   if (!showingUsers)
-                    if ((tenant.isLoading || deptProvider.isLoading) &&
+                    if ((tenant.isLoadingDepartments || deptProvider.isLoading) &&
                         departments.isEmpty)
                       const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
-                    else if (filteredDepartments.isEmpty && !showUnassigned)
+                    else if (tenant.departmentsError != null ||
+                        (filteredDepartments.isEmpty && !showUnassigned))
                       Text(
-                        query.isEmpty
-                            ? 'No departments available'
-                            : 'No matching departments',
+                        tenant.departmentsError ??
+                            (query.isEmpty
+                                ? 'No departments available'
+                                : 'No matching departments'),
                       )
                     else
                       LayoutBuilder(
@@ -471,6 +477,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final userQuery = _userSearchQuery.toLowerCase();
     final rightUsers = allUsers.where((user) {
       if (userQuery.isEmpty) return true;
+      if (user.isOrganizationOwner) return false;
       return [
         user.fullName,
         user.userName,
@@ -517,8 +524,8 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
               child: TenantUserDetailScreen(
                 key: ValueKey(selectedUser.userId),
                 userId: selectedUser.userId,
-                canUpdate: canUpdateUser,
-                canDelete: canDeleteUser,
+                canUpdate: canUpdateUser && !selectedUser.isOrganizationOwner,
+                canDelete: canDeleteUser && !selectedUser.isOrganizationOwner,
                 embedded: true,
                 onDeleted: () => setState(() => _selectedUserId = null),
               ),
@@ -674,19 +681,21 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
             child: RefreshIndicator(
               color: accent,
               onRefresh: _loadData,
-              child: (tenant.isLoading || deptProvider.isLoading) &&
+              child: (tenant.isLoadingDepartments || deptProvider.isLoading) &&
                       departments.isEmpty
                   ? const CpmsShimmerList(itemCount: 6, showLeading: false)
-                  : (filteredDepartments.isEmpty && !showUnassigned)
+                  : (tenant.departmentsError != null ||
+                      (filteredDepartments.isEmpty && !showUnassigned))
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            query.isEmpty
-                                ? 'No departments available'
-                                : 'No matching departments',
+                            tenant.departmentsError ??
+                                (query.isEmpty
+                                    ? 'No departments available'
+                                    : 'No matching departments'),
                           ),
                         ),
                       ],
@@ -807,8 +816,8 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
             MaterialPageRoute<void>(
               builder: (_) => TenantUserDetailScreen(
                 userId: user.userId,
-                canUpdate: canUpdateUser,
-                canDelete: canDeleteUser,
+                canUpdate: canUpdateUser && !user.isOrganizationOwner,
+                canDelete: canDeleteUser && !user.isOrganizationOwner,
               ),
             ),
           ),
