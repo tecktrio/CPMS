@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -214,7 +215,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 // Permissions Modules Checkboxes
                 Expanded(
                   child: deptProvider.isLoading && modules.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
                       : Container(
                           decoration: BoxDecoration(
                             border: Border.all(color: const Color(0xFFE2E8F0)),

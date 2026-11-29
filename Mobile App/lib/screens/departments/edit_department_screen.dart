@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
+import '../../widgets/cpms_shimmer.dart';
 
 class EditDepartmentScreen extends StatefulWidget {
   final DepartmentModel? existingDepartment;
@@ -438,15 +439,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
 
               // 5. Collapsible Module Permission Accordions
               if (deptProvider.isLoading && permissionsByModule.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.black,
-                    ),
-                  ),
-                )
+                const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
               else
                 ...permissionsByModule.entries.map((entry) {
                   final moduleName = entry.key;

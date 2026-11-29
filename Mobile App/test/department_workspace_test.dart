@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/screens/departments/departments_list_screen.dart';
 import 'package:cpms_mobile/widgets/cpms_form_page.dart';
 import 'package:cpms_mobile/widgets/po_search_controls.dart';
 import 'package:cpms_mobile/widgets/cpms_bottom_nav_bar.dart';
@@ -9,6 +10,7 @@ import 'package:cpms_mobile/providers/emergency_contacts_provider.dart';
 import 'package:cpms_mobile/screens/dashboard/dashboard_screen.dart';
 import 'package:cpms_mobile/providers/production_provider.dart';
 import 'package:cpms_mobile/screens/purchase_orders/purchase_order_detail_screen.dart';
+import 'package:cpms_mobile/screens/purchase_orders/create_purchase_order_screen.dart';
 import 'package:cpms_mobile/providers/auth_provider.dart';
 import 'package:cpms_mobile/providers/inventory_provider.dart';
 import 'package:cpms_mobile/core/constants/permissions.dart';
@@ -26,6 +28,63 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Users are listed and added within the selected department', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 850);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues({});
+    final client = _DirectoryClient();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TenantProvider>(
+            create: (_) => _WorkspaceTenant(client, 'Administrator', {}),
+          ),
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => _SettingsAuth(apiClient: client),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => DepartmentProvider(apiClient: client),
+          ),
+        ],
+        child: const MaterialApp(home: DepartmentsListScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Packing'), findsOneWidget);
+    expect(find.text('Sales'), findsOneWidget);
+    expect(find.text('Packing User'), findsNothing);
+    expect(find.text('Add user'), findsNothing);
+
+    await tester.tap(find.text('Packing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Packing User'), findsOneWidget);
+    expect(find.text('Sales User'), findsNothing);
+    expect(
+      tester.getCenter(find.text('Add user')).dx,
+      greaterThan(tester.getCenter(find.byType(TextField)).dx),
+    );
+
+    await tester.tap(find.text('Add user'));
+    await tester.pumpAndSettle();
+    expect(find.text('FIXED SYSTEM DEPARTMENT'), findsNothing);
+    await tester.enterText(find.byType(TextFormField), 'new-packer');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Add Staff Member'));
+    await tester.pumpAndSettle();
+    expect(client.addedUser, {
+      'user_name': 'new-packer',
+      'department_ids': ['packing'],
+    });
+    expect(find.text('Packing User'), findsOneWidget);
+    expect(find.text('New Packer'), findsOneWidget);
+    expect(find.text('Sales User'), findsNothing);
+  });
+
+
   testWidgets('Settings uses two columns on tablets and desktop', (
     tester,
   ) async {
@@ -299,6 +358,9 @@ void main() {
           ChangeNotifierProvider(
             create: (_) => ProductionProvider(apiClient: client),
           ),
+          ChangeNotifierProvider<InventoryProvider>(
+            create: (_) => _WorkspaceInventory(apiClient: client),
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -447,6 +509,60 @@ void main() {
           expect(find.text(label), findsOneWidget);
         }
         expect(find.text('PRODUCTION'), findsNWidgets(2));
+
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        final editor = find.byType(CreatePurchaseOrderScreen);
+        expect(first, findsOneWidget);
+        expect(second, findsOneWidget);
+        expect(tester.widget<ListTile>(first).selected, isTrue);
+        expect(
+          tester.getTopRight(first).dx,
+          lessThanOrEqualTo(tester.getTopLeft(editor).dx),
+        );
+        final editToolbar = find.descendant(
+          of: editor,
+          matching: find.byType(AppBar),
+        );
+        expect(
+          find.descendant(of: editToolbar, matching: find.text('Save Changes')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: editToolbar,
+            matching: find.text('Cancel and Return'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Register Item'), findsOneWidget);
+        final editItem = find.byTooltip('Edit Item');
+        await tester.scrollUntilVisible(
+          editItem,
+          150,
+          scrollable: find.descendant(
+            of: editor,
+            matching: find.byType(Scrollable),
+          ).first,
+        );
+        expect(find.byTooltip('Remove Item'), findsOneWidget);
+        expect(find.text('PKT / CTN BOX'), findsOneWidget);
+        expect(find.text('SL.'), findsNothing);
+        await tester.tap(find.text('Cancel and Return'));
+        await tester.pumpAndSettle();
+        expect(editor, findsNothing);
+        expect(action, findsOneWidget);
+
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save Changes'));
+        await tester.pumpAndSettle();
+        expect(client.lastPut, '/purchase-orders/order-124');
+        expect((client.putBody as Map)['po_number'], 'PO-124');
+        expect(editor, findsNothing);
+        expect(first, findsOneWidget);
+        expect(second, findsOneWidget);
+        expect(action, findsOneWidget);
       } else if (!planning) {
         final item = find.text('Private line');
 
@@ -1047,6 +1163,51 @@ void main() {
       expect(order('DELIVERED', passed).wasConfirmed, isTrue);
     },
   );
+}
+
+class _DirectoryClient extends ApiClient {
+  Object? addedUser;
+
+  @override
+  Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
+    if (endpoint == '/departments') {
+      return [
+        {'department_id': 'packing', 'department_name': 'Packing'},
+        {'department_id': 'sales', 'department_name': 'Sales'},
+      ];
+    }
+    if (endpoint == '/users') {
+      return [
+        {
+          'user_id': 'packer',
+          'full_name': 'Packing User',
+          'department_ids': ['packing'],
+        },
+        {
+          'user_id': 'salesperson',
+          'full_name': 'Sales User',
+          'department_ids': ['sales'],
+        },
+        if (addedUser != null)
+          {
+            'user_id': 'new-packer',
+            'full_name': 'New Packer',
+            'department_ids': ['packing'],
+          },
+      ];
+    }
+    return [];
+  }
+
+  @override
+  Future<dynamic> post(
+    String endpoint, {
+    dynamic body,
+    Map<String, String>? headers,
+  }) async {
+    if (endpoint == '/tenants/add-user') addedUser = body;
+    return <String, dynamic>{};
+  }
 }
 
 class _WorkspaceTenant extends TenantProvider {

@@ -15,7 +15,14 @@ import 'manage_item_categories_modal.dart';
 import 'manage_packaging_materials_modal.dart';
 
 class CreateItemScreen extends StatefulWidget {
-  const CreateItemScreen({super.key});
+  final bool embedded;
+  final VoidCallback? onClose;
+
+  const CreateItemScreen({
+    super.key,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   State<CreateItemScreen> createState() => _CreateItemScreenState();
@@ -180,7 +187,11 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         returnLabel: 'Return to items',
       );
       if (!mounted) return;
-      Navigator.pop(context);
+      if (widget.embedded) {
+        widget.onClose?.call();
+      } else {
+        Navigator.pop(context);
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -252,6 +263,8 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
+        primary: !widget.embedded,
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppTheme.adminCanvas,
         foregroundColor: AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -259,7 +272,13 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (widget.embedded) {
+              widget.onClose?.call();
+            } else {
+              Navigator.pop(context);
+            }
+          },
         ),
         titleSpacing: 0,
         title: const CpmsPageTitle(
@@ -267,11 +286,12 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
           icon: Icons.inventory_2_outlined,
           accent: AppTheme.adminItems,
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: UserProfileAvatar(),
-          ),
+        actions: [
+          if (!widget.embedded)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: UserProfileAvatar(),
+            ),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),

@@ -19,8 +19,15 @@ import 'manage_packaging_materials_modal.dart';
 
 class EditItemScreen extends StatefulWidget {
   final ItemModel item;
+  final bool embedded;
+  final ValueChanged<bool>? onClose;
 
-  const EditItemScreen({super.key, required this.item});
+  const EditItemScreen({
+    super.key,
+    required this.item,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   State<EditItemScreen> createState() => _EditItemScreenState();
@@ -259,7 +266,11 @@ class _EditItemScreenState extends State<EditItemScreen> {
           returnLabel: 'Return to item',
         );
         if (!mounted) return;
-        Navigator.pop(context, true);
+        if (widget.embedded) {
+          widget.onClose?.call(true);
+        } else {
+          Navigator.pop(context, true);
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -319,7 +330,11 @@ class _EditItemScreenState extends State<EditItemScreen> {
                       backgroundColor: Color(0xFF0F766E),
                     ),
                   );
-                  Navigator.pop(context, true);
+                  if (widget.embedded) {
+          widget.onClose?.call(true);
+        } else {
+          Navigator.pop(context, true);
+        }
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -428,6 +443,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
+        primary: !widget.embedded,
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppTheme.adminCanvas,
         foregroundColor: AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -435,7 +452,13 @@ class _EditItemScreenState extends State<EditItemScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (widget.embedded) {
+              widget.onClose?.call(false);
+            } else {
+              Navigator.pop(context);
+            }
+          },
         ),
         titleSpacing: 0,
         title: const CpmsPageTitle(
@@ -443,11 +466,12 @@ class _EditItemScreenState extends State<EditItemScreen> {
           icon: Icons.edit_outlined,
           accent: AppTheme.adminItems,
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: UserProfileAvatar(),
-          ),
+        actions: [
+          if (!widget.embedded)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: UserProfileAvatar(),
+            ),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -728,7 +752,13 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                             BorderRadius.circular(8),
                                       ),
                                     ),
-                                    onPressed: () => Navigator.pop(context),
+                                    onPressed: () {
+                                      if (widget.embedded) {
+                                        widget.onClose?.call(false);
+                                      } else {
+                                        Navigator.pop(context);
+                                      }
+                                    },
                                     child: const Text(
                                       'Cancel',
                                       style: TextStyle(

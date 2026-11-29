@@ -27,6 +27,7 @@ import '../store_rooms/store_room_detail_screen.dart';
 import '../../utils/app_update_helper.dart';
 import '../../widgets/cpms_bottom_nav_bar.dart';
 import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../widgets/app_footer.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -721,30 +722,19 @@ class _DashboardScreenState extends State<DashboardScreen>
               // 2. Apps Launcher Row/Wrap (Responsive: 5 on wide/tablet, 3-4 on mobile)
               if ((tenant.isLoading || !tenant.hasLoadedPermissions) && allowedModules.isEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                  child: const Center(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  child: const CpmsShimmer(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        SizedBox(width: 12),
-                        Text(
-                          'Loading operational modules...',
-                          style: TextStyle(
-                            color: Color(0xFF64748B),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        CpmsShimmerBox(height: 16, width: 200),
+                        SizedBox(height: 12),
+                        CpmsShimmerBox(height: 64, borderRadius: 10),
                       ],
                     ),
                   ),
@@ -2915,12 +2905,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         // Contact Cards List
         if (emergencyProvider.isLoading && contacts.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(color: Color(0xFF064E3B)),
-            ),
-          )
+          const CpmsShimmerList(itemCount: 3, padding: EdgeInsets.zero)
         else if (contacts.isEmpty)
           Container(
             padding: const EdgeInsets.all(16),

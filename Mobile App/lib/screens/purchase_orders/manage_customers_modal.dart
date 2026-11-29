@@ -1,5 +1,6 @@
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../widgets/cpms_form_page.dart';
 import 'package:provider/provider.dart';
 import '../../providers/purchase_order_provider.dart';
@@ -399,9 +400,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
           // Customers list
           Expanded(
             child: _isBusy
-                ? const Center(
-                    child: CircularProgressIndicator(color: Colors.black),
-                  )
+                ? const CpmsShimmerList(itemCount: 5)
                 : filtered.isEmpty
                     ? Center(
                         child: Column(

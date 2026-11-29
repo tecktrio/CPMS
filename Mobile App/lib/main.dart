@@ -13,12 +13,15 @@ import 'providers/production_provider.dart';
 import 'providers/emergency_contacts_provider.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/dashboard/signage_embed_banner.dart';
+import 'screens/splash/splash_screen.dart';
 import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
 import 'widgets/sync_status_indicator.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SignageEmbedBanner.preload();
 
   final apiClient = ApiClient();
   final prefs = await SharedPreferences.getInstance();
@@ -114,14 +117,28 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _tenantRestorationAttempted = false;
+  bool _splashTasksCompleted = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _runSplashTasks();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppUpdateHelper.checkForImmediateUpdate();
     });
+  }
+
+  Future<void> _runSplashTasks() async {
+    await Future.wait([
+      Future<void>.delayed(const Duration(milliseconds: 1800)),
+      SignageEmbedBanner.preload().catchError((_) {}),
+    ]);
+    if (mounted) {
+      setState(() {
+        _splashTasksCompleted = true;
+      });
+    }
   }
 
   @override
@@ -142,19 +159,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     final auth = context.watch<AuthProvider>();
     final tenant = context.watch<TenantProvider>();
 
-    if (auth.isInitializing) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
-    if (!auth.isAuthenticated) {
-      return const SignInScreen();
-    }
-
-    if (!_tenantRestorationAttempted &&
+    if (auth.isAuthenticated &&
+        !_tenantRestorationAttempted &&
         auth.availableTenants.isNotEmpty &&
         !tenant.isTenantSelected) {
       _tenantRestorationAttempted = true;
@@ -163,45 +169,22 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       });
     }
 
+    final isRestoringTenantPermissions = auth.isAuthenticated &&
+        tenant.isTenantSelected &&
+        (!tenant.hasLoadedPermissions || tenant.isLoading) &&
+        !tenant.isTenantAdmin;
+
+    if (!_splashTasksCompleted ||
+        auth.isInitializing ||
+        isRestoringTenantPermissions) {
+      return const SplashScreen();
+    }
+
+    if (!auth.isAuthenticated) {
+      return const SignInScreen();
+    }
+
     if (tenant.isTenantSelected) {
-      if ((!tenant.hasLoadedPermissions || tenant.isLoading) && !tenant.isTenantAdmin) {
-        return Scaffold(
-          backgroundColor: Colors.white,
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0F172A)),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Loading workspace modules...',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Setting up permissions for ${tenant.activeTenant?.companyName ?? "your organization"}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }
       return const DashboardScreen();
     }
 

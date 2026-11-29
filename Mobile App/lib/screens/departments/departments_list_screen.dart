@@ -11,7 +11,9 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../widgets/app_footer.dart';
+import '../../widgets/order_split_view.dart';
 import '../../services/data_export_service.dart';
 import '../../widgets/export_options_dialog.dart';
 import 'update_user_departments_screen.dart';
@@ -27,19 +29,39 @@ class DepartmentsListScreen extends StatefulWidget {
 
 class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _userSearchController = TextEditingController();
   String _searchQuery = '';
+  String _userSearchQuery = '';
+  String? _departmentId;
+  String? _selectedUserId;
+  bool _addingUser = false;
+
+  void _openDepartment(String? id, {bool clearMainSearch = true}) {
+    if (clearMainSearch) {
+      _searchController.clear();
+      _searchQuery = '';
+    }
+    _userSearchController.clear();
+    setState(() {
+      _departmentId = id;
+      _selectedUserId = null;
+      _addingUser = false;
+      _userSearchQuery = '';
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadData();
+      if (mounted) _loadData();
     });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _userSearchController.dispose();
     super.dispose();
   }
 
@@ -75,215 +97,670 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       for (final department in tenant.tenantDepartments)
         department.departmentId: department.departmentName,
     };
-    final allUsers = deptProvider.tenantUsers;
+    final departments = tenant.tenantDepartments;
+    final selectedDepartment = departments
+        .where((department) => department.departmentId == _departmentId)
+        .firstOrNull;
+    final isUnassigned = _departmentId == '';
+    final showingUsers = selectedDepartment != null || isUnassigned;
+    final unassigned = deptProvider.tenantUsers
+        .where((user) => !user.departmentIds.any(departmentNames.containsKey))
+        .toList();
+    final allUsers = isUnassigned
+        ? unassigned
+        : deptProvider.tenantUsers.where((user) {
+            return selectedDepartment == null ||
+                user.departmentIds.contains(selectedDepartment.departmentId);
+          }).toList();
     final query = _searchQuery.toLowerCase();
     final filteredUsers = allUsers.where((user) {
       return [
         user.fullName,
         user.userName,
         user.emailAddress,
-        for (final id in user.departmentIds) departmentNames[id] ?? '',
       ].any((value) => value.toLowerCase().contains(query));
     }).toList();
+    final filteredDepartments = departments.where((department) {
+      return department.departmentName.toLowerCase().contains(query) ||
+          department.description.toLowerCase().contains(query);
+    }).toList();
+    final showUnassigned =
+        unassigned.isNotEmpty && 'unassigned'.contains(query);
+
+    final isWideSplit =
+        MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
+    final showAppBarBack = !isWideSplit && showingUsers;
 
     final addUser = FilledButton.icon(
       style: FilledButton.styleFrom(backgroundColor: AppTheme.adminPeople),
       icon: const Icon(Icons.person_add_outlined),
       label: const Text('Add user'),
-      onPressed: () async {
-        final added = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => const UpdateUserDepartmentsScreen(),
-          ),
-        );
-        if (mounted && added == true) await _loadData();
-      },
+      onPressed: selectedDepartment == null
+          ? null
+          : () async {
+              if (isWideSplit) {
+                setState(() {
+                  _addingUser = true;
+                  _selectedUserId = null;
+                });
+                return;
+              }
+              final added = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => UpdateUserDepartmentsScreen(
+                    department: selectedDepartment,
+                  ),
+                ),
+              );
+              if (mounted && added == true) _openDepartment(_departmentId);
+            },
     );
     final search = CpmsSearchBar(
       controller: _searchController,
-      hintText: 'Search staff or departments',
+      hintText: showingUsers ? 'Search users' : 'Search departments',
       accentColor: AppTheme.adminPeople,
       height: 48,
       onChanged: (value) => setState(() => _searchQuery = value.trim()),
     );
 
-    return Scaffold(
-      backgroundColor: AppTheme.adminCanvas,
-      appBar: AppBar(
+    return PopScope(
+      canPop: isWideSplit ? (_selectedUserId == null && !_addingUser) : !showingUsers,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (isWideSplit && _addingUser) {
+          setState(() => _addingUser = false);
+        } else if (isWideSplit && _selectedUserId != null) {
+          setState(() => _selectedUserId = null);
+        } else if (!isWideSplit && showingUsers) {
+          _openDepartment(null);
+        }
+      },
+      child: Scaffold(
         backgroundColor: AppTheme.adminCanvas,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: AppTheme.adminInk,
-        title: const CpmsPageTitle(
-          'Users & Departments',
-          icon: Icons.groups_outlined,
-          accent: AppTheme.adminPeople,
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.file_download_outlined,
-              color: AppTheme.adminInk,
-              size: 22,
-            ),
-            tooltip: 'Export Users',
-            onPressed: () {
-              ExportOptionsDialog.show(
-                context,
-                title: 'Export Users Directory',
-                subtitle:
-                    'Export ${filteredUsers.length} user(s) as PDF, CSV, or print.',
-                baseFileName:
-                    'CPMS-Users-${DateTime.now().millisecondsSinceEpoch}',
-                onGeneratePdf: () => DataExportService.generateUsersPdf(
-                  users: filteredUsers,
-                  departments: tenant.tenantDepartments,
-                  tenantName: tenant.activeTenant?.companyName,
-                ),
-                onGenerateCsv: () async =>
-                    DataExportService.generateUsersCsvBytes(
-                      users: filteredUsers,
-                      departments: tenant.tenantDepartments,
-                    ),
-              );
-            },
+        appBar: AppBar(
+          backgroundColor: AppTheme.adminCanvas,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          foregroundColor: AppTheme.adminInk,
+          leading: showAppBarBack
+              ? BackButton(onPressed: () => _openDepartment(null))
+              : null,
+          title: CpmsPageTitle(
+            isWideSplit
+                ? 'Users & Departments'
+                : (selectedDepartment?.departmentName ??
+                      (isUnassigned ? 'Unassigned' : 'Users & Departments')),
+            icon: Icons.groups_outlined,
+            accent: AppTheme.adminPeople,
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AppTheme.adminInk, size: 22),
-            tooltip: 'Refresh',
-            onPressed: _loadData,
-          ),
-          const UserProfileAvatar(),
-        ],
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: RefreshIndicator(
-            color: AppTheme.adminPeople,
-            onRefresh: _loadData,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    if (!canAddUser) return search;
-                    if (constraints.maxWidth >= 520) {
-                      return Row(
-                        children: [
-                          Expanded(child: search),
-                          const SizedBox(width: 12),
-                          addUser,
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [search, const SizedBox(height: 12), addUser],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                if (allUsers.isNotEmpty) ...[
-                  Text(
-                    query.isEmpty
-                        ? '${allUsers.length} ${allUsers.length == 1 ? 'user' : 'users'}'
-                        : '${filteredUsers.length} of ${allUsers.length} users',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppTheme.adminInk,
-                      fontWeight: FontWeight.w700,
-                    ),
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.file_download_outlined,
+                color: AppTheme.adminInk,
+                size: 22,
+              ),
+              tooltip: 'Export Users',
+              onPressed: () {
+                ExportOptionsDialog.show(
+                  context,
+                  title: 'Export Users Directory',
+                  subtitle:
+                      'Export ${filteredUsers.length} user(s) as PDF, CSV, or print.',
+                  baseFileName:
+                      'CPMS-Users-${DateTime.now().millisecondsSinceEpoch}',
+                  onGeneratePdf: () => DataExportService.generateUsersPdf(
+                    users: filteredUsers,
+                    departments: tenant.tenantDepartments,
+                    tenantName: tenant.activeTenant?.companyName,
                   ),
-                  const SizedBox(height: 8),
-                ],
-
-                if (deptProvider.isLoading && allUsers.isEmpty)
-                  const SizedBox(
-                    height: 250,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF064E3B),
+                  onGenerateCsv: () async =>
+                      DataExportService.generateUsersCsvBytes(
+                        users: filteredUsers,
+                        departments: tenant.tenantDepartments,
                       ),
-                    ),
-                  )
-                else if (allUsers.isEmpty)
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.45,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 48,
-                            color: AppTheme.adminPeople,
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'No users registered yet',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.adminInk,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Use Add user to invite staff to this organization.',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (filteredUsers.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 40),
-                    child: Center(
-                      child: Text(
-                        'No users matching "$_searchQuery"',
-                        style: const TextStyle(
-                          color: Color(0xFF64748B),
-                          fontSize: 13,
+                );
+              },
+            ),
+            IconButton(
+              icon: const Icon(
+                Icons.refresh,
+                color: AppTheme.adminInk,
+                size: 22,
+              ),
+              tooltip: 'Refresh',
+              onPressed: _loadData,
+            ),
+            const UserProfileAvatar(),
+          ],
+        ),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= OrderSplitView.minimumWidth) {
+              return _buildSplitView(
+                context: context,
+                tenant: tenant,
+                deptProvider: deptProvider,
+                departments: departments,
+                filteredDepartments: filteredDepartments,
+                unassigned: unassigned,
+                showUnassigned: showUnassigned,
+                selectedDepartment: selectedDepartment,
+                showingUsers: showingUsers,
+                allUsers: allUsers,
+                filteredUsers: filteredUsers,
+                departmentNames: departmentNames,
+                search: search,
+                addUser: addUser,
+                canAddUser: canAddUser,
+                canUpdateUser: canUpdateUser,
+                canDeleteUser: canDeleteUser,
+                query: query,
+              );
+            }
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: RefreshIndicator(
+              color: AppTheme.adminPeople,
+              onRefresh: _loadData,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                children: [
+                  if (canAddUser && selectedDepartment?.isActive == true)
+                    Row(
+                      children: [
+                        Expanded(child: search),
+                        const SizedBox(width: 12),
+                        addUser,
+                      ],
+                    )
+                  else
+                    search,
+                  const SizedBox(height: 20),
+                  if (!showingUsers)
+                    if ((tenant.isLoading || deptProvider.isLoading) &&
+                        departments.isEmpty)
+                      const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                    else if (filteredDepartments.isEmpty && !showUnassigned)
+                      Text(
+                        query.isEmpty
+                            ? 'No departments available'
+                            : 'No matching departments',
+                      )
+                    else
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          const gap = 12.0;
+                          final columns = constraints.maxWidth >= 600 ? 2 : 1;
+                          final width =
+                              (constraints.maxWidth - gap * (columns - 1)) /
+                              columns;
+                          return Wrap(
+                            spacing: gap,
+                            runSpacing: gap,
+                            children: [
+                              for (final department in filteredDepartments)
+                                SizedBox(
+                                  width: width,
+                                  child: _departmentCard(
+                                    department.departmentName,
+                                    deptProvider.tenantUsers
+                                        .where(
+                                          (user) => user.departmentIds.contains(
+                                            department.departmentId,
+                                          ),
+                                        )
+                                        .length,
+                                    department.departmentId,
+                                  ),
+                                ),
+                              if (showUnassigned)
+                                SizedBox(
+                                  width: width,
+                                  child: _departmentCard(
+                                    'Unassigned',
+                                    unassigned.length,
+                                    '',
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      )
+                  else ...[
+                    if (allUsers.isNotEmpty) ...[
+                      Text(
+                        query.isEmpty
+                            ? '${allUsers.length} ${allUsers.length == 1 ? 'user' : 'users'}'
+                            : '${filteredUsers.length} of ${allUsers.length} users',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppTheme.adminInk,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                  )
-                else
-                  Card(
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (
-                          var index = 0;
-                          index < filteredUsers.length;
-                          index++
-                        ) ...[
-                          if (index > 0) const Divider(height: 1),
-                          _buildUserRow(
-                            context,
-                            filteredUsers[index],
-                            departmentNames,
-                            canUpdateUser: canUpdateUser,
-                            canDeleteUser: canDeleteUser,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                      const SizedBox(height: 8),
+                    ],
 
-                const SizedBox(height: 24),
-                const AppFooter(topPadding: 16, bottomPadding: 24),
-              ],
+                    if (deptProvider.isLoading && allUsers.isEmpty)
+                      const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                    else if (allUsers.isEmpty)
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.45,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.people_outline,
+                                size: 48,
+                                color: AppTheme.adminPeople,
+                              ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'No users in this department',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.adminInk,
+                                ),
+                              ),
+                              if (canAddUser &&
+                                  selectedDepartment?.isActive == true) ...[
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Use Add user to add staff to this department.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (filteredUsers.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        child: Center(
+                          child: Text(
+                            'No users matching "$_searchQuery"',
+                            style: const TextStyle(
+                              color: Color(0xFF64748B),
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Card(
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            for (
+                              var index = 0;
+                              index < filteredUsers.length;
+                              index++
+                            ) ...[
+                              if (index > 0) const Divider(height: 1),
+                              _buildUserRow(
+                                context,
+                                filteredUsers[index],
+                                departmentNames,
+                                canUpdateUser: canUpdateUser,
+                                canDeleteUser: canDeleteUser,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 24),
+                  const AppFooter(topPadding: 16, bottomPadding: 24),
+                ],
+              ),
             ),
           ),
+        );
+          },
         ),
+      ),
+    );
+  }
+
+  Widget _buildSplitView({
+    required BuildContext context,
+    required TenantProvider tenant,
+    required DepartmentProvider deptProvider,
+    required List<DepartmentModel> departments,
+    required List<DepartmentModel> filteredDepartments,
+    required List<TenantUserModel> unassigned,
+    required bool showUnassigned,
+    required DepartmentModel? selectedDepartment,
+    required bool showingUsers,
+    required List<TenantUserModel> allUsers,
+    required List<TenantUserModel> filteredUsers,
+    required Map<String, String> departmentNames,
+    required Widget search,
+    required Widget addUser,
+    required bool canAddUser,
+    required bool canUpdateUser,
+    required bool canDeleteUser,
+    required String query,
+  }) {
+    final selectedUser = deptProvider.tenantUsers
+        .where((u) => u.userId == _selectedUserId)
+        .firstOrNull;
+    final accent = AppTheme.adminPeople;
+    final deptSearch = CpmsSearchBar(
+      controller: _searchController,
+      hintText: 'Search departments',
+      accentColor: accent,
+      height: 44,
+      onChanged: (value) => setState(() => _searchQuery = value.trim()),
+      onClear: () {
+        _searchController.clear();
+        setState(() => _searchQuery = '');
+      },
+    );
+
+    final userQuery = _userSearchQuery.toLowerCase();
+    final rightUsers = allUsers.where((user) {
+      if (userQuery.isEmpty) return true;
+      return [
+        user.fullName,
+        user.userName,
+        user.emailAddress,
+      ].any((value) => value.toLowerCase().contains(userQuery));
+    }).toList();
+
+    final departmentTitle =
+        selectedDepartment?.departmentName ?? 'Unassigned';
+
+    Widget? detailPane;
+    if (showingUsers) {
+      if (_addingUser && selectedDepartment != null) {
+        detailPane = UpdateUserDepartmentsScreen(
+          key: ValueKey('add_${selectedDepartment.departmentId}'),
+          department: selectedDepartment,
+          embedded: true,
+          onClose: (added) {
+            setState(() => _addingUser = false);
+            if (added) _openDepartment(_departmentId, clearMainSearch: false);
+          },
+        );
+      } else if (selectedUser != null) {
+        detailPane = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Material(
+              color: AppTheme.adminCanvas,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => setState(() => _selectedUserId = null),
+                      icon: const Icon(Icons.arrow_back, size: 18),
+                      label: Text('Back to $departmentTitle'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: TenantUserDetailScreen(
+                key: ValueKey(selectedUser.userId),
+                userId: selectedUser.userId,
+                canUpdate: canUpdateUser,
+                canDelete: canDeleteUser,
+                embedded: true,
+                onDeleted: () => setState(() => _selectedUserId = null),
+              ),
+            ),
+          ],
+        );
+      } else {
+        final userSearchBar = CpmsSearchBar(
+          controller: _userSearchController,
+          hintText: 'Search users',
+          accentColor: accent,
+          height: 44,
+          onChanged: (value) =>
+              setState(() => _userSearchQuery = value.trim()),
+          onClear: () {
+            _userSearchController.clear();
+            setState(() => _userSearchQuery = '');
+          },
+        );
+        detailPane = RefreshIndicator(
+          color: accent,
+          onRefresh: _loadData,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              departmentTitle,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: AppTheme.adminInk,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              userQuery.isEmpty
+                                  ? '${allUsers.length} ${allUsers.length == 1 ? 'user' : 'users'}'
+                                  : '${rightUsers.length} of ${allUsers.length} users',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: const Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (canAddUser && selectedDepartment?.isActive == true)
+                        addUser,
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  userSearchBar,
+                  const SizedBox(height: 16),
+                  if (deptProvider.isLoading && allUsers.isEmpty)
+                    const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                  else if (allUsers.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(Icons.people_outline, size: 48, color: accent),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'No users in this department',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.adminInk,
+                              ),
+                            ),
+                            if (canAddUser &&
+                                selectedDepartment?.isActive == true) ...[
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Use Add user to add staff to this department.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  else if (rightUsers.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text(
+                          'No users matching "$_userSearchQuery"',
+                          style: const TextStyle(
+                            color: Color(0xFF64748B),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Card(
+                      margin: EdgeInsets.zero,
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (
+                            var index = 0;
+                            index < rightUsers.length;
+                            index++
+                          ) ...[
+                            if (index > 0) const Divider(height: 1),
+                            _buildUserRow(
+                              context,
+                              rightUsers[index],
+                              departmentNames,
+                              canUpdateUser: canUpdateUser,
+                              canDeleteUser: canDeleteUser,
+                              onTap: () => setState(
+                                () => _selectedUserId = rightUsers[index].userId,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    return OrderSplitView(
+      emptyMessage: 'Select a department to view its users.',
+      orders: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: deptSearch,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: RefreshIndicator(
+              color: accent,
+              onRefresh: _loadData,
+              child: (tenant.isLoading || deptProvider.isLoading) &&
+                      departments.isEmpty
+                  ? const CpmsShimmerList(itemCount: 6, showLeading: false)
+                  : (filteredDepartments.isEmpty && !showUnassigned)
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            query.isEmpty
+                                ? 'No departments available'
+                                : 'No matching departments',
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        for (final department in filteredDepartments)
+                          ListTile(
+                            selected: _departmentId == department.departmentId,
+                            selectedColor: accent,
+                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            leading: Icon(
+                              Icons.groups_outlined,
+                              color: _departmentId == department.departmentId
+                                  ? accent
+                                  : null,
+                            ),
+                            title: Text(
+                              department.departmentName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${deptProvider.tenantUsers.where((u) => u.departmentIds.contains(department.departmentId)).length} users',
+                            ),
+                            onTap: () => _openDepartment(
+                              department.departmentId,
+                              clearMainSearch: false,
+                            ),
+                          ),
+                        if (showUnassigned)
+                          ListTile(
+                            selected: _departmentId == '',
+                            selectedColor: accent,
+                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            leading: Icon(
+                              Icons.person_off_outlined,
+                              color: _departmentId == '' ? accent : null,
+                            ),
+                            title: const Text(
+                              'Unassigned',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text('${unassigned.length} users'),
+                            onTap: () => _openDepartment(
+                              '',
+                              clearMainSearch: false,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+      detail: detailPane,
+    );
+  }
+
+  Widget _departmentCard(String name, int count, String id) {
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: const Icon(Icons.groups_outlined, color: AppTheme.adminPeople),
+        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('$count ${count == 1 ? 'user' : 'users'}'),
+        trailing: const Icon(Icons.chevron_right, color: AppTheme.adminPeople),
+        onTap: () => _openDepartment(id),
       ),
     );
   }
@@ -294,6 +771,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     Map<String, String> departmentNames, {
     required bool canUpdateUser,
     required bool canDeleteUser,
+    VoidCallback? onTap,
   }) {
     final name = tenantUserDisplayName(user);
     final department = user.departmentIds
@@ -323,15 +801,17 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
         Icons.chevron_right_rounded,
         color: AppTheme.adminPeople,
       ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => TenantUserDetailScreen(
-            userId: user.userId,
-            canUpdate: canUpdateUser,
-            canDelete: canDeleteUser,
+      onTap:
+          onTap ??
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => TenantUserDetailScreen(
+                userId: user.userId,
+                canUpdate: canUpdateUser,
+                canDelete: canDeleteUser,
+              ),
+            ),
           ),
-        ),
-      ),
     );
   }
 }

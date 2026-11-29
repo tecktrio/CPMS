@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/permissions.dart';
 import '../../core/theme/app_theme.dart';
@@ -9,6 +11,7 @@ import '../items/items_list_screen.dart';
 import '../production/order_work_screen.dart';
 import '../purchase_orders/purchase_orders_list_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
+import 'signage_embed_banner.dart';
 
 enum DepartmentWorkspace {
   administrator(
@@ -94,7 +97,7 @@ enum DepartmentWorkspace {
   };
 }
 
-class DepartmentWorkspaceView extends StatelessWidget {
+class DepartmentWorkspaceView extends StatefulWidget {
   const DepartmentWorkspaceView({
     super.key,
     required this.workspace,
@@ -111,10 +114,23 @@ class DepartmentWorkspaceView extends StatelessWidget {
   final VoidCallback? onProfileTap;
 
   @override
+  State<DepartmentWorkspaceView> createState() =>
+      _DepartmentWorkspaceViewState();
+}
+
+class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
+  bool _enteredWorkspace = false;
+
+  @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantProvider>();
-    if (workspace == DepartmentWorkspace.administrator) {
-      return _buildAdministration(context, tenant, [
+    if (!_enteredWorkspace) {
+      return _buildHomePage(context, tenant);
+    }
+
+    Widget workspaceBody;
+    if (widget.workspace == DepartmentWorkspace.administrator) {
+      workspaceBody = _buildAdministration(context, tenant, [
         if (tenant.hasPermission(AppPermissions.userRead))
           (
             'Manage users and departments',
@@ -128,43 +144,249 @@ class DepartmentWorkspaceView extends StatelessWidget {
         ),
         ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
       ]);
+    } else {
+      final permission = switch (widget.workspace) {
+        DepartmentWorkspace.sales ||
+        DepartmentWorkspace.accounts => AppPermissions.poRead,
+        DepartmentWorkspace.storeRoom => AppPermissions.storeroomRead,
+        DepartmentWorkspace.productionManager ||
+        DepartmentWorkspace.supervisor => AppPermissions.productionRead,
+        DepartmentWorkspace.quality => null,
+        DepartmentWorkspace.packing => AppPermissions.packingUpdate,
+        DepartmentWorkspace.export => AppPermissions.exportRead,
+        DepartmentWorkspace.administrator => AppPermissions.userRead,
+      };
+
+      if (permission != null && !tenant.hasPermission(permission)) {
+        workspaceBody = RefreshIndicator(
+          color: widget.workspace.color,
+          onRefresh: widget.onRefresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            children: const [
+              Text('No workflow access is available for this department.'),
+            ],
+          ),
+        );
+      } else {
+        workspaceBody = switch (widget.workspace) {
+          DepartmentWorkspace.sales => const PurchaseOrdersListScreen(
+            embedded: true,
+          ),
+          DepartmentWorkspace.storeRoom => const StoreRoomsListScreen(
+            embedded: true,
+          ),
+          _ => OrderWorkScreen(workspace: widget.workspace, embedded: true),
+        };
+      }
     }
 
-    final permission = switch (workspace) {
-      DepartmentWorkspace.sales ||
-      DepartmentWorkspace.accounts => AppPermissions.poRead,
-      DepartmentWorkspace.storeRoom => AppPermissions.storeroomRead,
-      DepartmentWorkspace.productionManager ||
-      DepartmentWorkspace.supervisor => AppPermissions.productionRead,
-      DepartmentWorkspace.quality => null,
-      DepartmentWorkspace.packing => AppPermissions.packingUpdate,
-      DepartmentWorkspace.export => AppPermissions.exportRead,
-      DepartmentWorkspace.administrator => AppPermissions.userRead,
-    };
-
-    if (permission != null && !tenant.hasPermission(permission)) {
-      return RefreshIndicator(
-        color: workspace.color,
-        onRefresh: onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          children: const [
-            Text('No workflow access is available for this department.'),
-          ],
+    final workspaceShell = Column(
+      children: [
+        Material(
+          color: AppTheme.adminCanvas,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 4),
+            child: Row(
+              children: [
+                TextButton.icon(
+                  onPressed: () => setState(() => _enteredWorkspace = false),
+                  icon: const Icon(Icons.home_outlined, size: 18),
+                  label: const Text('Home'),
+                ),
+                const Spacer(),
+                Chip(
+                  avatar: Icon(
+                    widget.workspace.icon,
+                    size: 16,
+                    color: widget.workspace.color,
+                  ),
+                  label: Text(widget.workspace.label),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
         ),
-      );
-    }
+        const Divider(height: 1),
+        Expanded(child: workspaceBody),
+      ],
+    );
 
-    return switch (workspace) {
-      DepartmentWorkspace.sales => const PurchaseOrdersListScreen(
-        embedded: true,
-      ),
-      DepartmentWorkspace.storeRoom => const StoreRoomsListScreen(
-        embedded: true,
-      ),
-      _ => OrderWorkScreen(workspace: workspace, embedded: true),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _enteredWorkspace = false);
+      },
+      child: workspaceShell,
+    );
+  }
+
+  Widget _buildHomePage(BuildContext context, TenantProvider tenant) {
+    final theme = Theme.of(context);
+    final name = widget.userName?.trim();
+    final organization = tenant.activeTenant?.companyName.trim();
+    final initial = name == null || name.isEmpty
+        ? widget.workspace.label.characters.first.toUpperCase()
+        : name.characters.first.toUpperCase();
+    final isWide = MediaQuery.of(context).size.width >= 700;
+    final buttonLabel = switch (widget.workspace) {
+      DepartmentWorkspace.administrator => 'Open Administration',
+      DepartmentWorkspace.sales => 'Open Sales & Purchase Orders',
+      DepartmentWorkspace.storeRoom => 'Open Store Rooms',
+      _ => 'Open ${widget.workspace.label} Workspace',
     };
+
+    return ColoredBox(
+      color: AppTheme.adminCanvas,
+      child: RefreshIndicator(
+        color: widget.workspace.color,
+        onRefresh: widget.onRefresh,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: widget.onProfileTap,
+                      tooltip: 'Account profile',
+                      padding: EdgeInsets.zero,
+                      icon: CircleAvatar(
+                        radius: 25,
+                        foregroundImage: widget.userAvatarUrl == null
+                            ? null
+                            : NetworkImage(widget.userAvatarUrl!),
+                        onForegroundImageError: widget.userAvatarUrl == null
+                            ? null
+                            : (_, _) {},
+                        backgroundColor: widget.workspace.color.withValues(
+                          alpha: 0.14,
+                        ),
+                        foregroundColor: widget.workspace.color,
+                        child: Text(initial),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name == null || name.isEmpty
+                                ? 'Welcome'
+                                : 'Hi, $name',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (organization != null && organization.isNotEmpty)
+                            Text(
+                              '$organization · ${widget.workspace.label}',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: const Color(0xFF64748B),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SignageEmbedBanner(
+                  url:
+                      'https://screen.bigburry.com?mirror_name=CPMS%20app%20banner',
+                  isWide: isWide,
+                  visible: !_enteredWorkspace,
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isCompact = constraints.maxWidth < 540;
+                        final infoRow = Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundColor: widget.workspace.color,
+                              foregroundColor: Colors.white,
+                              child: Icon(widget.workspace.icon, size: 24),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    widget.workspace.label,
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.adminInk,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    widget.workspace.title,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                        final actionButton = FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: widget.workspace.color,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                          ),
+                          onPressed: () =>
+                              setState(() => _enteredWorkspace = true),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                          ),
+                          label: Text(buttonLabel),
+                        );
+
+                        if (isCompact) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              infoRow,
+                              const SizedBox(height: 16),
+                              actionButton,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: infoRow),
+                            const SizedBox(width: 12),
+                            actionButton,
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildAdministration(
@@ -173,7 +395,7 @@ class DepartmentWorkspaceView extends StatelessWidget {
     List<(String, IconData, Widget)> actions,
   ) {
     final theme = Theme.of(context);
-    final name = userName?.trim();
+    final name = widget.userName?.trim();
     final organization = tenant.activeTenant?.companyName.trim();
     final initial = name == null || name.isEmpty
         ? 'A'
@@ -182,7 +404,7 @@ class DepartmentWorkspaceView extends StatelessWidget {
     return ColoredBox(
       color: AppTheme.adminCanvas,
       child: RefreshIndicator(
-        onRefresh: onRefresh,
+        onRefresh: widget.onRefresh,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 900),
@@ -193,15 +415,15 @@ class DepartmentWorkspaceView extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    onPressed: onProfileTap,
+                    onPressed: widget.onProfileTap,
                     tooltip: 'Account profile',
                     padding: EdgeInsets.zero,
                     icon: CircleAvatar(
                       radius: 25,
-                      foregroundImage: userAvatarUrl == null
+                      foregroundImage: widget.userAvatarUrl == null
                           ? null
-                          : NetworkImage(userAvatarUrl!),
-                      onForegroundImageError: userAvatarUrl == null
+                          : NetworkImage(widget.userAvatarUrl!),
+                      onForegroundImageError: widget.userAvatarUrl == null
                           ? null
                           : (_, _) {},
                       backgroundColor: AppTheme.adminTint,
@@ -227,7 +449,7 @@ class DepartmentWorkspaceView extends StatelessWidget {
                     const gap = 12.0;
                     final columns = constraints.maxWidth >= 720
                         ? 3
-                        : constraints.maxWidth >= 280
+                        : constraints.maxWidth >= 500
                         ? 2
                         : 1;
                     final width =
@@ -249,6 +471,8 @@ class DepartmentWorkspaceView extends StatelessWidget {
                     );
                   },
                 ),
+                const SizedBox(height: 16),
+                const _BannerManagementCard(),
               ],
             ),
           ),
@@ -323,6 +547,169 @@ class _AdministrationTile extends StatelessWidget {
               Text(description, style: theme.textTheme.bodySmall),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BannerManagementCard extends StatelessWidget {
+  const _BannerManagementCard();
+
+  static const _url = 'https://screenpilot.bigburry.com/login';
+  static const _username = 'cloud.cyaninternational@gmail.com';
+  static const _password = '12345678';
+
+  Future<void> _openPortal(BuildContext context) async {
+    final uri = Uri.parse(_url);
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open $_url')),
+      );
+    }
+  }
+
+  void _copy(BuildContext context, String label, String value) {
+    Clipboard.setData(ClipboardData(text: value));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$label copied to clipboard')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 520;
+                final headerRow = Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: DepartmentWorkspace.administrator.color,
+                      foregroundColor: Colors.white,
+                      child: const Icon(Icons.tv_outlined, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Banner / Screens Content Management',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: AppTheme.adminInk,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _url,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+                final openButton = FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DepartmentWorkspace.administrator.color,
+                  ),
+                  onPressed: () => _openPortal(context),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: const Text('Open Portal'),
+                );
+                if (isCompact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      headerRow,
+                      const SizedBox(height: 12),
+                      openButton,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: headerRow),
+                    const SizedBox(width: 12),
+                    openButton,
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Username: ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Flexible(
+                      child: SelectableText(
+                        _username,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.adminInk,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 15),
+                      tooltip: 'Copy username',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _copy(context, 'Username', _username),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Password: ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SelectableText(
+                      _password,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppTheme.adminInk,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 15),
+                      tooltip: 'Copy password',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _copy(context, 'Password', _password),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

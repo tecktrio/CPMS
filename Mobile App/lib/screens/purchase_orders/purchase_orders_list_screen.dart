@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 
 import '../../core/last_opened_po.dart';
 import '../../widgets/cpms_page_title.dart';
@@ -39,6 +40,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
   String _searchQuery = '';
   String? _selectedOrderId;
+  bool _creatingPo = false;
   late String _selectedStatus = widget.initialStatus;
   PoSort _sort = PoSort.newest;
   bool _orderOpenedManually = false;
@@ -457,10 +459,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   // Orders List / Grid
               Expanded(
                 child: poProvider.isLoading && allOrders.isEmpty
-                    ? const Center(
-                        child:
-                            CircularProgressIndicator(color: Colors.black),
-                      )
+                    ? const CpmsShimmerList(itemCount: 7)
                     : RefreshIndicator(
                         onRefresh: _refreshData,
                         color: Colors.black,
@@ -566,6 +565,10 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
               ),
               onPressed: () {
+                if (split) {
+                  setState(() => _creatingPo = true);
+                  return;
+                }
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -607,7 +610,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           ),
           Expanded(
             child: loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const CpmsShimmerList(itemCount: 7, showLeading: false)
                 : RefreshIndicator(
                     onRefresh: _refreshData,
                     child: ListView.builder(
@@ -633,7 +636,10 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           subtitle: Text(
                             '${order.customerName} · ${order.status.replaceAll('_', ' ').toLowerCase()}',
                           ),
-                          onTap: () => _selectOrder(order.poId),
+                          onTap: () {
+                            setState(() => _creatingPo = false);
+                            _selectOrder(order.poId);
+                          },
                         );
                       },
                     ),
@@ -641,12 +647,17 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           ),
         ],
       ),
-      detail: selected == null
+      detail: _creatingPo
+          ? CreatePurchaseOrderScreen(
+              onClose: () => setState(() => _creatingPo = false),
+            )
+          : selected == null
           ? null
           : PurchaseOrderDetailScreen(
               key: ValueKey(selected.poId),
               poId: selected.poId,
               embedded: true,
+              editInPane: true,
             ),
     );
   }

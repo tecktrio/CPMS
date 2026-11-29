@@ -8,7 +8,9 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../widgets/app_footer.dart';
+import '../../widgets/order_split_view.dart';
 import '../../services/data_export_service.dart';
 import '../../widgets/export_options_dialog.dart';
 import 'create_item_screen.dart';
@@ -25,9 +27,14 @@ class ItemsListScreen extends StatefulWidget {
 
 class _ItemsListScreenState extends State<ItemsListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _categorySearchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String _searchQuery = '';
+  String _categorySearchQuery = '';
   String _selectedCategory = 'ALL';
+  String? _splitCategoryCode;
+  String? _selectedItemId;
+  bool _creatingItem = false;
 
   // Infinite Scroll Pagination state
   int _displayedCount = 30;
@@ -87,6 +94,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _searchController.dispose();
+    _categorySearchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -131,13 +139,25 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
       }
     }
 
+    final isWideSplit =
+        MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
+
     final registerItem = FilledButton.icon(
       style: FilledButton.styleFrom(backgroundColor: AppTheme.adminItems),
       icon: const Icon(Icons.add_rounded),
       label: const Text('Register item'),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const CreateItemScreen()),
-      ),
+      onPressed: () {
+        if (isWideSplit) {
+          setState(() {
+            _creatingItem = true;
+            _selectedItemId = null;
+          });
+          return;
+        }
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const CreateItemScreen()),
+        );
+      },
     );
 
     return Scaffold(
@@ -182,10 +202,22 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Column(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= OrderSplitView.minimumWidth) {
+            return _buildSplitView(
+              context: context,
+              inventory: inventory,
+              tenant: tenant,
+              allItems: allItems,
+              canCreate: canCreate,
+              registerItem: registerItem,
+            );
+          }
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 12, isWide ? 24 : 16, 12),
@@ -297,9 +329,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                     ]);
                   },
                   child: inventory.isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(color: Colors.black),
-                        )
+                      ? const CpmsShimmerList(itemCount: 7)
                       : filteredItems.isEmpty
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
@@ -431,6 +461,334 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
             ],
           ),
         ),
+      );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSplitView({
+    required BuildContext context,
+    required InventoryProvider inventory,
+    required TenantProvider tenant,
+    required List<ItemModel> allItems,
+    required bool canCreate,
+    required Widget registerItem,
+  }) {
+    const accent = AppTheme.adminItems;
+    final canManage =
+        tenant.isTenantAdmin ||
+        tenant.hasPermission(AppPermissions.itemCategoryManage);
+
+    final categories = <Map<String, String>>[
+      {'code': 'ALL', 'label': 'All Materials'},
+      if (inventory.itemCategories.isNotEmpty)
+        for (final c in inventory.itemCategories)
+          {'code': c.code, 'label': c.label}
+      else ...[
+        {'code': 'RAW_MATERIAL', 'label': 'Raw Materials'},
+        {'code': 'FINISHED_GOOD', 'label': 'Finished Goods'},
+        {'code': 'PACKAGING', 'label': 'Packing Materials'},
+      ],
+    ];
+
+    final catQuery = _categorySearchQuery.toLowerCase();
+    final filteredCategories = categories.where((c) {
+      if (catQuery.isEmpty) return true;
+      return c['label']!.toLowerCase().contains(catQuery) ||
+          c['code']!.toLowerCase().contains(catQuery);
+    }).toList();
+
+    final selectedCategory = categories
+        .where((c) => c['code'] == _splitCategoryCode)
+        .firstOrNull;
+    final selectedItem = allItems
+        .where((i) => i.itemId == _selectedItemId)
+        .firstOrNull;
+
+    Widget? detailPane;
+    if (_creatingItem) {
+      detailPane = CreateItemScreen(
+        embedded: true,
+        onClose: () {
+          setState(() => _creatingItem = false);
+          inventory.loadItems();
+        },
+      );
+    } else if (selectedCategory != null) {
+      final catCode = selectedCategory['code']!;
+      final catLabel = selectedCategory['label']!;
+      if (selectedItem != null) {
+        detailPane = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Material(
+              color: AppTheme.adminCanvas,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => setState(() => _selectedItemId = null),
+                      icon: const Icon(Icons.arrow_back, size: 18),
+                      label: Text('Back to $catLabel'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ItemDetailScreen(
+                key: ValueKey(selectedItem.itemId),
+                item: selectedItem,
+                embedded: true,
+                onDeleted: () => setState(() => _selectedItemId = null),
+              ),
+            ),
+          ],
+        );
+      } else {
+        final categoryItems = allItems.where((item) {
+          final matchesCat = catCode == 'ALL' || item.itemType == catCode;
+          if (!matchesCat) return false;
+          if (_searchQuery.isEmpty) return true;
+          final q = _searchQuery.toLowerCase();
+          return item.itemName.toLowerCase().contains(q) ||
+              item.specification.toLowerCase().contains(q);
+        }).toList();
+        final limit = _displayedCount.clamp(0, categoryItems.length);
+        final visibleItems = categoryItems.take(limit).toList();
+        final catHasMore = limit < categoryItems.length;
+
+        detailPane = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              catLabel,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: AppTheme.adminInk,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${categoryItems.length} ${categoryItems.length == 1 ? 'item' : 'items'}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: const Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (canCreate) registerItem,
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildSearchBar(),
+                ],
+              ),
+            ),
+            _buildDriveTableHeader(isWide: true),
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: AppTheme.workspaceBorder,
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                color: accent,
+                onRefresh: () async {
+                  await Future.wait([
+                    inventory.loadItems(),
+                    inventory.loadStoreRooms(),
+                  ]);
+                },
+                child: inventory.isLoading && allItems.isEmpty
+                    ? const CpmsShimmerList(itemCount: 7)
+                    : categoryItems.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 48),
+                            child: Center(
+                              child: Text(
+                                _searchQuery.isEmpty
+                                    ? 'No items in $catLabel.'
+                                    : 'No items matching "$_searchQuery".',
+                                style: const TextStyle(
+                                  color: Color(0xFF64748B),
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 48),
+                        itemCount: visibleItems.length + (catHasMore ? 1 : 0),
+                        separatorBuilder: (_, _) => const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Color(0xFFF1F5F9),
+                        ),
+                        itemBuilder: (context, index) {
+                          if (index >= visibleItems.length) {
+                            return Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Center(
+                                child: Text(
+                                  'Loading more (${visibleItems.length} of ${categoryItems.length})...',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          final item = visibleItems[index];
+                          return _buildDriveRowItem(
+                            item,
+                            isWide: true,
+                            onTap: () =>
+                                setState(() => _selectedItemId = item.itemId),
+                          );
+                        },
+                      ),
+              ),
+            ),
+          ],
+        );
+      }
+    }
+
+    return PopScope(
+      canPop: _selectedItemId == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedItemId != null) {
+          setState(() => _selectedItemId = null);
+        }
+      },
+      child: OrderSplitView(
+        emptyMessage: 'Select an item type to view its items.',
+        orders: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CpmsSearchBar(
+                    controller: _categorySearchController,
+                    hintText: 'Search item types',
+                    accentColor: accent,
+                    height: 44,
+                    onChanged: (val) =>
+                        setState(() => _categorySearchQuery = val.trim()),
+                    onClear: () {
+                      _categorySearchController.clear();
+                      setState(() => _categorySearchQuery = '');
+                    },
+                  ),
+                  if (canManage) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => ManageItemCategoriesModal.show(context),
+                      icon: const Icon(Icons.settings_outlined, size: 16),
+                      label: const Text('Manage categories'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: RefreshIndicator(
+                color: accent,
+                onRefresh: () async {
+                  await Future.wait([
+                    inventory.loadItems(),
+                    inventory.loadItemCategories(silent: true),
+                  ]);
+                },
+                child: filteredCategories.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: const [
+                          Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('No matching item types.'),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: filteredCategories.length,
+                        itemBuilder: (context, index) {
+                          final cat = filteredCategories[index];
+                          final code = cat['code']!;
+                          final label = cat['label']!;
+                          final count = code == 'ALL'
+                              ? allItems.length
+                              : allItems
+                                  .where((i) => i.itemType == code)
+                                  .length;
+                          final selected = _splitCategoryCode == code;
+                          return ListTile(
+                            selected: selected,
+                            selectedColor: accent,
+                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            leading: Icon(
+                              Icons.category_outlined,
+                              color: selected ? accent : null,
+                            ),
+                            title: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '$count ${count == 1 ? 'item' : 'items'}',
+                            ),
+                            onTap: () {
+                              _searchController.clear();
+                              setState(() {
+                                _splitCategoryCode = code;
+                                _selectedCategory = code;
+                                _selectedItemId = null;
+                                _creatingItem = false;
+                                _searchQuery = '';
+                                _displayedCount = 30;
+                              });
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ),
+          ],
+        ),
+        detail: detailPane,
       ),
     );
   }
@@ -649,20 +1007,26 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     );
   }
 
-  Widget _buildDriveRowItem(ItemModel item, {required bool isWide}) {
+  Widget _buildDriveRowItem(
+    ItemModel item, {
+    required bool isWide,
+    VoidCallback? onTap,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         hoverColor: const Color(0xFFF1F5F9),
         splashColor: const Color(0xFFE2E8F0),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ItemDetailScreen(item: item),
-            ),
-          );
-        },
+        onTap:
+            onTap ??
+            () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ItemDetailScreen(item: item),
+                ),
+              );
+            },
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: isWide ? 20 : 12,

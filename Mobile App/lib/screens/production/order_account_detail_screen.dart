@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 
 import '../../core/network/api_client.dart';
 
@@ -111,7 +112,7 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
               ),
             )
           : _detail == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const CpmsShimmerDetail()
           : _AccountOrder(detail: _detail!),
     );
   }

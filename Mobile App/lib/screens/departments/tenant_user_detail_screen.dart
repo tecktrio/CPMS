@@ -8,6 +8,7 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_title.dart';
+import '../../widgets/cpms_shimmer.dart';
 
 String tenantUserDisplayName(TenantUserModel user) {
   if (user.fullName.trim().isNotEmpty) return user.fullName.trim();
@@ -49,11 +50,15 @@ class TenantUserDetailScreen extends StatefulWidget {
     required this.userId,
     required this.canUpdate,
     required this.canDelete,
+    this.embedded = false,
+    this.onDeleted,
   });
 
   final String userId;
   final bool canUpdate;
   final bool canDelete;
+  final bool embedded;
+  final VoidCallback? onDeleted;
 
   @override
   State<TenantUserDetailScreen> createState() => _TenantUserDetailScreenState();
@@ -136,7 +141,11 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
       ),
     );
     if (removed) {
-      Navigator.pop(context);
+      if (widget.embedded) {
+        widget.onDeleted?.call();
+      } else {
+        Navigator.pop(context);
+      }
     } else {
       setState(() => _removing = false);
     }
@@ -172,17 +181,19 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
-      appBar: AppBar(
-        backgroundColor: AppTheme.adminCanvas,
-        foregroundColor: AppTheme.adminInk,
-        title: const CpmsPageTitle(
-          'User details',
-          icon: Icons.person_outline,
-          accent: AppTheme.adminPeople,
-        ),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: AppTheme.adminCanvas,
+              foregroundColor: AppTheme.adminInk,
+              title: const CpmsPageTitle(
+                'User details',
+                icon: Icons.person_outline,
+                accent: AppTheme.adminPeople,
+              ),
+            ),
       body: _removing
-          ? const Center(child: CircularProgressIndicator())
+          ? const CpmsShimmerDetail()
           : user == null
           ? const Center(
               child: Text('This user is no longer in the organization.'),

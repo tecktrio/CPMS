@@ -15,8 +15,15 @@ import 'edit_item_screen.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final ItemModel item;
+  final bool embedded;
+  final VoidCallback? onDeleted;
 
-  const ItemDetailScreen({super.key, required this.item});
+  const ItemDetailScreen({
+    super.key,
+    required this.item,
+    this.embedded = false,
+    this.onDeleted,
+  });
 
   @override
   State<ItemDetailScreen> createState() => _ItemDetailScreenState();
@@ -24,6 +31,7 @@ class ItemDetailScreen extends StatefulWidget {
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
   bool _isUploadingImage = false;
+  bool _editing = false;
 
   Future<void> _updateItemImage(String itemId) async {
     try {
@@ -152,7 +160,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   ),
                 );
                 if (ok) {
-                  Navigator.pop(context);
+                  if (widget.embedded) {
+                    widget.onDeleted?.call();
+                  } else {
+                    Navigator.pop(context);
+                  }
                 }
               }
             },
@@ -225,6 +237,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       (i) => i.itemId == widget.item.itemId,
       orElse: () => widget.item,
     );
+
+    if (widget.embedded && _editing) {
+      return EditItemScreen(
+        item: currentItem,
+        embedded: true,
+        onClose: (updated) {
+          setState(() => _editing = false);
+          if (updated) inventory.loadItems(silent: true);
+        },
+      );
+    }
 
     final hasImage =
         currentItem.imageUrl != null && currentItem.imageUrl!.isNotEmpty;
@@ -394,15 +417,19 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
+        primary: !widget.embedded,
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppTheme.adminCanvas,
         foregroundColor: AppTheme.adminInk,
-          surfaceTintColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: widget.embedded
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
+                onPressed: () => Navigator.pop(context),
+              ),
         title: CpmsPageTitle(currentItem.itemName, icon: Icons.inventory_2_outlined, accent: AppTheme.adminItems),
         actions: [
           IconButton(
@@ -853,6 +880,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   ),
                                 ),
                                 onPressed: () async {
+                                  if (widget.embedded) {
+                                    setState(() => _editing = true);
+                                    return;
+                                  }
                                   final inv = context.read<InventoryProvider>();
                                   final updated = await Navigator.push<bool>(
                                     context,

@@ -11,7 +11,17 @@ import '../../widgets/cpms_search_bar.dart';
 class UpdateUserDepartmentsScreen extends StatefulWidget {
   final TenantUserModel? existingUser;
 
-  const UpdateUserDepartmentsScreen({super.key, this.existingUser});
+  final DepartmentModel? department;
+  final bool embedded;
+  final ValueChanged<bool>? onClose;
+
+  const UpdateUserDepartmentsScreen({
+    super.key,
+    this.existingUser,
+    this.department,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   State<UpdateUserDepartmentsScreen> createState() =>
@@ -37,14 +47,17 @@ class _UpdateUserDepartmentsScreenState
   @override
   void initState() {
     super.initState();
+    _selectedDepartmentId = widget.department?.departmentId;
     if (isEditing) {
       if (widget.existingUser!.departmentIds.isNotEmpty) {
         _selectedDepartmentId = widget.existingUser!.departmentIds.first;
       }
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TenantProvider>().loadTenantDepartments();
-    });
+    if (widget.department == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<TenantProvider>().loadTenantDepartments();
+      });
+    }
   }
 
   @override
@@ -147,7 +160,11 @@ class _UpdateUserDepartmentsScreenState
           backgroundColor: const Color(0xFF0F766E),
         ),
       );
-      Navigator.pop(context, true);
+      if (widget.embedded) {
+        widget.onClose?.call(true);
+      } else {
+        Navigator.pop(context, true);
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -175,6 +192,8 @@ class _UpdateUserDepartmentsScreenState
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
+        primary: !widget.embedded,
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppTheme.adminCanvas,
         foregroundColor: AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -182,14 +201,21 @@ class _UpdateUserDepartmentsScreenState
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            if (widget.embedded) {
+              widget.onClose?.call(false);
+            } else {
+              Navigator.pop(context);
+            }
+          },
         ),
         title: CpmsPageTitle(isEditing ? 'Reassign Department' : 'Add Staff Member', icon: Icons.manage_accounts_outlined),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: UserProfileAvatar(),
-          ),
+        actions: [
+          if (!widget.embedded)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: UserProfileAvatar(),
+            ),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -237,7 +263,8 @@ class _UpdateUserDepartmentsScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isEditing ? 'Reassign Department' : 'Assign Department',
+                            widget.department?.departmentName ??
+                                (isEditing ? 'Reassign Department' : 'Assign Department'),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
@@ -248,7 +275,9 @@ class _UpdateUserDepartmentsScreenState
                           Text(
                             isEditing
                                 ? 'Select one of the system fixed departments to reassign this staff user.'
-                                : 'Select one of the system fixed departments to assign to this new staff user.',
+                                : widget.department == null
+                                    ? 'Select one of the system fixed departments to assign to this new staff user.'
+                                    : 'Add a staff member to this department.',
                             style: const TextStyle(
                               fontSize: 12,
                               color: Color(0xFF64748B),
@@ -702,6 +731,7 @@ class _UpdateUserDepartmentsScreenState
 
               const SizedBox(height: 24),
 
+              if (widget.department == null) ...[
               // 3. Assign Departments Section Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -889,6 +919,8 @@ class _UpdateUserDepartmentsScreenState
 
               const SizedBox(height: 24),
 
+              ],
+
               // 6. Action Button: Save Changes
               SizedBox(
                 width: double.infinity,
@@ -927,7 +959,13 @@ class _UpdateUserDepartmentsScreenState
               // 7. Cancel Button
               Center(
                 child: TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    if (widget.embedded) {
+                      widget.onClose?.call(false);
+                    } else {
+                      Navigator.pop(context);
+                    }
+                  },
                   child: const Text(
                     'Cancel',
                     style: TextStyle(

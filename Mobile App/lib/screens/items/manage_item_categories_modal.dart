@@ -1,5 +1,6 @@
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_form_page.dart';
@@ -365,12 +366,7 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
           if (_isLoading)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
+            const CpmsShimmerList(itemCount: 3, showLeading: false, padding: EdgeInsets.only(bottom: 12)),
           Expanded(
             child: ListView.separated(
               itemCount: categories.length,

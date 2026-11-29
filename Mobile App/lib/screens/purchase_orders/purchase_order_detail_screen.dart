@@ -1,3 +1,4 @@
+import 'purchase_order_panels.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -20,9 +21,11 @@ class PurchaseOrderDetailScreen extends StatefulWidget {
     super.key,
     required this.poId,
     this.embedded = false,
+    this.editInPane = false,
   });
 
   final bool embedded;
+  final bool editInPane;
 
   @override
   State<PurchaseOrderDetailScreen> createState() =>
@@ -30,6 +33,8 @@ class PurchaseOrderDetailScreen extends StatefulWidget {
 }
 
 class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
+  bool _editing = false;
+
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
 
   @override
@@ -316,6 +321,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     final canUpdatePo = isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
     final canDeletePo = isAdmin || tenant.hasPermission(AppPermissions.poDelete);
 
+    if (widget.editInPane && _editing && canUpdatePo) {
+      return CreatePurchaseOrderScreen(
+        existingPo: po,
+        onClose: () => setState(() => _editing = false),
+      );
+    }
+
     final exportAction = FilledButton.icon(
       onPressed: () {
         Navigator.push(
@@ -348,6 +360,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     );
     final editAction = OutlinedButton.icon(
       onPressed: () async {
+        if (widget.editInPane) {
+          setState(() => _editing = true);
+          return;
+        }
         await Navigator.push(
           context,
           MaterialPageRoute(
@@ -917,7 +933,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         children: [
-          _salesPanel(
+          purchaseOrderPanel(
             padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -980,23 +996,23 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          _salesPanel(
+          purchaseOrderPanel(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: _salesPipeline([
-              _SalesStage(
+            child: purchaseOrderPipeline([
+              PurchaseOrderStage(
                 'PRODUCTION',
                 po.totalCompletedCartons,
                 po.totalCartons,
               ),
-              _SalesStage(
+              PurchaseOrderStage(
                 'QA',
                 po.items
                     .where((item) => item.qaCheckedAt != null || item.qcPassed)
                     .length,
                 po.items.length,
               ),
-              _SalesStage('PACKING', po.totalPackedCartons, po.totalCartons),
-              _SalesStage('EXPORT', po.totalShippedCartons, po.totalCartons),
+              PurchaseOrderStage('PACKING', po.totalPackedCartons, po.totalCartons),
+              PurchaseOrderStage('EXPORT', po.totalShippedCartons, po.totalCartons),
             ]),
           ),
           const SizedBox(height: 28),
@@ -1035,7 +1051,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           ),
           if (po.notes.trim().isNotEmpty) ...[
             const SizedBox(height: 24),
-            _salesPanel(
+            purchaseOrderPanel(
               padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1327,89 +1343,6 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
 }
 
 
-Widget _salesPanel({required Widget child, required EdgeInsets padding}) =>
-    Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xffdbe4ef)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: child,
-    );
-
-class _SalesStage {
-  const _SalesStage(this.label, this.value, this.total);
-
-  final String label;
-  final int value;
-  final int total;
-
-  bool get done => total > 0 && value >= total;
-  int get percent => total > 0 ? (value * 100 ~/ total).clamp(0, 100) : 0;
-}
-
-Widget _salesPipeline(List<_SalesStage> stages, {bool compact = false}) => Wrap(
-  alignment: WrapAlignment.spaceBetween,
-  crossAxisAlignment: WrapCrossAlignment.center,
-  spacing: compact ? 4 : 8,
-  runSpacing: 8,
-  children: [
-    for (final (index, stage) in stages.indexed) ...[
-      Builder(
-        builder: (context) {
-          final color = stage.done
-              ? const Color(0xff087558)
-              : stage.percent > 0
-              ? const Color(0xff963f11)
-              : const Color(0xff8295af);
-          return Semantics(
-            label:
-                '${stage.label}: ${stage.done
-                    ? 'completed'
-                    : stage.percent > 0
-                    ? '${stage.percent} percent'
-                    : 'pending'}',
-            excludeSemantics: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (stage.done || stage.percent == 0)
-                  Icon(
-                    stage.done ? Icons.check : Icons.close,
-                    color: color,
-                    size: compact ? 15 : 20,
-                  )
-                else
-                  Text(
-                    '${stage.percent}%',
-                    style: TextStyle(
-                      fontSize: compact ? 16 : 22,
-                      color: color,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                const SizedBox(height: 3),
-                Text(
-                  stage.label,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: compact ? 9 : 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .55,
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-      if (index + 1 < stages.length)
-        const Icon(Icons.chevron_right, size: 15, color: Color(0xffcbd7e5)),
-    ],
-  ],
-);
-
 class _SalesItemCard extends StatefulWidget {
   const _SalesItemCard({required super.key, required this.item});
 
@@ -1426,7 +1359,7 @@ class _SalesItemCardState extends State<_SalesItemCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final quantity = NumberFormat('0.##').format(item.quantityPerPacket);
-    return _salesPanel(
+    return purchaseOrderPanel(
       padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1474,9 +1407,9 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           Row(
             children: [
               Expanded(
-                child: _itemMetric('PKT / CTN BOX', item.packetPerCarton),
+                child: purchaseOrderItemMetric('PKT / CTN BOX', item.packetPerCarton),
               ),
-              Expanded(child: _itemMetric('CTNS', item.cartons)),
+              Expanded(child: purchaseOrderItemMetric('CTNS', item.cartons)),
             ],
           ),
           if (_expanded) ...[
@@ -1487,41 +1420,18 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 4),
-          _salesPipeline([
-            _SalesStage('PRODUCTION', item.completedCartons, item.cartons),
-            _SalesStage(
+          purchaseOrderPipeline([
+            PurchaseOrderStage('PRODUCTION', item.completedCartons, item.cartons),
+            PurchaseOrderStage(
               'QA',
               item.qaCheckedAt != null || item.qcPassed ? 1 : 0,
               1,
             ),
-            _SalesStage('PACKING', item.packedCartons, item.cartons),
-            _SalesStage('EXPORT', item.shippedCartons, item.cartons),
+            PurchaseOrderStage('PACKING', item.packedCartons, item.cartons),
+            PurchaseOrderStage('EXPORT', item.shippedCartons, item.cartons),
           ], compact: true),
         ],
       ),
     );
   }
-
-  Widget _itemMetric(String label, int value) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(
-          color: Color(0xff657990),
-          fontSize: 10,
-          letterSpacing: .5,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        '$value',
-        style: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-          color: Color(0xff0f172a),
-        ),
-      ),
-    ],
-  );
 }

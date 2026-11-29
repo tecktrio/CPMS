@@ -6,7 +6,10 @@ import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
+import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_shimmer.dart';
 import '../../widgets/app_footer.dart';
+import '../../widgets/order_split_view.dart';
 import 'create_store_room_screen.dart';
 import 'store_room_detail_screen.dart';
 
@@ -22,6 +25,17 @@ class StoreRoomsListScreen extends StatefulWidget {
 }
 
 class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _selectedRoomId;
+  bool _creatingRoom = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -42,11 +56,21 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 700;
 
+    final isWideSplit =
+        MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
+
     final createRoom = FilledButton.icon(
       style: FilledButton.styleFrom(backgroundColor: AppTheme.adminStorage),
       icon: const Icon(Icons.add_rounded),
       label: const Text('Create store room'),
       onPressed: () async {
+        if (isWideSplit) {
+          setState(() {
+            _creatingRoom = true;
+            _selectedRoomId = null;
+          });
+          return;
+        }
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CreateStoreRoomScreen()),
         );
@@ -92,10 +116,15 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           child: Divider(height: 1, color: Color(0xFFF1F5F9)),
         ),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Column(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= OrderSplitView.minimumWidth) {
+            return _buildSplitView(context, inventory, canCreate, createRoom);
+          }
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Column(
             children: [
               if (canCreate)
                 Padding(
@@ -302,12 +331,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               await inventory.loadItems();
             },
             child: inventory.isLoading && inventory.storeRooms.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.black,
-                    ),
-                  )
+                ? const CpmsShimmerList(itemCount: 6)
                 : inventory.storeRooms.isEmpty
                     ? Center(
                         child: SingleChildScrollView(
@@ -380,8 +404,138 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               ],
             ),
           ),
-        ),
-      );
+        );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSplitView(
+    BuildContext context,
+    InventoryProvider inventory,
+    bool canCreate,
+    Widget createRoom,
+  ) {
+    final query = _searchQuery.toLowerCase();
+    final filteredRooms = inventory.storeRooms.where((room) {
+      if (query.isEmpty) return true;
+      return room.roomName.toLowerCase().contains(query) ||
+          (room.temperatureLabel ?? '').toLowerCase().contains(query);
+    }).toList();
+    final selectedRoom = inventory.storeRooms
+        .where((r) => r.storeRoomId == _selectedRoomId)
+        .firstOrNull;
+    const accent = AppTheme.adminStorage;
+
+    return OrderSplitView(
+      emptyMessage: 'Select a store room to view its details.',
+      orders: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CpmsSearchBar(
+                  controller: _searchController,
+                  hintText: 'Search store rooms',
+                  accentColor: accent,
+                  height: 44,
+                  onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                  onClear: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                ),
+                if (canCreate) ...[
+                  const SizedBox(height: 8),
+                  createRoom,
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: inventory.isLoading && inventory.storeRooms.isEmpty
+                ? const CpmsShimmerList(itemCount: 6)
+                : RefreshIndicator(
+                    color: accent,
+                    onRefresh: () async {
+                      await inventory.loadStoreRooms();
+                      await inventory.loadItems();
+                    },
+                    child: filteredRooms.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  query.isEmpty
+                                      ? 'No store rooms registered.'
+                                      : 'No store rooms matching "$_searchQuery".',
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemCount: filteredRooms.length,
+                            itemBuilder: (context, index) {
+                              final room = filteredRooms[index];
+                              final selected =
+                                  room.storeRoomId == selectedRoom?.storeRoomId;
+                              return ListTile(
+                                selected: selected,
+                                selectedColor: accent,
+                                selectedTileColor:
+                                    accent.withValues(alpha: 0.10),
+                                leading: Icon(
+                                  Icons.warehouse_outlined,
+                                  color: selected ? accent : null,
+                                ),
+                                title: Text(
+                                  room.roomName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${room.temperatureLabel ?? 'Standard'} · ${room.divisions.length} divisions · ${room.items.length} items',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                onTap: () => setState(() {
+                                  _creatingRoom = false;
+                                  _selectedRoomId = room.storeRoomId;
+                                }),
+                              );
+                            },
+                          ),
+                  ),
+          ),
+        ],
+      ),
+      detail: _creatingRoom
+          ? CreateStoreRoomScreen(
+              embedded: true,
+              onClose: () {
+                setState(() => _creatingRoom = false);
+                inventory.loadStoreRooms();
+              },
+            )
+          : selectedRoom == null
+          ? null
+          : StoreRoomDetailScreen(
+              key: ValueKey(selectedRoom.storeRoomId),
+              room: selectedRoom,
+              embedded: true,
+              onDeleted: () => setState(() => _selectedRoomId = null),
+            ),
+    );
   }
 
   Widget _buildDriveStoreRoomTableHeader({required bool isWide}) {

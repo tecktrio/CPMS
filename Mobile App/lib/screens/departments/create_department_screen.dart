@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -219,12 +220,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
               const SizedBox(height: 12),
 
               if (deptProvider.isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
+                const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
               else
                 ListView.builder(
                   shrinkWrap: true,

@@ -1,6 +1,7 @@
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
@@ -234,12 +235,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 const SizedBox(height: 18),
 
                 if (poProvider.isLoading && nonDraftOrders.isEmpty)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(40),
-                      child: CircularProgressIndicator(color: Color(0xFF0F172A)),
-                    ),
-                  )
+                  const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
                 else if (nonDraftOrders.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(32),

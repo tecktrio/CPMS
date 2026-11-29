@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'cpms_shimmer.dart';
 
 Future<T> runWithLoadingPage<T>(
   BuildContext context, {
@@ -16,7 +17,7 @@ Future<T> runWithLoadingPage<T>(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(),
+              const SizedBox(width: 240, child: CpmsShimmer(child: CpmsShimmerBox(height: 14, borderRadius: 7))),
               const SizedBox(height: 20),
               Text(message, textAlign: TextAlign.center),
             ],

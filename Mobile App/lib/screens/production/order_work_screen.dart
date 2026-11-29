@@ -5,6 +5,7 @@ import '../../widgets/cpms_page_route.dart';
 import '../../widgets/po_search_controls.dart';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_shimmer.dart';
 
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_loading_page.dart';
@@ -698,8 +699,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           }
                           final orders = _orders;
                           if (orders == null) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
+                            return const CpmsShimmerList(
+                              itemCount: 7,
+                              showLeading: false,
                             );
                           }
                           final matching =

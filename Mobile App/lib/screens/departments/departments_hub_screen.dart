@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/tenant_provider.dart';
 import 'departments_list_screen.dart';
-import 'add_tenant_user_screen.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
@@ -88,14 +87,14 @@ class DepartmentsHubScreen extends StatelessWidget {
             _buildPermissionPageCard(
               context: context,
               title: 'Add Staff Member',
-              description: 'Invite new staff by email and assign them to departments to grant permissions.',
+              description: 'Choose a department, then add a staff member by username or email.',
               permissionId: AppPermissions.userAdd,
               icon: Icons.person_add_outlined,
               color: const Color(0xFF0284C7),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const AddTenantUserScreen()),
+                  MaterialPageRoute(builder: (_) => const DepartmentsListScreen()),
                 );
               },
             ),

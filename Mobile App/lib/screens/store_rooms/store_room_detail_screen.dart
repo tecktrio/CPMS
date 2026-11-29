@@ -17,8 +17,15 @@ import 'store_room_item_detail_screen.dart';
 
 class StoreRoomDetailScreen extends StatefulWidget {
   final StoreRoomModel room;
+  final bool embedded;
+  final VoidCallback? onDeleted;
 
-  const StoreRoomDetailScreen({super.key, required this.room});
+  const StoreRoomDetailScreen({
+    super.key,
+    required this.room,
+    this.embedded = false,
+    this.onDeleted,
+  });
 
   @override
   State<StoreRoomDetailScreen> createState() => _StoreRoomDetailScreenState();
@@ -686,7 +693,11 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                   ),
                 );
                 if (ok) {
-                  Navigator.pop(context);
+                  if (widget.embedded) {
+                    widget.onDeleted?.call();
+                  } else {
+                    Navigator.pop(context);
+                  }
                 }
               }
             },
@@ -901,15 +912,19 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
+        primary: !widget.embedded,
+        automaticallyImplyLeading: !widget.embedded,
         backgroundColor: AppTheme.adminCanvas,
         foregroundColor: AppTheme.adminInk,
-          surfaceTintColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 22),
-          onPressed: () => Navigator.pop(context),
-        ),
+        leading: widget.embedded
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 22),
+                onPressed: () => Navigator.pop(context),
+              ),
         title: CpmsPageTitle(currentRoom.roomName, icon: Icons.warehouse_outlined, accent: AppTheme.adminStorage),
         actions: [
           IconButton(
