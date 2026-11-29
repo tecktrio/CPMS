@@ -1324,8 +1324,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
     final filtered = rawMaterials.where((item) {
       if (_ingredientSearchQuery.isEmpty) return true;
       final q = _ingredientSearchQuery.toLowerCase();
-      return item.itemName.toLowerCase().contains(q) ||
-          item.sku.toLowerCase().contains(q);
+      return item.itemName.toLowerCase().contains(q);
     }).toList();
 
     return Container(

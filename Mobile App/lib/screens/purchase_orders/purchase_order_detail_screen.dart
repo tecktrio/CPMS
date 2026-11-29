@@ -309,6 +309,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
 
     final po = poList[poIndex];
     final isAdmin = tenant.isTenantAdmin;
+    final sales = !isAdmin &&
+        tenant.selectedDepartmentName?.trim().toLowerCase() == 'sales';
+    final compactSalesToolbar = sales && !widget.embedded &&
+        MediaQuery.sizeOf(context).width < 540;
     final canUpdatePo = isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
     final canDeletePo = isAdmin || tenant.hasPermission(AppPermissions.poDelete);
 
@@ -362,7 +366,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: sales ? Colors.white : const Color(0xFFF8FAFC),
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
@@ -381,10 +385,30 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           icon: Icons.receipt_long_outlined,
         ),
         actions: [
-          if (widget.embedded) ...[
-            exportAction,
-            if (canUpdatePo) editAction,
-            if (canDeletePo) deleteAction,
+          if (widget.embedded || sales) ...[
+            if (compactSalesToolbar) ...[
+              IconButton(
+                tooltip: 'Export',
+                onPressed: exportAction.onPressed,
+                icon: const Icon(Icons.file_upload_outlined),
+              ),
+              if (canUpdatePo)
+                IconButton(
+                  tooltip: 'Edit Purchase Order',
+                  onPressed: editAction.onPressed,
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              if (canDeletePo)
+                IconButton(
+                  tooltip: 'Delete Order',
+                  onPressed: deleteAction.onPressed,
+                  icon: const Icon(Icons.delete_outline),
+                ),
+            ] else ...[
+              exportAction,
+              if (canUpdatePo) editAction,
+              if (canDeletePo) deleteAction,
+            ],
           ],
           IconButton(
             icon: const Icon(Icons.refresh, color: Color(0xFF0F172A), size: 20),
@@ -399,7 +423,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           child: Divider(height: 1, color: Color(0xFFE2E8F0)),
         ),
       ),
-      body: RefreshIndicator(
+      body: sales
+          ? _salesOrderDetail(po, poProvider, canUpdatePo)
+          : RefreshIndicator(
         color: const Color(0xFF0F172A),
         onRefresh: () async {
           await poProvider.loadPurchaseOrders();
@@ -867,6 +893,219 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     );
   }
 
+  Widget _salesOrderDetail(
+    PurchaseOrderModel po,
+    PurchaseOrderProvider provider,
+    bool canUpdate,
+  ) {
+    final metrics = [
+      (_dateFormat.format(po.poDate), 'PO Date', Icons.calendar_today_outlined),
+      (
+        po.expectedShippingDate == null
+            ? 'Not set'
+            : _dateFormat.format(po.expectedShippingDate!),
+        'Shipping Date',
+        Icons.event_outlined,
+      ),
+      ('${po.items.length}', 'Total Items', Icons.description_outlined),
+      ('${po.totalCartons}', 'Total Cartons', Icons.inventory_2_outlined),
+    ];
+    return RefreshIndicator(
+      onRefresh: provider.loadPurchaseOrders,
+      child: ListView(
+        key: PageStorageKey(('sales-po', po.poId)),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+        children: [
+          _salesPanel(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            po.poNumber,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xff0f172a),
+                            ),
+                          ),
+                          if (po.customerName.isNotEmpty)
+                            Text(
+                              po.customerName,
+                              style: const TextStyle(color: Color(0xff566a85)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    _salesStatus(po.status),
+                  ],
+                ),
+                if (canUpdate && po.status.toUpperCase() == 'DRAFT')
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: _confirming ? null : () => _confirmOrder(po),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: Text(_confirming ? 'Confirming…' : 'Confirm PO'),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                const Divider(color: Color(0xffedf1f5)),
+                const SizedBox(height: 8),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 640 ? 4 : 2;
+                    return Wrap(
+                      runSpacing: 14,
+                      children: [
+                        for (final (value, label, icon) in metrics)
+                          SizedBox(
+                            width: constraints.maxWidth / columns,
+                            child: _salesMetric(value, label, icon),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _salesPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: _salesPipeline([
+              _SalesStage(
+                'PRODUCTION',
+                po.totalCompletedCartons,
+                po.totalCartons,
+              ),
+              _SalesStage(
+                'QA',
+                po.items
+                    .where((item) => item.qaCheckedAt != null || item.qcPassed)
+                    .length,
+                po.items.length,
+              ),
+              _SalesStage('PACKING', po.totalPackedCartons, po.totalCartons),
+              _SalesStage('EXPORT', po.totalShippedCartons, po.totalCartons),
+            ]),
+          ),
+          const SizedBox(height: 28),
+          const Text(
+            'ITEMS & CARTON SPECIFICATION',
+            style: TextStyle(
+              color: Color(0xff566a85),
+              fontSize: 11,
+              letterSpacing: .75,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (po.items.isEmpty) const Text('No items on this purchase order.'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 680 ? 2 : 1;
+              const gap = 14.0;
+              final width =
+                  (constraints.maxWidth - (columns - 1) * gap) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final item in po.items)
+                    SizedBox(
+                      width: width,
+                      child: _SalesItemCard(
+                        key: ValueKey((po.poId, item.itemId)),
+                        item: item,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          if (po.notes.trim().isNotEmpty) ...[
+            const SizedBox(height: 24),
+            _salesPanel(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Order notes',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(po.notes),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _salesStatus(String status) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: _getStatusBg(status),
+      border: Border.all(color: _getStatusBorder(status)),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.circle, size: 6, color: _getStatusTextColor(status)),
+        const SizedBox(width: 6),
+        Text(
+          status.replaceAll('_', ' ').toUpperCase(),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: _getStatusTextColor(status),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _salesMetric(String value, String label, IconData icon) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        value,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: Color(0xff0f172a),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          Icon(icon, size: 13, color: const Color(0xff8295af)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: Color(0xff566a85)),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+
   Widget _buildProductionWorkflowCard(PurchaseOrderModel po) {
     final producedRatio = po.totalCartons > 0 ? (po.totalCompletedCartons / po.totalCartons).clamp(0.0, 1.0) : 0.0;
     final packedRatio = po.totalCartons > 0 ? (po.totalPackedCartons / po.totalCartons).clamp(0.0, 1.0) : 0.0;
@@ -1085,4 +1324,204 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       ),
     );
   }
+}
+
+
+Widget _salesPanel({required Widget child, required EdgeInsets padding}) =>
+    Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xffdbe4ef)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: child,
+    );
+
+class _SalesStage {
+  const _SalesStage(this.label, this.value, this.total);
+
+  final String label;
+  final int value;
+  final int total;
+
+  bool get done => total > 0 && value >= total;
+  int get percent => total > 0 ? (value * 100 ~/ total).clamp(0, 100) : 0;
+}
+
+Widget _salesPipeline(List<_SalesStage> stages, {bool compact = false}) => Wrap(
+  alignment: WrapAlignment.spaceBetween,
+  crossAxisAlignment: WrapCrossAlignment.center,
+  spacing: compact ? 4 : 8,
+  runSpacing: 8,
+  children: [
+    for (final (index, stage) in stages.indexed) ...[
+      Builder(
+        builder: (context) {
+          final color = stage.done
+              ? const Color(0xff087558)
+              : stage.percent > 0
+              ? const Color(0xff963f11)
+              : const Color(0xff8295af);
+          return Semantics(
+            label:
+                '${stage.label}: ${stage.done
+                    ? 'completed'
+                    : stage.percent > 0
+                    ? '${stage.percent} percent'
+                    : 'pending'}',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (stage.done || stage.percent == 0)
+                  Icon(
+                    stage.done ? Icons.check : Icons.close,
+                    color: color,
+                    size: compact ? 15 : 20,
+                  )
+                else
+                  Text(
+                    '${stage.percent}%',
+                    style: TextStyle(
+                      fontSize: compact ? 16 : 22,
+                      color: color,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                const SizedBox(height: 3),
+                Text(
+                  stage.label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: compact ? 9 : 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .55,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+      if (index + 1 < stages.length)
+        const Icon(Icons.chevron_right, size: 15, color: Color(0xffcbd7e5)),
+    ],
+  ],
+);
+
+class _SalesItemCard extends StatefulWidget {
+  const _SalesItemCard({required super.key, required this.item});
+
+  final PurchaseOrderItemModel item;
+
+  @override
+  State<_SalesItemCard> createState() => _SalesItemCardState();
+}
+
+class _SalesItemCardState extends State<_SalesItemCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final quantity = NumberFormat('0.##').format(item.quantityPerPacket);
+    return _salesPanel(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        item.itemName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xff0f172a),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      _expanded ? Icons.expand_more : Icons.chevron_right,
+                      size: 17,
+                      color: const Color(0xff8295af),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$quantity ${item.unit.isEmpty ? 'unit' : item.unit} per packet'
+                      .toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xff657990),
+                    fontSize: 11,
+                    letterSpacing: .4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Divider(color: Color(0xffedf1f5)),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: _itemMetric('PKT / CTN BOX', item.packetPerCarton),
+              ),
+              Expanded(child: _itemMetric('CTNS', item.cartons)),
+            ],
+          ),
+          if (_expanded) ...[
+            const SizedBox(height: 10),
+            if (item.specification.isNotEmpty) Text(item.specification),
+            Text('${item.totalPackets} total packets'),
+          ],
+          const SizedBox(height: 8),
+          const Divider(color: Color(0xffedf1f5)),
+          const SizedBox(height: 4),
+          _salesPipeline([
+            _SalesStage('PRODUCTION', item.completedCartons, item.cartons),
+            _SalesStage(
+              'QA',
+              item.qaCheckedAt != null || item.qcPassed ? 1 : 0,
+              1,
+            ),
+            _SalesStage('PACKING', item.packedCartons, item.cartons),
+            _SalesStage('EXPORT', item.shippedCartons, item.cartons),
+          ], compact: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemMetric(String label, int value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xff657990),
+          fontSize: 10,
+          letterSpacing: .5,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        '$value',
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          color: Color(0xff0f172a),
+        ),
+      ),
+    ],
+  );
 }

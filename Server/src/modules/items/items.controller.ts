@@ -91,10 +91,9 @@ export class ItemsController {
   @RequirePermissions('permission.item.create')
   @ApiOperation({
     summary: 'Create new item',
-    description: 'Registers a raw material, finished good, or packaging SKU. Enforces unique SKU per tenant.',
+    description: 'Registers a raw material, finished good, or packaging item.',
   })
   @ApiResponse({ status: 201, description: 'Item created' })
-  @ApiResponse({ status: 409, description: 'SKU already exists in tenant' })
   async create(
     @CurrentTenant() tenantId: string,
     @Body() dto: CreateItemDto,

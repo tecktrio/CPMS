@@ -1017,7 +1017,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             final q = _ingredientSearchQuery.toLowerCase();
                             final matches = q.isEmpty ||
                                 i.itemName.toLowerCase().contains(q) ||
-                                i.sku.toLowerCase().contains(q) ||
                                 i.specification.toLowerCase().contains(q);
                             return isRaw && matches;
                           }).toList();

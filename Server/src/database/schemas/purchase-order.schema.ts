@@ -67,16 +67,21 @@ export class ItemDepartmentAssignment {
 
 const ItemDepartmentAssignmentSchema = SchemaFactory.createForClass(ItemDepartmentAssignment);
 
-@Schema({ _id: false })
+@Schema({
+  _id: false,
+  toJSON: {
+    transform: (_, ret: Record<string, unknown>) => {
+      delete ret.sku;
+      return ret;
+    },
+  },
+})
 export class PurchaseOrderItem {
   @Prop({ type: String, required: true })
   item_id: string;
 
   @Prop({ type: String, required: true })
   item_name: string;
-
-  @Prop({ type: String, required: true })
-  sku: string;
 
   @Prop({ type: String, default: '' })
   specification: string;

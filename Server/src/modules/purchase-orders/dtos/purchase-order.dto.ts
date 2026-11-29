@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
@@ -24,10 +24,11 @@ export class PurchaseOrderItemDto {
   @IsNotEmpty()
   item_name: string;
 
-  @ApiProperty({ example: 'SKU-ACHINGA-400' })
+  // Accepted from older clients for backward compatibility.
+  @ApiHideProperty()
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  sku: string;
+  sku?: string;
 
   @ApiPropertyOptional({ example: '400 GM', description: 'Catalog item quantity and measurement unit' })
   @IsString()

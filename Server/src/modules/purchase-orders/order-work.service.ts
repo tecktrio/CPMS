@@ -100,13 +100,14 @@ export class OrderWorkService {
         .filter((item) => role !== 'SUPERVISOR' ||
           orderAssignments.some((assignment) => assignment.item_id === item.item_id))
         .map((item) => {
-          const line = { item_id: item.item_id, item_name: item.item_name, sku: item.sku };
+          const line = { item_id: item.item_id, item_name: item.item_name };
           if (role === 'QC') return {
             ...line, cartons: item.cartons, completed_cartons: item.completed_cartons ?? 0, target_date: item.qa_target_date,
             checked_at: item.qa_checked_at, note: item.qa_note,
           };
           if (role === 'PACKER') return {
             ...line, cartons: item.cartons, packed_cartons: item.packed_cartons, shipped_cartons: item.shipped_cartons,
+            completed_cartons: item.completed_cartons ?? 0,
             assigned_to_me: true, target_date: item.packing_assignment?.target_date,
             checked_at: item.qa_checked_at, packing_done: isItemPackingDone(item),
           };

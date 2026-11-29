@@ -68,24 +68,9 @@ export class ItemsService {
   ) {}
 
   async create(tenantId: string, dto: CreateItemDto) {
-    const skuNormalized = dto.sku.trim().toUpperCase();
-
-    // Verify SKU uniqueness within this tenant
-    const existing = await this.itemModel.findOne({
-      tenant_id: tenantId,
-      sku: skuNormalized,
-    });
-
-    if (existing) {
-      throw new ConflictException(
-        `An item with code '${skuNormalized}' already exists in your organization`,
-      );
-    }
-
     const newItem = new this.itemModel({
       item_id: uuidv4(),
       tenant_id: tenantId,
-      sku: skuNormalized,
       item_name: dto.item_name.trim(),
       item_type: dto.item_type,
       measurement_unit: dto.measurement_unit,
@@ -245,21 +230,6 @@ export class ItemsService {
 
     if (!item) {
       throw new NotFoundException('Item not found');
-    }
-
-    if (dto.sku && dto.sku.trim().toUpperCase() !== item.sku) {
-      const skuNormalized = dto.sku.trim().toUpperCase();
-      const existing = await this.itemModel.findOne({
-        tenant_id: tenantId,
-        sku: skuNormalized,
-        item_id: { $ne: itemId },
-      });
-      if (existing) {
-        throw new ConflictException(
-          `Item with code '${skuNormalized}' already exists`,
-        );
-      }
-      item.sku = skuNormalized;
     }
 
     if (dto.item_name !== undefined) item.item_name = dto.item_name.trim();

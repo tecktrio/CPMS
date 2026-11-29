@@ -306,7 +306,6 @@ class DataExportService {
         orElse: () => ItemModel(
           itemId: sri.itemId,
           tenantId: room.tenantId,
-          sku: '-',
           itemName: sri.itemId,
           itemType: '',
           measurementUnit: '',
@@ -380,7 +379,6 @@ class DataExportService {
         orElse: () => ItemModel(
           itemId: sri.itemId,
           tenantId: room.tenantId,
-          sku: '',
           itemName: sri.itemId,
           itemType: '',
           measurementUnit: '',

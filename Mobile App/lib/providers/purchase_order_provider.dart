@@ -43,7 +43,6 @@ class CustomerModel {
 class PurchaseOrderItemModel {
   final String itemId;
   final String itemName;
-  final String sku;
   final String specification;
   final int packetPerCarton;
   final int cartons;
@@ -54,6 +53,7 @@ class PurchaseOrderItemModel {
   // Lifecycle stage tracking fields
   final int completedCartons;
   final bool qcPassed;
+  final DateTime? qaCheckedAt;
   final int packedCartons;
   final int shippedCartons;
   final String itemStatus;
@@ -61,7 +61,6 @@ class PurchaseOrderItemModel {
   PurchaseOrderItemModel({
     required this.itemId,
     required this.itemName,
-    required this.sku,
     this.specification = '',
     required this.packetPerCarton,
     required this.cartons,
@@ -70,6 +69,7 @@ class PurchaseOrderItemModel {
     this.unit = '',
     this.completedCartons = 0,
     this.qcPassed = false,
+    this.qaCheckedAt,
     this.packedCartons = 0,
     this.shippedCartons = 0,
     this.itemStatus = 'PENDING',
@@ -80,7 +80,6 @@ class PurchaseOrderItemModel {
   Map<String, dynamic> toJson() => {
         'item_id': itemId,
         'item_name': itemName,
-        'sku': sku,
         'specification': specification,
         'packet_per_carton': packetPerCarton,
         'cartons': cartons,
@@ -92,7 +91,6 @@ class PurchaseOrderItemModel {
   Map<String, dynamic> toFullJson() => {
         'item_id': itemId,
         'item_name': itemName,
-        'sku': sku,
         'specification': specification,
         'packet_per_carton': packetPerCarton,
         'cartons': cartons,
@@ -101,6 +99,7 @@ class PurchaseOrderItemModel {
         'unit': unit,
         'completed_cartons': completedCartons,
         'qc_passed': qcPassed,
+        if (qaCheckedAt != null) 'qa_checked_at': qaCheckedAt!.toIso8601String(),
         'packed_cartons': packedCartons,
         'shipped_cartons': shippedCartons,
         'item_status': itemStatus,
@@ -115,7 +114,6 @@ class PurchaseOrderItemModel {
     return PurchaseOrderItemModel(
       itemId: json['item_id'] ?? '',
       itemName: json['item_name'] ?? '',
-      sku: json['sku'] ?? '',
       specification: json['specification'] ?? '',
       packetPerCarton: perCarton,
       cartons: cartons,
@@ -124,6 +122,7 @@ class PurchaseOrderItemModel {
       unit: json['unit'] ?? '',
       completedCartons: (json['completed_cartons'] as num?)?.toInt() ?? 0,
       qcPassed: json['qc_passed'] == true,
+      qaCheckedAt: DateTime.tryParse(json['qa_checked_at']?.toString() ?? ''),
       packedCartons: (json['packed_cartons'] as num?)?.toInt() ?? 0,
       shippedCartons: (json['shipped_cartons'] as num?)?.toInt() ?? 0,
       itemStatus: json['item_status'] ?? 'PENDING',

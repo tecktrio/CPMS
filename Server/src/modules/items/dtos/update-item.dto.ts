@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
@@ -14,9 +14,10 @@ import {
 } from '../../../database/schemas/item.schema';
 
 export class UpdateItemDto {
-  @ApiPropertyOptional({ example: 'RM-FLOUR-001' })
-  @IsString()
+  // Accepted from older clients for backward compatibility.
+  @ApiHideProperty()
   @IsOptional()
+  @IsString()
   sku?: string;
 
   @ApiPropertyOptional({ example: 'Organic Wheat Flour Grade A' })

@@ -842,7 +842,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final matchingItems = inventory.items.where((i) {
       if (query.isEmpty) return true;
       return i.itemName.toLowerCase().contains(query) ||
-          i.sku.toLowerCase().contains(query) ||
           i.specification.toLowerCase().contains(query) ||
           i.itemType.toLowerCase().contains(query) ||
           (i.division != null && i.division!.toLowerCase().contains(query));
@@ -1868,26 +1867,28 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ],
                 ),
               ],
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 2.5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isAdmin ? 'ORGANIZATION ADMIN' : 'OPERATIONS SPECIALIST',
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                    color: Color(0xFF475569),
+              if (!wide) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    isAdmin ? 'ORGANIZATION ADMIN' : 'OPERATIONS SPECIALIST',
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -1948,28 +1949,52 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ],
     );
-    final header = <Widget>[
-      // Page Header
-      Text(
-        'Settings',
-        style: TextStyle(
-          fontSize: wide ? 30 : 26,
-          fontWeight: FontWeight.w900,
-          color: const Color(0xFF0F172A),
-          letterSpacing: -0.6,
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Settings',
+          style: TextStyle(
+            fontSize: wide ? 34 : 26,
+            fontWeight: FontWeight.w900,
+            color: const Color(0xFF0F172A),
+            letterSpacing: -0.6,
+          ),
         ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        'Manage profile, credentials, and app preferences',
-        style: TextStyle(
-          fontSize: wide ? 14 : 13,
-          color: const Color(0xFF637694),
-          fontWeight: FontWeight.w500,
+        const SizedBox(height: 4),
+        Text(
+          'Manage profile, credentials, and app preferences',
+          style: TextStyle(
+            fontSize: wide ? 15 : 13,
+            color: const Color(0xFF637694),
+            fontWeight: FontWeight.w500,
+          ),
         ),
-      ),
-      SizedBox(height: wide ? 32 : 20),
-    ];
+      ],
+    );
+
+    Widget nameField(
+      String label,
+      TextEditingController controller, {
+      FocusNode? focus,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSettingsFieldLabel(label),
+        _buildSettingsTextField(
+          controller,
+          wide ? '' : label,
+          wide: wide,
+          focusNode: focus,
+        ),
+      ],
+    );
+    final firstName = nameField(
+      'First Name',
+      _firstNameController,
+      focus: _firstNameFocus,
+    );
+    final lastName = nameField('Last Name', _lastNameController);
     final personal = <Widget>[
       Container(
         padding: EdgeInsets.all(wide ? 24 : 18),
@@ -2014,22 +2039,23 @@ class _DashboardScreenState extends State<DashboardScreen>
               color: Color(0xFF64748B),
             ),
           ),
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(50, 24),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            onPressed: () => _firstNameFocus.requestFocus(),
-            child: const Text(
-              'Editable',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF2563EB),
+          if (!wide)
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(50, 24),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () => _firstNameFocus.requestFocus(),
+              child: const Text(
+                'Editable',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF2563EB),
+                ),
               ),
             ),
-          ),
         ],
       ),
       const SizedBox(height: 10),
@@ -2045,27 +2071,26 @@ class _DashboardScreenState extends State<DashboardScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSettingsFieldLabel('First Name'),
-            _buildSettingsTextField(
-              _firstNameController,
-              'First Name',
-              wide: wide,
-              focusNode: _firstNameFocus,
-            ),
-            SizedBox(height: wide ? 18 : 14),
-
-            _buildSettingsFieldLabel('Last Name'),
-            _buildSettingsTextField(
-              _lastNameController,
-              'Last Name',
-              wide: wide,
-            ),
-            SizedBox(height: wide ? 18 : 14),
+            if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: firstName),
+                  const SizedBox(width: 16),
+                  Expanded(child: lastName),
+                ],
+              )
+            else ...[
+              firstName,
+              const SizedBox(height: 14),
+              lastName,
+            ],
+            SizedBox(height: wide ? 20 : 14),
 
             _buildSettingsFieldLabel('Mobile Number'),
             _buildSettingsTextField(
               _phoneController,
-              '+1 000 000 0000',
+              wide ? '' : '+1 000 000 0000',
               keyboardType: TextInputType.phone,
               wide: wide,
             ),
@@ -2139,7 +2164,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
             // Save Changes Button
             SizedBox(
-              width: double.infinity,
+              width: wide ? 150 : double.infinity,
               height: wide ? 44 : 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -2216,6 +2241,154 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
     ];
+    final logout = SizedBox(
+      width: wide ? null : double.infinity,
+      height: wide ? 46 : 48,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Color(wide ? 0xFFFFEBEB : 0xFFFFE4E6),
+          side: wide ? const BorderSide(color: Color(0xFFFFD2D2)) : null,
+          foregroundColor: Color(wide ? 0xFFFF3C3C : 0xFFBE123C),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(wide ? 12 : 4),
+          ),
+        ),
+        onPressed: () async {
+          tenant.clear();
+          inventory.clear();
+          context.read<DepartmentProvider>().clear();
+          await auth.signOut();
+          if (mounted) {
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/signin',
+              (route) => false,
+            );
+          }
+        },
+        icon: const Icon(Icons.logout_rounded, size: 18),
+        label: const Text(
+          'Log Out All Sessions',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+    final updateButton = SizedBox(
+      width: wide ? null : double.infinity,
+      height: 44,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(wide ? 8 : 4),
+          ),
+        ),
+        onPressed: () => AppUpdateHelper.openStore(context: context),
+        icon: const Icon(Icons.open_in_new, size: 16),
+        label: const Text(
+          'Check for Updates in Store',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+
+    Widget credential(String value, String label, String help) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          help,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF8598B5)),
+        ),
+      ],
+    );
+
+    final wideCorporate = <Widget>[
+      const Text(
+        'CORPORATE CREDENTIALS',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .85,
+          color: Color(0xFF475569),
+        ),
+      ),
+      const SizedBox(height: 28),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            credential(
+              user?.emailAddress ?? '',
+              'Work Email',
+              'Contact IT administrator to update corporate address',
+            ),
+            const SizedBox(height: 20),
+            credential(
+              isAdmin
+                  ? 'Senior Operations Director / Org Admin'
+                  : 'Operations Specialist / Staff',
+              'Designation & Role',
+              'Designations are strictly tied to enterprise access control (RBAC)',
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 54),
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(corner),
+          border: Border.all(color: panelBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'CPMS Mobile',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Installed Version: v${AppUpdateHelper.appVersion} (Build ${AppUpdateHelper.buildNumber})',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 16),
+            updateButton,
+          ],
+        ),
+      ),
+      const SizedBox(height: 36),
+      const Center(
+        child: Text(
+          'Developed by Bigburry Hypersystems',
+          style: TextStyle(fontSize: 11, color: Color(0xFF8598B5)),
+        ),
+      ),
+    ];
+
     final corporate = <Widget>[
       // CORPORATE CREDENTIALS Section
       Row(
@@ -2481,65 +2654,13 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              height: 44,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(wide ? 8 : 4),
-                  ),
-                ),
-                onPressed: () => AppUpdateHelper.openStore(context: context),
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text(
-                  'Check for Updates in Store',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
+            updateButton,
           ],
         ),
       ),
       SizedBox(height: wide ? 32 : 24),
 
-      // Log Out All Sessions Button
-      SizedBox(
-        width: double.infinity,
-        height: 48,
-        child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Color(wide ? 0xFFFFEBEB : 0xFFFFE4E6),
-            side: wide ? const BorderSide(color: Color(0xFFFFD2D2)) : null,
-            foregroundColor: Color(wide ? 0xFFFF3C3C : 0xFFBE123C),
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(wide ? 8 : 4),
-            ),
-          ),
-          onPressed: () async {
-            tenant.clear();
-            inventory.clear();
-            context.read<DepartmentProvider>().clear();
-            await auth.signOut();
-            if (mounted) {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/signin',
-                (route) => false,
-              );
-            }
-          },
-          icon: const Icon(Icons.logout_rounded, size: 18),
-          label: const Text(
-            'Log Out All Sessions',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-          ),
-        ),
-      ),
+      logout,
       SizedBox(height: wide ? 32 : 24),
 
       // Footer info
@@ -2567,18 +2688,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ],
         ),
       ),
-      if (wide)
-        const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: Center(
-            child: Text(
-              'Developed by Bigburry Hypersystems',
-              style: TextStyle(fontSize: 10, color: Color(0xFF8598B5)),
-            ),
-          ),
-        )
-      else
-        const AppFooter(topPadding: 16, bottomPadding: 24),
+      const AppFooter(topPadding: 16, bottomPadding: 24),
     ];
 
     final page = RefreshIndicator(
@@ -2596,7 +2706,18 @@ class _DashboardScreenState extends State<DashboardScreen>
               vertical: wide ? 32 : 24,
             ),
             children: [
-              ...header,
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: heading),
+                    const SizedBox(width: 20),
+                    logout,
+                  ],
+                )
+              else
+                heading,
+              SizedBox(height: wide ? 32 : 20),
               if (wide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2615,7 +2736,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       flex: 41,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: corporate,
+                        children: wideCorporate,
                       ),
                     ),
                   ],

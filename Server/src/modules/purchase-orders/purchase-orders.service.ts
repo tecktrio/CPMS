@@ -155,7 +155,6 @@ export class PurchaseOrdersService {
       return {
         item_id: it.item_id,
         item_name: it.item_name.trim(),
-        sku: it.sku.trim().toUpperCase(),
         specification: it.specification?.trim() || '',
         packet_per_carton: perCarton,
         cartons: cartons,
@@ -306,7 +305,6 @@ export class PurchaseOrdersService {
         return {
           item_id: it.item_id,
           item_name: it.item_name.trim(),
-          sku: it.sku.trim().toUpperCase(),
           specification: it.specification?.trim() || '',
           packet_per_carton: perCarton,
           cartons: cartons,

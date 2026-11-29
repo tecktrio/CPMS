@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import '../../core/last_opened_po.dart';
 import '../../widgets/cpms_page_route.dart';
+import '../../widgets/po_search_controls.dart';
 
 import 'package:flutter/material.dart';
 
@@ -64,6 +66,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   bool _pollingAssignedWork = false;
   late final ApiClient _api = context.read<TenantProvider>().apiClient;
   String _query = '';
+  String _stageFilter = 'ALL';
+  PoSort _sort = PoSort.newest;
+  bool get _filteringOrders => _query.isNotEmpty || _stageFilter != 'ALL';
+  late final _lastOpened = LastOpenedPo(
+    account: _api.accountCacheKey,
+    tenant: context.read<TenantProvider>().activeTenant?.tenantId,
+    workspace: widget.workspace.orderWorkRole ?? widget.workspace.name,
+  );
+  bool _orderOpenedManually = false;
   String? _selectedOrderId;
   String? _selectedItemId;
   String _itemQuery = '';
@@ -81,13 +92,16 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   }
 
   bool _saving = false;
+  _AssignmentStage? _assignmentStage;
   _PendingAssignment? _pendingAssignment;
+  final _assignmentEditorKey = GlobalKey();
   bool _exportingHistory = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_refresh());
+    if (widget.embedded) unawaited(_restoreLastOrder());
     final fastRefresh =
         widget.workspace == DepartmentWorkspace.packing ||
         widget.workspace == DepartmentWorkspace.quality;
@@ -95,6 +109,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       Duration(seconds: fastRefresh ? 10 : 30),
       (_) => _pollAssignedWork(),
     );
+  }
+
+  Future<void> _restoreLastOrder() async {
+    final id = await _lastOpened.read();
+    if (!mounted || _orderOpenedManually || id == null) return;
+    setState(() => _selectedOrderId = id);
   }
 
   Future<void> _pollAssignedWork() async {
@@ -131,12 +151,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             if (order == null) {
               _selectedOrderId = null;
               _selectedItemId = null;
+              _assignmentStage = null;
               _pendingAssignment = null;
             } else if (_selectedItemId != null &&
                 !workRecords(
                   order['items'],
                 ).any((item) => workText(item, 'item_id') == _selectedItemId)) {
               _selectedItemId = null;
+              _assignmentStage = null;
               _pendingAssignment = null;
             }
           });
@@ -205,7 +227,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       item,
       editingAssignmentId: existingAssignment?['assignment_id'] as String?,
     );
-    if (stage == _AssignmentStage.supervisor && remaining < 1) {
+    if (!unassign && stage == _AssignmentStage.supervisor && remaining < 1) {
       _message('All cartons on this item are already assigned.');
       return;
     }
@@ -217,6 +239,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         staff: staff,
         existing: existingAssignment,
       );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final editor = _assignmentEditorKey.currentContext;
+      if (editor != null && editor.mounted) {
+        Scrollable.ensureVisible(editor, alignment: .1);
+      }
     });
   }
 
@@ -256,10 +284,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final stage = pending.stage;
     if (pending.staff == null) {
       return CpmsFormPage(
-        automaticallyImplyLeading: false,
+        inline: true,
         title: Text('Unassign ${stage.label}?'),
         content: Text(
-          'Remove ${workText(pending.existing ?? const {}, 'name')} from ${workText(item, 'item_name')}?',
+          'Remove ${workText(pending.existing ?? const {}, stage == _AssignmentStage.supervisor ? 'assignee' : 'name')} from ${workText(item, 'item_name')}?',
         ),
         actions: [
           TextButton(
@@ -292,7 +320,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               ? 'Could not load assignees. ${snapshot.error}'
               : 'No eligible ${stage.label} assignees found.';
           return CpmsFormPage(
-            automaticallyImplyLeading: false,
+            inline: true,
             title: Text(title),
             content: Row(
               children: [
@@ -317,9 +345,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         final existing = pending.existing;
         return _AssignmentPage(
           stage: stage,
-          orderNumber: workText(order, 'po_number'),
-          itemName: workText(item, 'item_name'),
-          sku: workText(item, 'sku'),
           people: people,
           remaining: pending.remaining,
           currentUserId: switch (stage) {
@@ -371,9 +396,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             'target_date': assignment.date.toUtc().toIso8601String(),
           },
         );
-      } else if (stage == _AssignmentStage.supervisor && assignment != null) {
+      } else if (stage == _AssignmentStage.supervisor) {
         final production = context.read<ProductionProvider>();
-        final saved = existingAssignment == null
+        final saved = assignment == null
+            ? await production.cancelAssignment(
+                workText(existingAssignment!, 'assignment_id'),
+              )
+            : existingAssignment == null
             ? await production.createAssignment(
                 poId: poId,
                 itemId: itemId,
@@ -422,45 +451,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  Future<void> _cancelAssignment(WorkRecord assignment) async {
-    final production = context.read<ProductionProvider>();
-    final confirmed = await openCpmsPage<bool>(
-      context: context,
-      builder: (context) => CpmsFormPage(
-        icon: Icons.event_busy_outlined,
-        title: const Text('Unassign supervisor?'),
-        content: Text(
-          'This will remove the allocation for ${workText(assignment, 'assignee')}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Keep'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Unassign'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    await _save(
-      () async {
-        if (!await production.cancelAssignment(
-          workText(assignment, 'assignment_id'),
-        )) {
-          throw ApiException(
-            production.errorMessage ?? 'Assignment could not be cancelled.',
-          );
-        }
-      },
-      successTitle: 'Supervisor unassigned',
-      successMessage:
-          '${workText(assignment, 'assignee')} was removed from this assignment.',
-    );
   }
 
   Future<void> _progress(WorkRecord assignment) async {
@@ -568,52 +558,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  Future<void> _check(WorkRecord order, WorkRecord item) async {
-    var note = '';
-    final form = GlobalKey<FormState>();
-    final checkedNote = await openCpmsPage<String>(
-      context: context,
-      builder: (context) => CpmsFormPage(
-        icon: Icons.fact_check_outlined,
-        title: const Text('Mark QC done'),
-        content: Form(
-          key: form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${workText(item, 'item_name')} · ${workText(order, 'po_number')}',
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                decoration: const InputDecoration(labelText: 'Remark'),
-                maxLength: 1000,
-                maxLines: 3,
-                onChanged: (value) => note = value,
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Enter an inspection remark.'
-                    : null,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(context, note.trim());
-              }
-            },
-            child: const Text('Mark QC done'),
-          ),
-        ],
-      ),
-    );
-    if (checkedNote == null || !mounted) return;
+  Future<void> _check(
+    WorkRecord order,
+    WorkRecord item,
+    String checkedNote,
+  ) async {
     await _save(
       () async {
         final poId = workText(order, 'po_id');
@@ -629,73 +578,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  Future<void> _pack(WorkRecord order, WorkRecord item) async {
-    final cartons = _count(item, 'cartons');
-    final originalCount = _count(item, 'packed_cartons');
-    final minimum = _count(item, 'shipped_cartons').clamp(0, cartons);
-    var packed = originalCount.clamp(minimum, cartons);
-    final result = await openCpmsPage<(int, bool)>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => CpmsFormPage(
-          icon: Icons.inventory_2_outlined,
-          title: const Text('Update packing'),
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${workText(item, 'item_name')} · ${workText(order, 'po_number')}',
-              ),
-              const SizedBox(height: 12),
-              const Text('Packed cartons'),
-              Row(
-                children: [
-                  IconButton.outlined(
-                    tooltip: 'Decrease packed cartons',
-                    onPressed: packed > minimum
-                        ? () => update(() => packed--)
-                        : null,
-                    icon: const Icon(Icons.remove),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text('$packed / $cartons'),
-                  ),
-                  IconButton.outlined(
-                    tooltip: 'Increase packed cartons',
-                    onPressed: packed < cartons
-                        ? () => update(() => packed++)
-                        : null,
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              Text('${cartons > 0 ? packed * 100 ~/ cartons : 0}% packed'),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            OutlinedButton(
-              onPressed: packed == originalCount
-                  ? null
-                  : () => Navigator.pop(context, (packed, false)),
-              child: const Text('Save progress'),
-            ),
-            FilledButton(
-              onPressed: cartons > 0 && packed == cartons
-                  ? () => Navigator.pop(context, (packed, true))
-                  : null,
-              child: const Text('Mark packed'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == null || !mounted) return;
-    final (quantity, markPacked) = result;
+  Future<void> _pack(WorkRecord order, WorkRecord item, int quantity) async {
+    final markPacked = quantity == _count(item, 'cartons');
     await _save(
       () async {
         final poId = workText(order, 'po_id');
@@ -716,36 +600,42 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   Widget build(BuildContext context) {
     final accent = widget.workspace.color;
     final searchField = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-      child: TextField(
-        controller: _searchController,
-        decoration: _planning
-            ? InputDecoration(
-                isDense: true,
-                prefixIcon: const Icon(Icons.search, size: 20),
-                hintText: 'Find by PO number or customer',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Color(0xffcbd7e5)),
-                ),
-              )
-            : const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                labelText: 'Find by PO number or customer',
-                border: OutlineInputBorder(),
-              ),
-        onChanged: (value) =>
-            setState(() => _query = value.trim().toLowerCase()),
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+      child: PoSearchControls(
+        search: TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            isDense: true,
+            prefixIcon: const Icon(Icons.search, size: 20),
+            hintText: 'Find by PO number or customer',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xffcbd7e5)),
+            ),
+          ),
+          onChanged: (value) =>
+              setState(() => _query = value.trim().toLowerCase()),
+        ),
+        stage: _stageFilter,
+        sort: _sort,
+        onStageChanged: (value) => setState(() => _stageFilter = value),
+        onSortChanged: (value) => setState(() => _sort = value),
       ),
     );
+    final hasSelectedOrder =
+        _orders?.any((order) => workText(order, 'po_id') == _selectedOrderId) ??
+        false;
+    final handlesOrderBack =
+        hasSelectedOrder &&
+        (_planning ||
+            (widget.embedded &&
+                MediaQuery.sizeOf(context).width <
+                    OrderSplitView.minimumWidth));
     return PopScope(
-      canPop:
-          !_planning || (_selectedItemId == null && _selectedOrderId == null),
+      canPop: !handlesOrderBack,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _planning) _backToPlanningOverview();
+        if (!didPop && handlesOrderBack) _backToPlanningOverview();
       },
       child: Scaffold(
         backgroundColor: _planning
@@ -789,7 +679,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 child: Column(
                   children: [
                     if (_saving) LinearProgressIndicator(color: accent),
-                    if (!split && (!_planning || _selectedOrderId == null))
+                    if (!split &&
+                        !((_planning || widget.embedded) && hasSelectedOrder))
                       searchField,
                     Expanded(
                       child: Builder(
@@ -811,16 +702,35 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                               child: CircularProgressIndicator(),
                             );
                           }
-                          final matching = orders
-                              .where(
-                                (order) =>
-                                    '${order['po_number']} ${order['customer_name']}'
-                                        .toLowerCase()
-                                        .contains(_query),
-                              )
-                              .toList();
+                          final matching =
+                              orders
+                                  .where(
+                                    (order) =>
+                                        '${order['po_number']} ${order['customer_name']}'
+                                            .toLowerCase()
+                                            .contains(_query),
+                                  )
+                                  .where(
+                                    (order) =>
+                                        _stageFilter == 'ALL' ||
+                                        workText(
+                                              order,
+                                              'status',
+                                            ).toUpperCase() ==
+                                            _stageFilter,
+                                  )
+                                  .toList()
+                                ..sort(
+                                  (a, b) => _sort.compare(
+                                    DateTime.tryParse(workText(a, 'po_date')),
+                                    workText(a, 'po_number'),
+                                    DateTime.tryParse(workText(b, 'po_date')),
+                                    workText(b, 'po_number'),
+                                  ),
+                                );
                           if (split) return _splitOrders(matching, searchField);
-                          if (_planning && _selectedOrderId != null) {
+                          if ((_planning || widget.embedded) &&
+                              _selectedOrderId != null) {
                             final order = orders
                                 .where(
                                   (order) =>
@@ -829,7 +739,23 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 )
                                 .firstOrNull;
                             if (order != null) {
-                              return _planningPane(order, compact: true);
+                              if (_planning) {
+                                return _planningPane(order, compact: true);
+                              }
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: TextButton.icon(
+                                      onPressed: _backToPlanningOverview,
+                                      icon: const Icon(Icons.chevron_left),
+                                      label: const Text('Purchase orders'),
+                                    ),
+                                  ),
+                                  Expanded(child: _orderDetail(order)),
+                                ],
+                              );
                             }
                           }
                           return RefreshIndicator(
@@ -854,9 +780,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                           ),
                                           const SizedBox(height: 10),
                                           Text(
-                                            _query.isEmpty
+                                            !_filteringOrders
                                                 ? 'No orders in this workspace yet.'
-                                                : 'No orders match your search.',
+                                                : 'No orders match your filters.',
                                           ),
                                         ],
                                       ),
@@ -894,7 +820,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   }
 
   Widget _splitOrders(List<WorkRecord> orders, Widget searchField) {
-    final selected = orders
+    final selected = (_orders ?? orders)
         .where((order) => workText(order, 'po_id') == _selectedOrderId)
         .firstOrNull;
 
@@ -912,9 +838,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   return Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      _query.isEmpty
+                      !_filteringOrders
                           ? 'No orders in this workspace yet.'
-                          : 'No orders match your search.',
+                          : 'No orders match your filters.',
                     ),
                   );
                 }
@@ -927,7 +853,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   selectedColor: _planning
                       ? const Color(0xff75401f)
                       : widget.workspace.color,
-                  title: Text(workText(order, 'po_number')),
+                  title: _planning
+                      ? _planningOrderNumber(workText(order, 'po_number'))
+                      : Text(workText(order, 'po_number')),
                   subtitle: Text(
                     _planning
                         ? _planningOrderSummary(order, order == selected)
@@ -981,9 +909,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   }
 
   void _selectOrder(WorkRecord order) {
+    final id = workText(order, 'po_id');
+    _orderOpenedManually = true;
+    unawaited(_lastOpened.remember(id));
     setState(() {
-      _selectedOrderId = workText(order, 'po_id');
+      _selectedOrderId = id;
       _selectedItemId = null;
+      _assignmentStage = null;
       _pendingAssignment = null;
       _itemQuery = '';
       _itemSearchController.clear();
@@ -995,6 +927,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     setState(() {
       if (_pendingAssignment != null) {
         _pendingAssignment = null;
+      } else if (_assignmentStage != null) {
+        _assignmentStage = null;
       } else if (_selectedItemId != null) {
         _selectedItemId = null;
       } else {
@@ -1002,6 +936,22 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       }
     });
   }
+
+  Widget _planningOrderNumber(String number) => Row(
+    children: [
+      const Text(
+        'PO #',
+        style: TextStyle(fontSize: 11, color: Color(0xff566a85)),
+      ),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Tooltip(
+          message: 'PO number: $number',
+          child: Text(number, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    ],
+  );
 
   String _planningOrderSummary(WorkRecord order, bool selected) => [
     workText(order, 'customer_name'),
@@ -1026,23 +976,30 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         .where((item) => workText(item, 'item_id') == _selectedItemId)
         .firstOrNull;
     final number = workText(order, 'po_number');
-    final pending = _pendingAssignment;
+    final stage = _assignmentStage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (item != null || compact)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
             child: Wrap(
-              spacing: 12,
+              spacing: 10,
+              runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.spaceBetween,
               children: [
                 TextButton.icon(
-                  onPressed: _saving ? null : _backToPlanningOverview,
+                  onPressed: _saving
+                      ? null
+                      : stage == null
+                      ? _backToPlanningOverview
+                      : () => setState(() {
+                          _pendingAssignment = null;
+                          _assignmentStage = null;
+                        }),
                   icon: const Icon(Icons.chevron_left, size: 18),
                   label: Text(
-                    pending != null && item != null
+                    stage != null
                         ? 'Back to item details'
                         : item != null
                         ? '$number Overview'
@@ -1051,15 +1008,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 ),
                 if (item != null)
                   Text(
-                    '${workText(item, 'item_name')} (${workText(item, 'item_id')})',
+                    stage == null
+                        ? '${workText(item, 'item_name')} (${workText(item, 'item_id')})'
+                        : '$number Overview / ${workText(item, 'item_name')}',
                   ),
-                if (item != null && pending == null)
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        _showHistory(order, item, item, quality: true),
-                    icon: const Icon(Icons.schedule, size: 18),
-                    label: const Text('History Log'),
-                  ),
+                if (stage != null)
+                  _planningBadge(stage.pageTitle, const Color(0xff087558)),
               ],
             ),
           ),
@@ -1068,9 +1022,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         Expanded(
           child: item == null
               ? _planningOverview(order, items)
-              : pending == null
-              ? _planningItemDetail(order, item)
-              : _assignmentPane(order, item, pending),
+              : stage == null
+              ? _planningItemOverview(order, item)
+              : _planningAssignmentPage(order, item, stage),
         ),
       ],
     );
@@ -1118,7 +1072,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         .where(
           (item) => [
             workText(item, 'item_name'),
-            workText(item, 'sku'),
             workText(item, 'qa_assignee'),
             ...workRecords(item['assignments'])
                 .map((assignment) => workText(assignment, 'assignee')),
@@ -1156,7 +1109,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             isDense: true,
             prefixIcon: const Icon(Icons.search),
             hintText:
-                'Search items, SKU, QA, or supervisor in ${workText(order, 'po_number')}…',
+                'Search items, QA, or supervisor in ${workText(order, 'po_number')}…',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -1390,33 +1343,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  Widget _planningStages(WorkRecord item) {
-    final total = _count(item, 'cartons');
-    final produced = _productionCartons(item);
-    final packed = _count(item, 'packed_cartons');
-    final shipped = _count(item, 'shipped_cartons');
-    final checked = item['checked_at'] != null;
-    final stages = [
-      ('Production: $produced/$total', total > 0 && produced >= total),
-      ('QA: ${checked ? 'Checked' : 'Unchecked'}', checked),
-      ('Packing: $packed/$total', total > 0 && packed >= total),
-      ('Export: $shipped/$total ctns', total > 0 && shipped >= total),
-    ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        for (final (label, complete) in stages)
-          _planningBadge(
-            label,
-            complete ? const Color(0xff087558) : const Color(0xffc12424),
-            dot: true,
-          ),
-      ],
-    );
-  }
-
   Widget _planningBadge(String label, Color color, {bool dot = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1461,7 +1387,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     required String status,
     Widget? action,
     required Widget child,
-    Widget? footer,
   }) => _planningPanel(
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1496,115 +1421,300 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         ),
         const Divider(height: 1, color: Color(0xffdbe4ef)),
         child,
-        if (footer != null)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            child: Padding(padding: const EdgeInsets.all(13), child: footer),
-          ),
       ],
     ),
   );
 
-  Widget _planningItemDetail(WorkRecord order, WorkRecord item) {
+  Widget _planningItemHeader(WorkRecord item, {required bool overview}) {
     final total = _count(item, 'cartons');
-    final assignments = workRecords(item['assignments']);
-    final remaining = _remainingCartons(item);
-    final editable = !_saving && order['editable'] == true;
-    final checked = item['checked_at'] != null;
-    final green = const Color(0xff087558);
-    final slate = const Color(0xff50627a);
-    final due = workDate(item['target_date']);
-    final target = due.isEmpty
-        ? workDate(order['expected_shipping_date'])
-        : due;
-    final destination = workText(order, 'destination');
-    final sku = workText(item, 'sku');
-    return ListView(
-      key: ValueKey((
-        'planning-item',
-        workText(order, 'po_id'),
-        workText(item, 'item_id'),
-      )),
-      padding: const EdgeInsets.all(24),
-      children: [
-        _planningPanel(
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final stage = switch ((
+      _count(item, 'shipped_cartons') >= total && total > 0,
+      _count(item, 'packed_cartons') >= total && total > 0,
+      item['checked_at'] != null,
+    )) {
+      (true, _, _) => 'Shipped',
+      (_, true, _) => 'Export',
+      (_, _, true) => 'Packing',
+      _ => 'Production',
+    };
+    return _planningPanel(
+      Padding(
+        padding: EdgeInsets.all(overview ? 24 : 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      workText(item, 'item_name'),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    _planningBadge(workText(item, 'item_id'), slate),
-                    _planningBadge(
-                      _count(item, 'shipped_cartons') >= total && total > 0
-                          ? 'Shipped'
-                          : 'In Pipeline',
-                      green,
-                    ),
-                    if (target.isNotEmpty)
-                      Text(
-                        'Target Due Date: $target',
-                        style: TextStyle(color: slate),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
                 Text(
-                  [
-                    '$total ordered cartons',
-                    if (sku.isNotEmpty) 'SKU: $sku',
-                    if (destination.isNotEmpty) 'Destination: $destination',
-                  ].join(' · '),
+                  workText(item, 'item_name'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 10),
-                const Divider(color: Color(0xffedf1f5)),
-                const SizedBox(height: 10),
-                _planningStages(item),
+                _planningBadge(stage, const Color(0xff087558)),
               ],
             ),
+            if (overview) ...[
+              const SizedBox(height: 14),
+              const Divider(color: Color(0xffedf1f5)),
+              const SizedBox(height: 12),
+              _planningPipeline(item),
+            ] else ...[
+              const SizedBox(height: 6),
+              Text('$total ordered cartons'),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _planningItemOverview(WorkRecord order, WorkRecord item) => ListView(
+    key: PageStorageKey((
+      'planning-item',
+      workText(order, 'po_id'),
+      workText(item, 'item_id'),
+    )),
+    padding: const EdgeInsets.all(24),
+    children: [
+      _planningItemHeader(item, overview: true),
+      const SizedBox(height: 28),
+      Stack(
+        children: [
+          const Positioned(
+            left: 13,
+            top: 14,
+            bottom: 14,
+            child: SizedBox(
+              width: 1,
+              child: ColoredBox(color: Color(0xffdbe4ef)),
+            ),
+          ),
+          Column(
+            children: [
+              for (final (index, stage) in _AssignmentStage.values.indexed)
+                _assignmentOverviewStep(item, stage, index + 1),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _assignmentOverviewStep(
+    WorkRecord item,
+    _AssignmentStage stage,
+    int step,
+  ) {
+    final assigned = switch (stage) {
+      _AssignmentStage.quality =>
+        workText(item, 'qa_user_id').isNotEmpty ||
+            workText(item, 'qa_assignee').isNotEmpty ||
+            item['checked_at'] != null,
+      _AssignmentStage.supervisor =>
+        _remainingCartons(item) < _count(item, 'cartons'),
+      _ => item['${stage.staffKey}_assignment'] != null,
+    };
+    const green = Color(0xff098462);
+    const muted = Color(0xff657790);
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          stage.cardTitle,
+          style: const TextStyle(
+            color: Color(0xff172336),
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 24),
-        _planningSection(
-          title: 'QA Inspection Assignment',
-          indicator: checked ? green : const Color(0xffa75b00),
-          status: checked ? 'QA Checked' : 'Pending QA Check',
-          child: _qualityAssignment(order, item, due, editable),
+        const SizedBox(height: 4),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: assigned ? 'Assigned' : 'Unassigned',
+                style: TextStyle(
+                  color: assigned
+                      ? stage == _AssignmentStage.quality
+                            ? const Color(0xffad580e)
+                            : green
+                      : muted,
+                  fontWeight: assigned ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+              TextSpan(text: ' · ${stage.description}'),
+            ],
+          ),
+          style: const TextStyle(color: muted, fontSize: 12),
         ),
-        const SizedBox(height: 24),
-        _planningSection(
-          title: 'Supervisor Carton Assignments',
-          indicator: green,
-          status: '${total - remaining} of $total cartons assigned',
-          action: editable && remaining > 0
-              ? OutlinedButton(
-                  onPressed: () =>
-                      _assign(order, item, stage: _AssignmentStage.supervisor),
-                  child: const Text('+ Split Quantity / Add Line'),
-                )
-              : null,
-          child: _supervisorAssignments(order, item, assignments, editable),
-          footer: Text('Remaining unassigned cartons: $remaining cartons'),
-        ),
-        for (final stage in [
-          _AssignmentStage.packing,
-          _AssignmentStage.export,
-        ]) ...[
-          const SizedBox(height: 24),
-          _departmentAssignmentSection(order, item, stage, editable),
-        ],
       ],
+    );
+    final configure = Tooltip(
+      message: 'Configure ${stage.cardTitle}',
+      child: OutlinedButton(
+        onPressed: () => setState(() => _assignmentStage = stage),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: const Color(0xffeafaf3),
+          foregroundColor: green,
+          side: const BorderSide(color: Color(0xffa5ecd0)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Configure'),
+            SizedBox(width: 4),
+            Icon(Icons.chevron_right, size: 16),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 22),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 14,
+            backgroundColor: green,
+            foregroundColor: Colors.white,
+            child: Text(
+              '$step',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 22),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 420) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [details, const SizedBox(height: 6), configure],
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(right: 22),
+                  child: Row(
+                    children: [
+                      Expanded(child: details),
+                      const SizedBox(width: 16),
+                      configure,
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _planningAssignmentPage(
+    WorkRecord order,
+    WorkRecord item,
+    _AssignmentStage stage,
+  ) {
+    final pending = _pendingAssignment;
+    final editable = !_saving && pending == null && order['editable'] == true;
+    final total = _count(item, 'cartons');
+    final remaining = _remainingCartons(item);
+    return SingleChildScrollView(
+      key: ValueKey((
+        'planning-assignment',
+        workText(order, 'po_id'),
+        workText(item, 'item_id'),
+        stage,
+      )),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _planningItemHeader(item, overview: false),
+          const SizedBox(height: 20),
+          switch (stage) {
+            _AssignmentStage.quality => _planningSection(
+              title: 'QA Inspection Assignment',
+              indicator: const Color(0xffa75b00),
+              status: item['checked_at'] != null
+                  ? 'QA Checked'
+                  : 'Pending QA Check',
+              child: _qualityAssignment(
+                order,
+                item,
+                workDate(item['target_date']),
+                editable,
+              ),
+            ),
+            _AssignmentStage.supervisor => _planningPanel(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ColoredBox(
+                    color: const Color(0xfff5f7fa),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        runSpacing: 8,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${total - remaining}/$total',
+                                style: const TextStyle(
+                                  fontSize: 29,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const Text(
+                                'ASSIGNED CARTONS',
+                                style: TextStyle(color: Color(0xff566a85)),
+                              ),
+                            ],
+                          ),
+                          if (editable && remaining > 0)
+                            OutlinedButton(
+                              onPressed: () =>
+                                  _assign(order, item, stage: stage),
+                              child: const Text('+ Split Quantity / Add Line'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, color: Color(0xffdbe4ef)),
+                  _supervisorAssignments(
+                    order,
+                    item,
+                    workRecords(item['assignments']),
+                    editable,
+                  ),
+                ],
+              ),
+            ),
+            _ => _departmentAssignmentSection(order, item, stage, editable),
+          },
+          if (pending != null) ...[
+            const SizedBox(height: 16),
+            KeyedSubtree(
+              key: _assignmentEditorKey,
+              child: _planningPanel(_assignmentPane(order, item, pending)),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -1713,6 +1823,17 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final number = workText(order, 'po_number');
     final summary = _orderSummary(order);
 
+    if (widget.embedded && !_planning) {
+      return Card(
+        child: ListTile(
+          title: Text(number),
+          subtitle: Text(summary),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _selectOrder(order),
+        ),
+      );
+    }
+
     if (widget.workspace == DepartmentWorkspace.accounts) {
       return Card(
         child: ListTile(
@@ -1743,7 +1864,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
     if (_planning) {
       return ListTile(
-        title: Text(number),
+        title: _planningOrderNumber(number),
         subtitle: Text(_planningOrderSummary(order, false)),
         trailing: _planningStatus(order),
         onTap: () => _selectOrder(order),
@@ -1844,37 +1965,46 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final editable = !_saving && order['editable'] == true;
     return [
       for (final item in items)
-        Card.outlined(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: _line(order, item, editable),
+        if (widget.workspace == DepartmentWorkspace.packing)
+          _PackingItemCard(
+            key: ValueKey((
+              workText(order, 'po_id'),
+              workText(item, 'item_id'),
+            )),
+            item: item,
+            editable: editable,
+            onSave: (quantity) => _pack(order, item, quantity),
+          )
+        else if (widget.workspace == DepartmentWorkspace.quality)
+          _QualityItemCard(
+            key: ValueKey((
+              workText(order, 'po_id'),
+              workText(item, 'item_id'),
+            )),
+            item: item,
+            editable: editable,
+            onCheck: (remark) => _check(order, item, remark),
+          )
+        else
+          Card.outlined(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _line(item, editable),
+            ),
           ),
-        ),
       if (items.isEmpty) const Text('No assigned items on this order.'),
     ];
   }
 
-  Widget _line(WorkRecord order, WorkRecord item, bool editable) {
+  Widget _line(WorkRecord item, bool editable) {
     final assignments = workRecords(item['assignments']);
-    final cartons = _count(item, 'cartons');
-    final checked = item['checked_at'] != null;
-    final sku = workText(item, 'sku');
-    final qaDate = workDate(item['target_date']);
-    final actions = _itemActions(order, item, editable);
     final theme = Theme.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(workText(item, 'item_name'), style: theme.textTheme.titleMedium),
-        if (sku.isNotEmpty)
-          Text(
-            sku,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
         const SizedBox(height: 8),
         if (widget.workspace == DepartmentWorkspace.supervisor)
           for (final assignment in assignments)
@@ -1892,25 +2022,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     )
                   : null,
             ),
-        if (widget.workspace == DepartmentWorkspace.quality) ...[
-          Text('$cartons cartons${qaDate.isEmpty ? '' : ' · Due $qaDate'}'),
-          if (checked) Text('QC done · ${workDate(item['checked_at'])}'),
-          if (!checked && !_canCompleteQc(item))
-            const Text('Waiting for production to reach 100%'),
-          if (checked && workText(item, 'note').isNotEmpty)
-            Text(workText(item, 'note')),
-        ],
-        if (widget.workspace == DepartmentWorkspace.packing) ...[
-          Text('${_count(item, 'packed_cartons')} of $cartons cartons packed'),
-          if (item['assigned_to_me'] == true) const Text('Assigned to you'),
-          if (qaDate.isNotEmpty) Text('Due $qaDate'),
-          if (item['packing_done'] != true)
-            Text(item['checked_at'] != null ? 'QA done' : 'Waiting for QA'),
-        ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, runSpacing: 8, children: actions),
-        ],
       ],
     );
   }
@@ -2004,21 +2115,18 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       builder: (context, constraints) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: SizedBox(
-          width: constraints.maxWidth < 740 ? 740 : constraints.maxWidth,
+          width: constraints.maxWidth < 620 ? 620 : constraints.maxWidth,
           child: _assignmentTable(
             columns: const [
               'Supervisor',
               'Carton qty',
               'Assigned date',
-              'Completion',
-              'Reassign',
-              'Unassign',
-              'History',
+              'Completion status',
+              'Actions',
             ],
             columnWidths: const {
               0: FlexColumnWidth(1.5),
-              4: FixedColumnWidth(120),
-              5: FixedColumnWidth(120),
+              4: FixedColumnWidth(166),
             },
             rows: [
               for (final assignment in assignments)
@@ -2099,36 +2207,42 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         ),
         _assignmentCell(Text(cancelled ? 'Cancelled' : '$completion%')),
         _assignmentCell(
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: canChange
-                  ? () => _assign(
-                      order,
-                      item,
-                      stage: _AssignmentStage.supervisor,
-                      existingAssignment: assignment,
-                    )
-                  : null,
-              child: const Text('Reassign'),
-            ),
-          ),
-        ),
-        _assignmentCell(
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: canChange ? () => _cancelAssignment(assignment) : null,
-              child: const Text('Unassign'),
-            ),
-          ),
-        ),
-        _assignmentCell(
-          IconButton(
-            tooltip: 'View supervisor history',
-            icon: const Icon(Icons.history),
-            onPressed: () =>
-                _showHistory(order, item, assignment, quality: false),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Reassign supervisor',
+                icon: const Icon(Icons.edit_outlined, size: 19),
+                onPressed: canChange
+                    ? () => _assign(
+                        order,
+                        item,
+                        stage: _AssignmentStage.supervisor,
+                        existingAssignment: assignment,
+                      )
+                    : null,
+              ),
+              IconButton(
+                tooltip: 'Unassign supervisor',
+                icon: const Icon(Icons.delete_outline, size: 19),
+                color: const Color(0xffc63749),
+                onPressed: canChange
+                    ? () => _assign(
+                        order,
+                        item,
+                        stage: _AssignmentStage.supervisor,
+                        existingAssignment: assignment,
+                        unassign: true,
+                      )
+                    : null,
+              ),
+              IconButton(
+                tooltip: 'View supervisor history',
+                icon: const Icon(Icons.history, size: 19),
+                onPressed: () =>
+                    _showHistory(order, item, assignment, quality: false),
+              ),
+            ],
           ),
         ),
       ],
@@ -2321,35 +2435,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     return _count(item, 'cartons') - assigned;
   }
 
-  bool _canCompleteQc(WorkRecord item) {
-    final ordered = _count(item, 'cartons');
-    return ordered > 0 && _count(item, 'completed_cartons') >= ordered;
-  }
-
-  List<Widget> _itemActions(WorkRecord order, WorkRecord item, bool editable) {
-    if (!editable) return const [];
-    final checked = item['checked_at'] != null;
-    return switch (widget.workspace) {
-      DepartmentWorkspace.quality when !checked => [
-        FilledButton(
-          onPressed: _canCompleteQc(item) ? () => _check(order, item) : null,
-          child: const Text('Mark QC done'),
-        ),
-      ],
-      DepartmentWorkspace.packing
-          when item['checked_at'] != null &&
-              item['packing_done'] != true &&
-              _count(item, 'cartons') > 0 =>
-        [
-          FilledButton(
-            onPressed: () => _pack(order, item),
-            child: const Text('Update packing'),
-          ),
-        ],
-      _ => const [],
-    };
-  }
-
   String _assignmentSummary(WorkRecord assignment) => [
     '${_count(assignment, 'completed_cartons')} of ${_count(assignment, 'assigned_cartons')} cartons',
     assignment['production_done'] == true
@@ -2357,6 +2442,319 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         : workStatus(assignment['status']),
     workDate(assignment['target_date']),
   ].where((part) => part.isNotEmpty).join(' · ');
+}
+
+class _QualityItemCard extends StatefulWidget {
+  const _QualityItemCard({
+    required super.key,
+    required this.item,
+    required this.editable,
+    required this.onCheck,
+  });
+
+  final WorkRecord item;
+  final bool editable;
+  final ValueChanged<String> onCheck;
+
+  @override
+  State<_QualityItemCard> createState() => _QualityItemCardState();
+}
+
+class _QualityItemCardState extends State<_QualityItemCard> {
+  final _form = GlobalKey<FormState>();
+  String _remark = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final checked = item['checked_at'] != null;
+    final ordered = _count(item, 'cartons');
+    final ready = ordered > 0 && _count(item, 'completed_cartons') >= ordered;
+    final savedRemark = workText(item, 'note');
+    final action = _departmentItemAction(
+      widget.editable && !ready ? 'Waiting for production' : 'Mark as checked',
+      widget.editable && ready
+          ? () {
+              if (_form.currentState!.validate()) {
+                widget.onCheck(_remark.trim());
+              }
+            }
+          : null,
+    );
+    return _DepartmentItemCard(
+      item: item,
+      icon: Icons.fact_check_outlined,
+      content: checked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('QC done · ${workDate(item['checked_at'])}'),
+                if (savedRemark.isNotEmpty) Text(savedRemark),
+              ],
+            )
+          : Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: PageStorageKey((
+                      'qa-remark',
+                      workText(item, 'item_id'),
+                    )),
+                    enabled: widget.editable,
+                    decoration: const InputDecoration(
+                      labelText: 'Remark',
+                      hintText: 'Enter your inspection remark',
+                      border: OutlineInputBorder(),
+                    ),
+                    minLines: 2,
+                    maxLines: 3,
+                    maxLength: 1000,
+                    onChanged: (value) => _remark = value,
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Enter an inspection remark.'
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight, child: action),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _PackingItemCard extends StatefulWidget {
+  const _PackingItemCard({
+    required super.key,
+    required this.item,
+    required this.editable,
+    required this.onSave,
+  });
+
+  final WorkRecord item;
+  final bool editable;
+  final ValueChanged<int> onSave;
+
+  @override
+  State<_PackingItemCard> createState() => _PackingItemCardState();
+}
+
+class _PackingItemCardState extends State<_PackingItemCard> {
+  late int _quantity = _count(widget.item, 'packed_cartons');
+
+  @override
+  void didUpdateWidget(covariant _PackingItemCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final packed = _count(widget.item, 'packed_cartons');
+    if (packed != _count(oldWidget.item, 'packed_cartons')) _quantity = packed;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final ordered = _count(item, 'cartons');
+    final packed = _count(item, 'packed_cartons');
+    final shipped = _count(item, 'shipped_cartons').clamp(0, ordered);
+    final quantity = _quantity.clamp(shipped, ordered);
+    final done = item['packing_done'] == true;
+    final checked = item['checked_at'] != null;
+    final waiting = checked
+        ? null
+        : _count(item, 'completed_cartons') < ordered
+        ? 'Waiting for production'
+        : 'Waiting for QA';
+    final canEdit = widget.editable && checked && !done && ordered > 0;
+    final full = ordered > 0 && quantity == ordered;
+    const ink = Color(0xff162237);
+    const muted = Color(0xff566a85);
+    const border = Color(0xffdbe4ef);
+    final action = _departmentItemAction(
+      done
+          ? 'Packed'
+          : canEdit && full
+          ? 'Mark packed'
+          : 'Update packing',
+      canEdit && (full || quantity != packed)
+          ? () => widget.onSave(quantity)
+          : null,
+    );
+    return _DepartmentItemCard(
+      item: item,
+      icon: Icons.inventory_2_outlined,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$packed',
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                TextSpan(
+                  text: ' / $ordered cartons',
+                  style: const TextStyle(color: muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'UPDATE PACKING QUANTITY',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .5,
+              color: ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: border),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Decrease packed cartons',
+                      onPressed: canEdit && quantity > shipped
+                          ? () => setState(() => _quantity = quantity - 1)
+                          : null,
+                      icon: const Icon(Icons.remove, size: 18),
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 42),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 10,
+                      ),
+                      decoration: const BoxDecoration(
+                        border: Border.symmetric(
+                          vertical: BorderSide(color: border),
+                        ),
+                      ),
+                      child: Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Increase packed cartons',
+                      onPressed: canEdit && quantity < ordered
+                          ? () => setState(() => _quantity = quantity + 1)
+                          : null,
+                      icon: const Icon(Icons.add, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: waiting == null || done
+                      ? action
+                      : Tooltip(message: waiting, child: action),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _departmentItemAction(String label, VoidCallback? onPressed) =>
+    FilledButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.check, size: 17),
+      label: Text(label),
+      style: FilledButton.styleFrom(
+        backgroundColor: const Color(0xff145034),
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      ),
+    );
+
+class _DepartmentItemCard extends StatelessWidget {
+  const _DepartmentItemCard({
+    required this.item,
+    required this.icon,
+    required this.content,
+  });
+
+  final WorkRecord item;
+  final IconData icon;
+  final Widget content;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = workDate(item['target_date']);
+    const ink = Color(0xff162237);
+    const muted = Color(0xff566a85);
+    const border = Color(0xffdbe4ef);
+    return Card.outlined(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: const Color(0xfff8fafc),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 3,
+              ),
+              leading: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xffe2faee),
+                  border: Border.all(color: const Color(0xffafeacc)),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Icon(icon, color: Color(0xff145034), size: 18),
+              ),
+              title: Text(
+                workText(item, 'item_name'),
+                style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                [
+                  'Assigned to you',
+                  if (due.isNotEmpty) 'Due $due',
+                ].join(' · '),
+                style: const TextStyle(color: muted, fontSize: 12),
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: border),
+          Padding(padding: const EdgeInsets.all(20), child: content),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlanningProgress {
@@ -2379,8 +2777,8 @@ class _PlanningProgress {
 }
 
 enum _AssignmentStage {
-  quality('QA', 'quality'),
   supervisor('Supervisor', 'supervisors'),
+  quality('QA', 'quality'),
   packing('Packing', 'packing'),
   export('Export', 'export');
 
@@ -2388,6 +2786,24 @@ enum _AssignmentStage {
 
   final String label;
   final String staffKey;
+  String get cardTitle => switch (this) {
+    quality => 'QA Inspection',
+    supervisor => 'Production / Supervisor Assignment',
+    packing => 'Packing Assignment',
+    export => 'Export / Shipping Assignment',
+  };
+
+  String get pageTitle =>
+      this == supervisor ? 'Production Supervisor' : cardTitle;
+
+  String get description => switch (this) {
+    quality => 'Assign an inspector to review the item after production.',
+    supervisor =>
+      'Allocate cartons to production supervisors and manage their due dates.',
+    packing => 'Assign a packer to prepare the cartons after QA.',
+    export => 'Assign an exporter to ship the packed cartons.',
+  };
+
   bool get departmentAssignment => this == packing || this == export;
 }
 
@@ -2415,9 +2831,6 @@ class _AssignmentInput {
 class _AssignmentPage extends StatefulWidget {
   const _AssignmentPage({
     required this.stage,
-    required this.orderNumber,
-    required this.itemName,
-    required this.sku,
     required this.people,
     required this.remaining,
     required this.currentUserId,
@@ -2430,9 +2843,6 @@ class _AssignmentPage extends StatefulWidget {
   });
 
   final _AssignmentStage stage;
-  final String orderNumber;
-  final String itemName;
-  final String sku;
   final List<WorkRecord> people;
   final int remaining;
   final String currentUserId;
@@ -2455,9 +2865,6 @@ class _AssignmentPageState extends State<_AssignmentPage> {
       ? widget.currentUserId
       : null;
   late DateTime? _date = widget.initialDate;
-  DateTime? _calendarDate;
-  bool _enterDate = false;
-  final _dateForm = GlobalKey<FormState>();
 
   @override
   void didUpdateWidget(covariant _AssignmentPage oldWidget) {
@@ -2471,12 +2878,8 @@ class _AssignmentPageState extends State<_AssignmentPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final contextLabel = [
-      widget.orderNumber,
-      widget.sku,
-    ].where((value) => value.isNotEmpty).join(' · ');
     return CpmsFormPage(
-      automaticallyImplyLeading: false,
+      inline: true,
       icon: widget.stage == _AssignmentStage.quality
           ? Icons.fact_check_outlined
           : Icons.assignment_ind_outlined,
@@ -2489,24 +2892,6 @@ class _AssignmentPageState extends State<_AssignmentPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.itemName, style: theme.textTheme.titleSmall),
-                  if (contextLabel.isNotEmpty)
-                    Text(contextLabel, style: theme.textTheme.bodySmall),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
             Text(
               'Select an assignee for ${widget.stage.label}',
               style: theme.textTheme.titleSmall,
@@ -2555,81 +2940,37 @@ class _AssignmentPageState extends State<_AssignmentPage> {
               ),
             ],
             const SizedBox(height: 12),
-            if (_calendarDate == null)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(
-                  _date == null
-                      ? 'Set due date (required)'
-                      : 'Due ${workDate(_date)}',
-                ),
-                onPressed: widget.saving
-                    ? null
-                    : () {
-                        final first = DateTime(2020);
-                        final last = DateTime(2100);
-                        final initial = _date ?? DateTime.now();
-                        setState(
-                          () => _calendarDate = initial.isBefore(first)
-                              ? first
-                              : initial.isAfter(last)
-                              ? last
-                              : initial,
-                        );
-                      },
-              )
-            else if (_calendarDate != null) ...[
-              SizedBox(
-                width: 360,
-                child: _enterDate
-                    ? Form(
-                        key: _dateForm,
-                        child: InputDatePickerFormField(
-                          initialDate: _calendarDate,
-                          firstDate: DateTime(2020),
-                          lastDate: DateTime(2100),
-                          onDateSaved: (date) => _calendarDate = date,
+            Center(
+              child: SizedBox(
+                width: 320,
+                child: Column(
+                  children: [
+                    Text(
+                      _date == null
+                          ? 'Due date (required)'
+                          : 'Due ${workDate(_date)}',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    IgnorePointer(
+                      ignoring: widget.saving,
+                      child: CalendarDatePicker(
+                        initialDate: widget.initialDate,
+                        firstDate: DateTime(
+                          (widget.initialDate?.year ?? 2020).clamp(1, 2020),
                         ),
-                      )
-                    : CalendarDatePicker(
-                        initialDate: _calendarDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                        onDateChanged: (date) => _calendarDate = date,
+                        lastDate: DateTime(
+                          (widget.initialDate?.year ?? 2100).clamp(2100, 9999),
+                          12,
+                          31,
+                        ),
+                        onDateChanged: (date) => setState(() => _date = date),
                       ),
+                    ),
+                  ],
+                ),
               ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _calendarDate = null;
-                      _enterDate = false;
-                    }),
-                    child: const Text('Cancel date selection'),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _enterDate = !_enterDate),
-                    child: Text(_enterDate ? 'Use calendar' : 'Enter date'),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      if (_enterDate) {
-                        final form = _dateForm.currentState!;
-                        if (!form.validate()) return;
-                        form.save();
-                      }
-                      setState(() {
-                        _date = _calendarDate;
-                        _calendarDate = null;
-                        _enterDate = false;
-                      });
-                    },
-                    child: const Text('Select date'),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ],
         ),
       ),
@@ -2639,11 +2980,7 @@ class _AssignmentPageState extends State<_AssignmentPage> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed:
-              _userId == null ||
-                  _date == null ||
-                  widget.saving ||
-                  _calendarDate != null
+          onPressed: _userId == null || _date == null || widget.saving
               ? null
               : () {
                   if (!_form.currentState!.validate()) return;

@@ -8,6 +8,7 @@ class CpmsFormPage extends StatelessWidget {
     required this.actions,
     this.icon,
     this.automaticallyImplyLeading = true,
+    this.inline = false,
   });
 
   final Widget title;
@@ -15,10 +16,39 @@ class CpmsFormPage extends StatelessWidget {
   final List<Widget> actions;
   final IconData? icon;
   final bool automaticallyImplyLeading;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fields = [
+      content,
+      if (actions.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: 8,
+          overflowSpacing: 8,
+          children: actions,
+        ),
+      ],
+    ];
+    if (inline) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DefaultTextStyle(
+              style: theme.textTheme.titleMedium ?? const TextStyle(),
+              child: title,
+            ),
+            const SizedBox(height: 16),
+            ...fields,
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: automaticallyImplyLeading,
@@ -39,18 +69,7 @@ class CpmsFormPage extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
               padding: const EdgeInsets.all(24),
-              children: [
-                content,
-                if (actions.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  OverflowBar(
-                    alignment: MainAxisAlignment.end,
-                    spacing: 8,
-                    overflowSpacing: 8,
-                    children: actions,
-                  ),
-                ],
-              ],
+              children: fields,
             ),
           ),
         ),

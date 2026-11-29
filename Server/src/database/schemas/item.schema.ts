@@ -29,6 +29,7 @@ export type ItemDocument = Item & Document;
     transform: (_, ret: Record<string, any>) => {
       delete ret._id;
       delete ret.__v;
+      delete ret.sku;
       return ret;
     },
   },
@@ -40,8 +41,9 @@ export class Item {
   @Prop({ type: String, required: true })
   tenant_id: string;
 
-  @Prop({ type: String, required: true, trim: true, uppercase: true })
-  sku: string;
+  // Keep the existing unique index compatible with new and historical records.
+  @Prop({ type: String, default: uuidv4, select: false })
+  private sku: string;
 
   @Prop({ type: String, required: true, trim: true })
   item_name: string;

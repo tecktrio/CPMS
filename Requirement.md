@@ -137,7 +137,6 @@ StoreRooms {
 Item {
   item_id:                     UUID     // Unique item identifier
   tenant_id:                   UUID     // Multi-tenant reference
-  sku:                         String   // Unique product SKU per tenant
   item_name:                   String   // Product / Material title
   item_type:                   Enum     // RAW_MATERIAL | FINISHED_GOOD | PACKAGING
   measurement_unit:            Enum     // KILOGRAM | LITER | PIECE | CARTOON_BOX
@@ -267,7 +266,6 @@ Tenant admins create departments dynamically and allocate permissions chosen fro
   - `PUT    /items/:id` — Update item
   - `DELETE /items/:id` — Soft-delete / deactivate item
 - **Business Rules**:
-  - Enforces unique SKU per tenant.
   - Automatically triggers reorder alerts when available stock across all batches drops below `reorder_threshold_quantity`.
 
 ### 4.2 StoreRoom Management (`StoreRoomsController`)

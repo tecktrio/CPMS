@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../core/last_opened_po.dart';
 import '../../widgets/cpms_page_title.dart';
+import '../../widgets/po_search_controls.dart';
+
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/purchase_order_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -33,13 +40,33 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   String _searchQuery = '';
   String? _selectedOrderId;
   late String _selectedStatus = widget.initialStatus;
+  PoSort _sort = PoSort.newest;
+  bool _orderOpenedManually = false;
+  late final _lastOpened = LastOpenedPo(
+    account: context.read<TenantProvider>().apiClient.accountCacheKey,
+    tenant: context.read<TenantProvider>().activeTenant?.tenantId,
+    workspace: 'SALES',
+  );
 
   @override
   void initState() {
     super.initState();
+    if (widget.embedded) unawaited(_restoreLastOrder());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _refreshData();
     });
+  }
+
+  Future<void> _restoreLastOrder() async {
+    final id = await _lastOpened.read();
+    if (!mounted || _orderOpenedManually || id == null) return;
+    setState(() => _selectedOrderId = id);
+  }
+
+  void _selectOrder(String id) {
+    _orderOpenedManually = true;
+    unawaited(_lastOpened.remember(id));
+    setState(() => _selectedOrderId = id);
   }
 
   @override
@@ -50,10 +77,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
 
   Future<void> _refreshData() async {
     final prov = context.read<PurchaseOrderProvider>();
-    await Future.wait([
-      prov.loadPurchaseOrders(),
-      prov.loadCustomers(),
-    ]);
+    await Future.wait([prov.loadPurchaseOrders(), prov.loadCustomers()]);
   }
 
   Color _getStatusBg(String status) {
@@ -107,24 +131,64 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     final poProvider = context.watch<PurchaseOrderProvider>();
     final tenant = context.watch<TenantProvider>();
     final isAdmin = tenant.isTenantAdmin;
-    final canCreatePo = isAdmin || tenant.hasPermission(AppPermissions.poCreate);
+    final canCreatePo =
+        isAdmin || tenant.hasPermission(AppPermissions.poCreate);
     final isSupervisor = tenant.isUserInSupervisorDepartment;
-    final allOrders = poProvider.purchaseOrders.where((order) =>
-        order.tenantId == tenant.activeTenant?.tenantId &&
-        (!isSupervisor || order.wasConfirmed));
+    final allOrders = poProvider.purchaseOrders.where(
+      (order) =>
+          order.tenantId == tenant.activeTenant?.tenantId &&
+          (!isSupervisor || order.wasConfirmed),
+    );
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 700;
 
     final filteredOrders = allOrders.where((po) {
-      final matchesSearch = po.poNumber
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
+      final matchesSearch =
+          po.poNumber.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           po.customerName.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesStatus =
-          _selectedStatus == 'ALL' || po.status.toUpperCase() == _selectedStatus;
+          _selectedStatus == 'ALL' ||
+          po.status.toUpperCase() == _selectedStatus;
       return matchesSearch && matchesStatus;
     }).toList();
+
+    if (!isAdmin) {
+      filteredOrders.sort(
+        (a, b) => _sort.compare(a.poDate, a.poNumber, b.poDate, b.poNumber),
+      );
+    }
+    final selected = allOrders
+        .where((po) => po.poId == _selectedOrderId)
+        .firstOrNull;
+    if (widget.embedded && !split && selected != null) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _selectedOrderId = null);
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _selectedOrderId = null),
+                icon: const Icon(Icons.chevron_left),
+                label: const Text('Purchase orders'),
+              ),
+            ),
+            Expanded(
+              child: PurchaseOrderDetailScreen(
+                key: ValueKey(selected.poId),
+                poId: selected.poId,
+                embedded: true,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     final inProductionCount = allOrders
         .where((po) => po.status.toUpperCase() == 'IN_PRODUCTION')
@@ -133,6 +197,8 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     final splitOrders = split
         ? _splitOrders(
             filteredOrders,
+            selected,
+            isAdmin,
             poProvider.isLoading && allOrders.isEmpty,
             isSupervisor,
           )
@@ -168,44 +234,47 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           child: Column(
             children: [
               // Search & Filter Controls
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  isWide ? 24 : 16,
-                  8,
-                  isWide ? 24 : 16,
-                  10,
-                ),
-                child: isWide
-                    ? Row(
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: _buildSearchBar(),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      isWide ? 24 : 16,
+                      8,
+                      isWide ? 24 : 16,
+                      10,
+                    ),
+                    child: !isAdmin
+                        ? _buildSearchControls(isSupervisor)
+                        : isWide
+                        ? Row(
+                            children: [
+                              Expanded(flex: 5, child: _buildSearchBar()),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                flex: 6,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: _buildStatusChipsRow(
+                                    isSupervisor: isSupervisor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildSearchBar(),
+                              const SizedBox(height: 10),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: _buildStatusChipsRow(
+                                  isSupervisor: isSupervisor,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            flex: 6,
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: _buildStatusChipsRow(isSupervisor: isSupervisor),
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildSearchBar(),
-                          const SizedBox(height: 10),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: _buildStatusChipsRow(isSupervisor: isSupervisor),
-                          ),
-                        ],
-                      ),
-              ),
+                  ),
 
-              // Metrics Banner (Total Orders & Total Cartons - Uber Style)
+                  // Metrics Banner (Total Orders & Total Cartons - Uber Style)
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: isWide ? 24 : 16,
@@ -354,38 +423,38 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
               ),
 
               // Active Orders Section Header
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  isWide ? 24 : 16,
-                  16,
-                  isWide ? 24 : 16,
-                  8,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text(
-                      'ACTIVE ORDERS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF71717A),
-                        letterSpacing: 0.5,
-                      ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      isWide ? 24 : 16,
+                      16,
+                      isWide ? 24 : 16,
+                      8,
                     ),
-                    Text(
-                      'Sorted by Date',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF71717A),
-                      ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'ACTIVE ORDERS',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF71717A),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Text(
+                          isAdmin ? 'Sorted by Date' : _sort.label,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF71717A),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
 
-              // Orders List / Grid
+                  // Orders List / Grid
               Expanded(
                 child: poProvider.isLoading && allOrders.isEmpty
                     ? const Center(
@@ -511,27 +580,30 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
 
   Widget _splitOrders(
     List<PurchaseOrderModel> orders,
+    PurchaseOrderModel? selected,
+    bool isAdmin,
     bool loading,
     bool isSupervisor,
   ) {
-    final selected = orders.where((po) => po.poId == _selectedOrderId).firstOrNull;
     return OrderSplitView(
       orders: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildSearchBar(),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: _buildStatusChipsRow(isSupervisor: isSupervisor),
-                ),
-              ],
-            ),
+            child: !isAdmin
+                ? _buildSearchControls(isSupervisor)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildSearchBar(),
+                      const SizedBox(height: 10),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: _buildStatusChipsRow(isSupervisor: isSupervisor),
+                      ),
+                    ],
+                  ),
           ),
           Expanded(
             child: loading
@@ -546,7 +618,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                         if (orders.isEmpty) {
                           return const Padding(
                             padding: EdgeInsets.all(16),
-                            child: Text('No purchase orders match your filters.'),
+                            child: Text(
+                              'No purchase orders match your filters.',
+                            ),
                           );
                         }
                         final order = orders[index];
@@ -559,9 +633,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           subtitle: Text(
                             '${order.customerName} · ${order.status.replaceAll('_', ' ').toLowerCase()}',
                           ),
-                          onTap: () => setState(() {
-                            _selectedOrderId = order.poId;
-                          }),
+                          onTap: () => _selectOrder(order.poId),
                         );
                       },
                     ),
@@ -578,6 +650,15 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
             ),
     );
   }
+
+  Widget _buildSearchControls(bool isSupervisor) => PoSearchControls(
+    search: _buildSearchBar(),
+    stage: _selectedStatus,
+    sort: _sort,
+    showDraft: !isSupervisor,
+    onStageChanged: (value) => setState(() => _selectedStatus = value),
+    onSortChanged: (value) => setState(() => _sort = value),
+  );
 
   Widget _buildSearchBar() {
     return CpmsSearchBar(
@@ -747,6 +828,10 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         hoverColor: const Color(0xFFF1F5F9),
         splashColor: const Color(0xFFE2E8F0),
         onTap: () {
+          if (widget.embedded) {
+            _selectOrder(po.poId);
+            return;
+          }
           Navigator.push(
             context,
             MaterialPageRoute(

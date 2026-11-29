@@ -61,7 +61,6 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
       final matchesSearch = item.itemName
               .toLowerCase()
               .contains(_searchQuery.toLowerCase()) ||
-          item.sku.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.specification.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCat =
           _selectedCategory == 'ALL' || item.itemType == _selectedCategory;
@@ -110,7 +109,6 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
       final matchesSearch = item.itemName
               .toLowerCase()
               .contains(_searchQuery.toLowerCase()) ||
-          item.sku.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.specification.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCat =
           _selectedCategory == 'ALL' || item.itemType == _selectedCategory;

@@ -326,7 +326,6 @@ class ItemIngredientModel {
 class ItemModel {
   final String itemId;
   final String tenantId;
-  final String sku;
   final String itemName;
   final String itemType;
   final String measurementUnit;
@@ -349,7 +348,6 @@ class ItemModel {
   ItemModel({
     required this.itemId,
     required this.tenantId,
-    required this.sku,
     required this.itemName,
     required this.itemType,
     required this.measurementUnit,
@@ -373,7 +371,6 @@ class ItemModel {
   ItemModel copyWith({
     String? itemId,
     String? tenantId,
-    String? sku,
     String? itemName,
     String? itemType,
     String? measurementUnit,
@@ -404,7 +401,6 @@ class ItemModel {
     return ItemModel(
       itemId: itemId ?? this.itemId,
       tenantId: tenantId ?? this.tenantId,
-      sku: sku ?? this.sku,
       itemName: itemName ?? this.itemName,
       itemType: itemType ?? this.itemType,
       measurementUnit: measurementUnit ?? this.measurementUnit,
@@ -463,7 +459,6 @@ class ItemModel {
   Map<String, dynamic> toJson() => {
         'item_id': itemId,
         'tenant_id': tenantId,
-        'sku': sku,
         'item_name': itemName,
         'item_type': itemType,
         'measurement_unit': measurementUnit,
@@ -510,7 +505,6 @@ class ItemModel {
     return ItemModel(
       itemId: json['item_id'] ?? '',
       tenantId: json['tenant_id'] ?? '',
-      sku: json['sku'] ?? '',
       itemName: json['item_name'] ?? '',
       itemType: json['item_type'] ?? 'RAW_MATERIAL',
       measurementUnit: json['measurement_unit'] ?? 'KILOGRAM',
@@ -540,7 +534,6 @@ class StockBatchModel {
   final String tenantId;
   final String itemId;
   final String? itemName;
-  final String? itemSku;
   final String batchNumber;
   final String storeRoomId;
   final String? storeRoomCode;
@@ -556,7 +549,6 @@ class StockBatchModel {
     required this.tenantId,
     required this.itemId,
     this.itemName,
-    this.itemSku,
     required this.batchNumber,
     required this.storeRoomId,
     this.storeRoomCode,
@@ -583,7 +575,6 @@ class StockBatchModel {
       tenantId: json['tenant_id'] ?? '',
       itemId: json['item_id'] ?? '',
       itemName: json['item_name'],
-      itemSku: json['item_sku'],
       batchNumber: json['batch_number'] ?? '',
       storeRoomId: json['store_room_id'] ?? '',
       storeRoomCode: json['store_room_code'],
@@ -1091,7 +1082,6 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   Future<bool> createItem({
-    String? sku,
     required String itemName,
     required String itemType,
     required String measurementUnit,
@@ -1104,16 +1094,12 @@ class InventoryProvider extends ChangeNotifier {
     List<ItemIngredientModel>? ingredients,
   }) async {
     final cleanName = itemName.trim();
-    final cleanSku = (sku != null && sku.trim().isNotEmpty)
-        ? sku.trim().toUpperCase()
-        : 'ITEM-${DateTime.now().millisecondsSinceEpoch}';
     final tempId = 'item_${DateTime.now().millisecondsSinceEpoch}';
 
     // 1. INSTANT OPTIMISTIC INSERTION
     final optimisticItem = ItemModel(
       itemId: tempId,
       tenantId: apiClient.activeTenantId ?? '',
-      sku: cleanSku,
       itemName: cleanName,
       itemType: itemType,
       measurementUnit: measurementUnit,
@@ -1136,7 +1122,6 @@ class InventoryProvider extends ChangeNotifier {
 
     // 2. ENQUEUE FOR BACKGROUND LIVE SYNC
     final body = <String, dynamic>{
-      'sku': cleanSku,
       'item_name': cleanName,
       'item_type': itemType,
       'measurement_unit': measurementUnit,

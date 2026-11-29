@@ -639,7 +639,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final newItem = PurchaseOrderItemModel(
       itemId: selected.itemId,
       itemName: selected.itemName,
-      sku: selected.sku,
       specification: selected.specification,
       packetPerCarton: p,
       cartons: c,
@@ -763,7 +762,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
             final q = itemSearchQuery.toLowerCase();
             return q.isEmpty ||
                 i.itemName.toLowerCase().contains(q) ||
-                i.sku.toLowerCase().contains(q) ||
                 i.specification.toLowerCase().contains(q);
           }).toList();
 
@@ -1210,7 +1208,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         final newItem = PurchaseOrderItemModel(
                           itemId: selectedCatalogItem!.itemId,
                           itemName: selectedCatalogItem!.itemName,
-                          sku: selectedCatalogItem!.sku,
                           specification: selectedCatalogItem!.specification,
                           packetPerCarton: p,
                           cartons: c,
@@ -1251,7 +1248,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       final q = _itemSearchFilter.toLowerCase();
       if (q.isEmpty) return false;
       return i.itemName.toLowerCase().contains(q) ||
-          i.sku.toLowerCase().contains(q) ||
           i.specification.toLowerCase().contains(q);
     }).take(10).toList();
 

@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsArray,
   IsBoolean,
@@ -15,13 +15,11 @@ import {
 } from '../../../database/schemas/item.schema';
 
 export class CreateItemDto {
-  @ApiProperty({
-    example: 'RM-FLOUR-001',
-    description: 'Unique product/material SKU identifier within tenant',
-  })
+  // Accepted from older clients for backward compatibility.
+  @ApiHideProperty()
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  sku: string;
+  sku?: string;
 
   @ApiProperty({
     example: 'Organic Wheat Flour',

@@ -847,7 +847,6 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         orElse: () => ItemModel(
           itemId: sri.itemId,
           tenantId: currentRoom.tenantId,
-          sku: '',
           itemName: sri.itemId,
           itemType: 'FINISHED GOOD',
           measurementUnit: 'UNIT',
@@ -863,7 +862,6 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         final q = _itemSearchQuery.toLowerCase();
         final divName = currentRoom.displayDivisionName(sri);
         final matches = item.itemName.toLowerCase().contains(q) ||
-            item.sku.toLowerCase().contains(q) ||
             item.specification.toLowerCase().contains(q) ||
             divName.toLowerCase().contains(q) ||
             sri.division.toLowerCase().contains(q);
@@ -889,8 +887,8 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
 
     // Sort items
     filteredItems.sort((a, b) {
-      final itemA = inventory.items.firstWhere((i) => i.itemId == a.itemId, orElse: () => ItemModel(itemId: a.itemId, tenantId: '', sku: '', itemName: a.itemId, itemType: '', measurementUnit: '', reorderThresholdQuantity: 0, totalAvailableStock: 0, isBelowReorderThreshold: false, reorderShortfallQuantity: 0, isActive: true));
-      final itemB = inventory.items.firstWhere((i) => i.itemId == b.itemId, orElse: () => ItemModel(itemId: b.itemId, tenantId: '', sku: '', itemName: b.itemId, itemType: '', measurementUnit: '', reorderThresholdQuantity: 0, totalAvailableStock: 0, isBelowReorderThreshold: false, reorderShortfallQuantity: 0, isActive: true));
+      final itemA = inventory.items.firstWhere((i) => i.itemId == a.itemId, orElse: () => ItemModel(itemId: a.itemId, tenantId: '', itemName: a.itemId, itemType: '', measurementUnit: '', reorderThresholdQuantity: 0, totalAvailableStock: 0, isBelowReorderThreshold: false, reorderShortfallQuantity: 0, isActive: true));
+      final itemB = inventory.items.firstWhere((i) => i.itemId == b.itemId, orElse: () => ItemModel(itemId: b.itemId, tenantId: '', itemName: b.itemId, itemType: '', measurementUnit: '', reorderThresholdQuantity: 0, totalAvailableStock: 0, isBelowReorderThreshold: false, reorderShortfallQuantity: 0, isActive: true));
       return _sortAscending
           ? itemA.itemName.compareTo(itemB.itemName)
           : itemB.itemName.compareTo(itemA.itemName);
@@ -1413,7 +1411,6 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                 orElse: () => ItemModel(
                                   itemId: sri.itemId,
                                   tenantId: currentRoom.tenantId,
-                                  sku: '',
                                   itemName: sri.itemId,
                                   itemType: 'FINISHED GOOD',
                                   measurementUnit: 'UNIT',
@@ -1656,9 +1653,8 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
       if (_searchQuery.isNotEmpty) {
         final q = _searchQuery.toLowerCase();
         final matchName = item.itemName.toLowerCase().contains(q);
-        final matchSku = item.sku.toLowerCase().contains(q);
         final matchSpec = item.specification.toLowerCase().contains(q);
-        if (!matchName && !matchSku && !matchSpec) return false;
+        if (!matchName && !matchSpec) return false;
       }
       return true;
     }).toList();

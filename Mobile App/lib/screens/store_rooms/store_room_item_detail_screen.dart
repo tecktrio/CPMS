@@ -396,7 +396,6 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
       orElse: () => ItemModel(
         itemId: widget.itemId,
         tenantId: currentRoom.tenantId,
-        sku: '',
         itemName: widget.itemId,
         itemType: 'FINISHED GOOD',
         measurementUnit: 'UNIT',

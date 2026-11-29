@@ -32,7 +32,7 @@ src/
 │       ├── tenant.schema.ts         # Tenants entity (UUIDv4)
 │       ├── tenant-membership.schema.ts # TenantMemberships mapping
 │       ├── store-room.schema.ts     # StoreRooms (cold room capacity & temp)
-│       ├── item.schema.ts           # Item (SKU, measurement unit, reorder threshold)
+│       ├── item.schema.ts           # Item (measurement unit, reorder threshold)
 │       ├── stock-batch.schema.ts    # StockBatch (FEFO expiry tracking & location)
 │       └── otp-record.schema.ts     # OTP records with TTL auto-cleanup
 └── modules/
@@ -134,7 +134,7 @@ Open **[http://localhost:3000/api/docs](http://localhost:3000/api/docs)** in you
 *Requires Bearer Token & `X-Tenant-ID: <UUID>` header*
 - `GET    /items` — List items with current stock count & reorder shortfall alerts
 - `GET    /items/:id` — Item details with active batches sorted by FEFO
-- `POST   /items` — Create item (enforces unique SKU per tenant)
+- `POST   /items` — Create item
 - `PUT    /items/:id` — Update item properties
 - `DELETE /items/:id` — Delete item (blocks if active stock batches exist)
 

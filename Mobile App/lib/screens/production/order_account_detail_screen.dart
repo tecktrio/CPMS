@@ -182,7 +182,7 @@ class _AccountOrder extends StatelessWidget {
             for (final item in order.items)
               Card(
                 child: ListTile(
-                  title: Text('${item.itemName} · ${item.sku}'),
+                  title: Text(item.itemName),
                   subtitle: Text(
                     [
                       item.specification,
