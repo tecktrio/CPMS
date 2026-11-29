@@ -49,9 +49,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
   Widget build(BuildContext context) {
     final inventory = context.watch<InventoryProvider>();
     final tenant = context.watch<TenantProvider>();
-    final isAdmin = tenant.isTenantAdmin;
-    final canCreate =
-        isAdmin;
+    final canCreate = tenant.isTenantAdmin ||
+        tenant.hasPermission(AppPermissions.storeroomCreate);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 700;

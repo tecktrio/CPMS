@@ -183,6 +183,22 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
       }
     }
 
+    final managementActions = [
+      if (widget.workspace == DepartmentWorkspace.export &&
+          tenant.hasPermission(AppPermissions.poRead))
+        (
+          'Manage purchase orders',
+          Icons.receipt_long_outlined,
+          const PurchaseOrdersListScreen(),
+        ),
+      if (widget.workspace == DepartmentWorkspace.productionManager) ...[
+        if (tenant.hasPermission(AppPermissions.itemRead))
+          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+        if (tenant.hasPermission(AppPermissions.storeroomRead))
+          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
+      ],
+    ];
+
     final workspaceShell = Column(
       children: [
         Material(
@@ -210,6 +226,25 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             ),
           ),
         ),
+        if (managementActions.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                children: [
+                  for (final (label, icon, screen) in managementActions)
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => screen),
+                      ),
+                      icon: Icon(icon, size: 18),
+                      label: Text(label),
+                    ),
+                ],
+              ),
+            ),
+          ),
         const Divider(height: 1),
         Expanded(child: workspaceBody),
       ],

@@ -10,6 +10,7 @@ class AppPermissions {
   // Store Rooms / Cold Storage
   static const String storeroomCreate = 'permission.storeroom.create';
   static const String storeroomRead = 'permission.storeroom.read';
+  static const String storeroomManage = 'permission.storeroom.manage';
   static const String storeroomUpdate = 'permission.storeroom.update';
   static const String storeroomDelete = 'permission.storeroom.delete';
 

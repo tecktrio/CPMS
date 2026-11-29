@@ -33,6 +33,8 @@ class StoreRoomItemDetailScreen extends StatefulWidget {
 }
 
 class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
+  bool _removing = false;
+
   void _showEditQuantityDialog(
     ItemModel item,
     StoreRoomItemModel sri,
@@ -299,62 +301,55 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
     ));
   }
 
-  void _confirmRemoveItem(
-    ItemModel item,
-    StoreRoomModel room,
-  ) {
+  Future<void> _confirmRemoveItem(ItemModel item, StoreRoomModel room) async {
+    if (_removing) return;
     final inventory = context.read<InventoryProvider>();
-
-    openCpmsPage(
+    final confirmed = await openCpmsPage<bool>(
       context: context,
       builder: (ctx) => CpmsFormPage(
-        title: const Text(
-          'Remove from Store Room?',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
+        title: const Text('Remove from Store Room?'),
         content: Text(
-          'Are you sure you want to remove "${item.itemName}" from "${room.roomName}"? The item will remain safe in your organization catalog.',
-          style: const TextStyle(
-              fontSize: 14, color: Color(0xFF64748B), height: 1.4),
+          'Remove "${item.itemName}" from all sections of "${room.roomName}"? '
+          'The item will remain in the product catalog.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel',
-                style: TextStyle(color: Color(0xFF64748B))),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6)),
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final ok = await inventory.removeItemFromStoreRoom(
-                storeRoomId: room.storeRoomId,
-                itemId: item.itemId,
-              );
-              if (mounted) {
-                if (ok) {
-                  Navigator.pop(context);
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(inventory.errorMessage ?? 'Failed to remove item'),
-                      backgroundColor: Colors.red.shade700,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Remove Item',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Remove Item'),
           ),
         ],
       ),
     );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _removing = true);
+    final removed = await inventory.removeItemFromStoreRoom(
+      storeRoomId: room.storeRoomId,
+      itemId: item.itemId,
+    );
+    if (!mounted) return;
+    setState(() => _removing = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          removed
+              ? 'Item removed from ${room.roomName}.'
+              : inventory.errorMessage ?? 'Could not remove the item.',
+        ),
+      ),
+    );
+    if (removed && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -364,7 +359,6 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
     final isAdmin = tenant.isTenantAdmin;
     final canUpdate =
         isAdmin || tenant.hasPermission(AppPermissions.storeroomUpdate);
-    final canRemoveItem = canUpdate;
 
     final currentRoom = inventory.storeRooms.firstWhere(
       (r) => r.storeRoomId == widget.storeRoomId,
@@ -379,16 +373,16 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
       ),
     );
 
-    final sri = currentRoom.items.firstWhere(
+    final roomItem = currentRoom.items.where(
       (it) => it.itemId == widget.itemId &&
           (_divisionId == null ||
               (currentRoom.divisionForItem(it)?.divisionId ?? it.divisionId) == _divisionId),
-      orElse: () => StoreRoomItemModel(
-        itemId: widget.itemId,
-        division: '',
-        quantity: 0.0,
-        minCount: 0.0,
-      ),
+    ).firstOrNull;
+    final sri = roomItem ?? StoreRoomItemModel(
+      itemId: widget.itemId,
+      division: '',
+      quantity: 0.0,
+      minCount: 0.0,
     );
 
     final item = inventory.items.firstWhere(
@@ -443,6 +437,8 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
             ),
             Text(
               '${currentRoom.roomName} • ${currentRoom.displayDivisionName(sri)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFF64748B),
                 fontSize: 12,
@@ -452,6 +448,17 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
           ],
         ),
         actions: [
+          if (canUpdate && (roomItem != null || _removing))
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: _removing
+                  ? null
+                  : () => _confirmRemoveItem(item, currentRoom),
+              icon: const Icon(Icons.remove_circle_outline),
+              label: Text(_removing ? 'Removing…' : 'Remove'),
+            ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert, color: Colors.black),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -467,8 +474,6 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                   context,
                   MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
                 );
-              } else if (val == 'remove_item' && canRemoveItem) {
-                _confirmRemoveItem(item, currentRoom);
               }
             },
             itemBuilder: (ctx) => [
@@ -515,19 +520,6 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                   ],
                 ),
               ),
-              if (canRemoveItem) ...[
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                  value: 'remove_item',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
-                      SizedBox(width: 10),
-                      Text('Remove from Store Room', style: TextStyle(color: Color(0xFFDC2626))),
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ],

@@ -200,7 +200,7 @@ class _ManagePackagingMaterialsModalState
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'WARNING: There are $count packing material item(s) currently registered with name "${material.name}". If you delete this packaging material, these $count item(s) will also be permanently deleted!',
+                        'WARNING: There are $count packing material item(s) currently registered with name "${material.name}". If you delete this packaging material, these $count item(s) will also be permanently deleted. Any reference to those items blocks deletion.',
                         style: const TextStyle(
                           color: Color(0xFF991B1B),
                           fontWeight: FontWeight.w700,

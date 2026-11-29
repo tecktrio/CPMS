@@ -121,9 +121,15 @@ export class PurchaseOrdersService {
 
   // ===================== PURCHASE ORDERS =====================
 
-  async createPurchaseOrder(tenantId: string, dto: CreatePurchaseOrderDto, userId: string, salesOnly = false) {
-    if (salesOnly && dto.status !== undefined && dto.status !== PurchaseOrderStatus.DRAFT) {
-      throw new BadRequestException('Sales must create purchase orders as drafts');
+  async createPurchaseOrder(
+    tenantId: string,
+    dto: CreatePurchaseOrderDto,
+    userId: string,
+    draftWorkflow = false,
+    department = 'Sales',
+  ) {
+    if (draftWorkflow && dto.status !== undefined && dto.status !== PurchaseOrderStatus.DRAFT) {
+      throw new BadRequestException(`${department} must create purchase orders as drafts`);
     }
 
     const poNum = dto.po_number.trim().toUpperCase();
@@ -204,7 +210,7 @@ export class PurchaseOrdersService {
       notes: dto.notes?.trim() || '',
       activity: [{
         user_id: userId,
-        department: 'Sales',
+        department,
         action: 'Created purchase order',
         detail: dto.status || PurchaseOrderStatus.DRAFT,
         at: new Date(),
@@ -241,13 +247,14 @@ export class PurchaseOrdersService {
     poId: string,
     dto: UpdatePurchaseOrderDto,
     userId: string,
-    salesOnly = false,
+    draftWorkflow = false,
+    department = 'Sales',
   ) {
     const po = await this.findOnePurchaseOrder(tenantId, poId);
 
-    if (salesOnly && dto.status !== undefined && dto.status !== po.status &&
+    if (draftWorkflow && dto.status !== undefined && dto.status !== po.status &&
         (po.status !== PurchaseOrderStatus.DRAFT || dto.status !== PurchaseOrderStatus.CONFIRMED)) {
-      throw new BadRequestException('Sales can only confirm a draft purchase order');
+      throw new BadRequestException(`${department} can only confirm a draft purchase order`);
     }
 
     if (dto.po_number && dto.po_number.trim().toUpperCase() !== po.po_number) {
@@ -341,7 +348,7 @@ export class PurchaseOrdersService {
 
     po.activity.push({
       user_id: userId,
-      department: 'Sales',
+      department,
       action: 'Updated purchase order',
       detail: previousStatus === po.status ? '' : `${previousStatus} → ${po.status}`,
       at: new Date(),

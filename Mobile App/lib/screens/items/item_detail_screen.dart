@@ -117,7 +117,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
         ),
         content: Text(
-          'Are you sure you want to permanently delete "${item.itemName}"? Note that an item can only be deleted if its remaining stock is zero.',
+          'Are you sure you want to permanently delete "${item.itemName}"? The item can only be deleted if no other records reference it.',
           style: const TextStyle(
             fontSize: 14,
             color: Color(0xFF64748B),

@@ -1,4 +1,5 @@
 import 'package:cpms_mobile/screens/departments/departments_list_screen.dart';
+import 'package:cpms_mobile/screens/items/items_list_screen.dart';
 import 'package:cpms_mobile/screens/departments/update_user_departments_screen.dart';
 import 'package:cpms_mobile/widgets/cpms_form_page.dart';
 import 'package:cpms_mobile/widgets/po_search_controls.dart';
@@ -205,6 +206,113 @@ void main() {
     expect(find.text('Sales User'), findsNothing);
   });
 
+
+  testWidgets('Production Manager can open item and store room management', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final client = _WorkClient();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TenantProvider>(
+            create: (_) => _WorkspaceTenant(client, 'Production Manager', {
+              AppPermissions.productionRead,
+              AppPermissions.itemRead,
+              AppPermissions.itemCreate,
+              AppPermissions.storeroomRead,
+              AppPermissions.storeroomCreate,
+            }),
+          ),
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => _SettingsAuth(apiClient: client),
+          ),
+          ChangeNotifierProvider<InventoryProvider>(
+            create: (_) => InventoryProvider(apiClient: client),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: DepartmentWorkspaceView(
+              workspace: DepartmentWorkspace.productionManager,
+              onRefresh: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final open = find.text('Open Production Workspace');
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byType(OrderWorkScreen), findsOneWidget);
+
+    await tester.tap(find.text('Manage items'));
+    await tester.pumpAndSettle();
+    final items = find.byType(ItemsListScreen);
+    expect(items, findsOneWidget);
+    Navigator.of(tester.element(items)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Manage store rooms'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StoreRoomsListScreen), findsOneWidget);
+    expect(find.text('Create store room'), findsOneWidget);
+  });
+
+  testWidgets('Export can open purchase order management from dispatch', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final client = _WorkClient();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<TenantProvider>(
+            create: (_) => _WorkspaceTenant(client, 'Export', {
+              AppPermissions.exportRead,
+              AppPermissions.poRead,
+              AppPermissions.poCreate,
+              AppPermissions.poUpdate,
+            }),
+          ),
+          ChangeNotifierProvider<AuthProvider>(
+            create: (_) => _SettingsAuth(apiClient: client),
+          ),
+          ChangeNotifierProvider<PurchaseOrderProvider>(
+            create: (_) => PurchaseOrderProvider(apiClient: client),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: DepartmentWorkspaceView(
+              workspace: DepartmentWorkspace.export,
+              onRefresh: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final open = find.text('Open Export Workspace');
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.byType(OrderWorkScreen), findsOneWidget);
+
+    await tester.tap(find.text('Manage purchase orders'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PurchaseOrdersListScreen), findsOneWidget);
+    expect(find.text('PO-124'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
 
   testWidgets('Settings uses two columns on tablets and desktop', (
     tester,

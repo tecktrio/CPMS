@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PurchaseOrderStatus } from '../src/database/schemas/purchase-order.schema';
 import { CreatePurchaseOrderDto } from '../src/modules/purchase-orders/dtos/purchase-order.dto';
+import { PurchaseOrdersController } from '../src/modules/purchase-orders/purchase-orders.controller';
 import { PurchaseOrdersService } from '../src/modules/purchase-orders/purchase-orders.service';
 import { OrderWorkController } from '../src/modules/purchase-orders/order-work.controller';
 import { ItemAssignmentStage, OrderWorkService } from '../src/modules/purchase-orders/order-work.service';
@@ -95,6 +96,25 @@ test('export receives counts and basic order details without line or customer ad
   assert.equal('packed_cartons' in result && result.packed_cartons, 4);
   assert.equal('items' in result, false);
   assert.equal('customer_address' in result, false);
+});
+
+test('Export PO management preserves the order status workflow', async () => {
+  const controller = new PurchaseOrdersController(new PurchaseOrdersService(
+    null,
+    { findOne: async () => ({ status: PurchaseOrderStatus.CONFIRMED }) } as never,
+  ));
+  const request = { department_codes: ['EXPORT'] };
+
+  await assert.rejects(
+    controller.createPO('tenant', { status: PurchaseOrderStatus.SHIPPED } as CreatePurchaseOrderDto,
+      'exporter', request),
+    /Export must create purchase orders as drafts/,
+  );
+  await assert.rejects(
+    controller.updatePO('tenant', 'po', { status: PurchaseOrderStatus.SHIPPED },
+      'exporter', request),
+    /Export can only confirm a draft purchase order/,
+  );
 });
 
 test('workflow selection cannot grant access to another department', () => {

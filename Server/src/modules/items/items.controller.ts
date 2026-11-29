@@ -153,10 +153,10 @@ export class ItemsController {
   @RequirePermissions('permission.item.delete')
   @ApiOperation({
     summary: 'Delete item',
-    description: 'Deletes item. Blocks if active inventory batches still exist for this item.',
+    description: 'Deletes a catalog item only when no other records reference it.',
   })
   @ApiResponse({ status: 200, description: 'Item deleted' })
-  @ApiResponse({ status: 400, description: 'Item has active batches in stock' })
+  @ApiResponse({ status: 409, description: 'The item is referenced by other records' })
   async remove(
     @CurrentTenant() tenantId: string,
     @Param('id') itemId: string,

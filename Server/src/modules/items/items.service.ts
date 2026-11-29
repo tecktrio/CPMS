@@ -25,6 +25,9 @@ import {
   StockBatchDocument,
   BatchStatus,
 } from '../../database/schemas/stock-batch.schema';
+import { PurchaseOrder, PurchaseOrderDocument } from '../../database/schemas/purchase-order.schema';
+import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
+import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
 import { CreateItemDto } from './dtos/create-item.dto';
 import { UpdateItemDto } from './dtos/update-item.dto';
 import {
@@ -65,6 +68,12 @@ export class ItemsService {
     @InjectModel(StockBatch.name)
     private readonly batchModel: Model<StockBatchDocument>,
     private readonly storageService: StorageService,
+    @InjectModel(PurchaseOrder.name)
+    private readonly purchaseOrderModel: Model<PurchaseOrderDocument>,
+    @InjectModel(ProductionAssignment.name)
+    private readonly assignmentModel: Model<ProductionAssignmentDocument>,
+    @InjectModel(QcReport.name)
+    private readonly qcReportModel: Model<QcReportDocument>,
   ) {}
 
   async create(tenantId: string, dto: CreateItemDto) {
@@ -256,6 +265,46 @@ export class ItemsService {
     return item;
   }
 
+  private async ensureItemsAreUnreferenced(tenantId: string, itemIds: string[]) {
+    if (itemIds.length === 0) return;
+    const scope = { tenant_id: tenantId };
+    const ids = { $in: itemIds };
+    const itemReference = { ...scope, item_id: ids };
+    const references = await Promise.all([
+      this.purchaseOrderModel.exists({ ...scope, 'items.item_id': ids }),
+      this.storeRoomModel.exists({
+        ...scope,
+        $or: [{ 'items.item_id': ids }, { item_ids: ids }],
+      }),
+      this.batchModel.exists(itemReference),
+      this.assignmentModel.exists(itemReference),
+      this.qcReportModel.exists(itemReference),
+      this.itemModel.exists({
+        ...scope,
+        $or: [
+          { 'ingredients.item_id': ids },
+          { ingredients: ids },
+          { packing_material: ids },
+        ],
+      }),
+    ]);
+
+    const sources = [
+      'purchase orders',
+      'store rooms',
+      'stock batches',
+      'production assignments',
+      'quality reports',
+      'other catalog items',
+    ];
+    const blockers = sources.filter((_, index) => references[index]);
+    if (blockers.length > 0) {
+      throw new ConflictException(
+        `Cannot delete catalog items while they are referenced by ${blockers.join(', ')}.`,
+      );
+    }
+  }
+
   async remove(tenantId: string, itemId: string) {
     const item = await this.itemModel.findOne({
       tenant_id: tenantId,
@@ -266,18 +315,12 @@ export class ItemsService {
       throw new NotFoundException('Item not found');
     }
 
-    // Delete image from S3 if present
-    if (item.image_url) {
+    await this.ensureItemsAreUnreferenced(tenantId, [itemId]);
+    const deleted = await this.itemModel.deleteOne({ tenant_id: tenantId, item_id: itemId });
+
+    if (deleted.deletedCount && item.image_url) {
       await this.storageService.deleteFile(item.image_url);
     }
-
-    // Clean up any remaining batch entries
-    await this.batchModel.deleteMany({
-      tenant_id: tenantId,
-      item_id: itemId,
-    });
-
-    await this.itemModel.deleteOne({ tenant_id: tenantId, item_id: itemId });
 
     return {
       message: 'Item deleted successfully',
@@ -424,15 +467,9 @@ export class ItemsService {
     });
 
     const itemIds = itemsToDelete.map((it) => it.item_id);
+    await this.ensureItemsAreUnreferenced(tenantId, itemIds);
 
-    // Delete associated batches and storage room slots
     if (itemIds.length > 0) {
-      await this.batchModel.deleteMany({
-        tenant_id: tenantId,
-        item_id: { $in: itemIds },
-      });
-
-      // Delete images if any
       for (const item of itemsToDelete) {
         if (item.image_url) {
           try {
@@ -621,13 +658,9 @@ export class ItemsService {
     });
 
     const itemIds = itemsToDelete.map((it) => it.item_id);
+    await this.ensureItemsAreUnreferenced(tenantId, itemIds);
 
     if (itemIds.length > 0) {
-      await this.batchModel.deleteMany({
-        tenant_id: tenantId,
-        item_id: { $in: itemIds },
-      });
-
       for (const item of itemsToDelete) {
         if (item.image_url) {
           try {

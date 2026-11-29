@@ -841,7 +841,8 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
     final tenant = context.watch<TenantProvider>();
     final isAdmin = tenant.isTenantAdmin;
     final canUpdate = isAdmin || tenant.hasPermission(AppPermissions.storeroomUpdate);
-    final canDelete = isAdmin;
+    final canManage = isAdmin || tenant.hasPermission(AppPermissions.storeroomManage);
+    final canDelete = isAdmin || tenant.hasPermission(AppPermissions.storeroomDelete);
 
     final currentRoom = inventory.storeRooms.firstWhere(
       (r) => r.storeRoomId == widget.room.storeRoomId,
@@ -1251,7 +1252,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                   },
                                   itemBuilder: (ctx) => [
                                     ...divisionsList.map((d) => PopupMenuItem<String>(value: d, child: Text(d, style: const TextStyle(fontSize: 13)))),
-                                    if (isAdmin) ...[
+                                    if (canManage) ...[
                                       const PopupMenuDivider(),
                                       const PopupMenuItem<String>(
                                         value: '__manage__',
@@ -1572,7 +1573,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
                         ),
-                      if (isAdmin)
+                      if (canManage)
                         FilledButton.icon(
                           onPressed: () => _showEditRoomBottomSheet(currentRoom),
                           icon: const Icon(Icons.edit_outlined, size: 16, color: Colors.white),

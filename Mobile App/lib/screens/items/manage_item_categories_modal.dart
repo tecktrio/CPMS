@@ -224,7 +224,7 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'WARNING: There are $count item(s) currently in this category. If you delete this category, these $count item(s) and their stock records will also be permanently deleted!',
+                        'WARNING: There are $count item(s) currently in this category. If you delete this category, these $count item(s) will also be permanently deleted. Any reference to those items blocks deletion.',
                         style: const TextStyle(
                           color: Color(0xFF991B1B),
                           fontWeight: FontWeight.w700,

@@ -301,7 +301,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
         content: Text(
-          'Are you sure you want to permanently delete "${widget.item.itemName}"? This action cannot be undone.',
+          'Are you sure you want to permanently delete "${widget.item.itemName}"? The item can only be deleted if no other records reference it.',
           style: const TextStyle(fontSize: 14, color: Color(0xFF64748B)),
         ),
         actions: [

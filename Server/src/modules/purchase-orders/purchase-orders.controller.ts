@@ -129,7 +129,9 @@ export class PurchaseOrdersController {
     @Req() request: { department_codes: string[] },
   ) {
     return this.poService.createPurchaseOrder(tenantId, dto, userId,
-      request.department_codes.includes('SALES') && !request.department_codes.includes('ADMINISTRATOR'),
+      !request.department_codes.includes('ADMINISTRATOR') &&
+        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT'),
+      request.department_codes.includes('EXPORT') ? 'Export' : 'Sales',
     );
   }
 
@@ -178,7 +180,9 @@ export class PurchaseOrdersController {
     @Req() request: { department_codes: string[] },
   ) {
     return this.poService.updatePurchaseOrder(tenantId, poId, dto, userId,
-      request.department_codes.includes('SALES') && !request.department_codes.includes('ADMINISTRATOR'),
+      !request.department_codes.includes('ADMINISTRATOR') &&
+        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT'),
+      request.department_codes.includes('EXPORT') ? 'Export' : 'Sales',
     );
   }
 
