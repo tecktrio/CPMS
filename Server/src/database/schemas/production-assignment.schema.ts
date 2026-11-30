@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
+import { CartonGroup, CartonGroupSchema } from './purchase-order.schema';
 
 export type ProductionAssignmentDocument = ProductionAssignment & Document;
 
@@ -75,6 +76,9 @@ export class ProductionAssignment {
 
   @Prop({ type: Number, min: 0 })
   assigned_packets?: number;
+
+  @Prop({ type: [CartonGroupSchema], default: undefined })
+  assigned_carton_groups?: CartonGroup[];
 
   @Prop({ type: Number, min: 0 })
   completed_packets?: number;

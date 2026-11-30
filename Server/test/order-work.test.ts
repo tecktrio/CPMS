@@ -108,6 +108,31 @@ test('production and QA receive packet counts on PO items', async () => {
   }
 });
 
+test('each operational department receives the same mixed carton breakdown', async () => {
+  const split = [{ cartons: 2, packets_per_carton: 8 }, { cartons: 2, packets_per_carton: 12 }];
+  const item = {
+    ...order.items[0], cartons: 10, packet_per_carton: 10, carton_splits: split,
+    packing_assignment: { user_id: 'my-user' },
+  };
+  const service = new OrderWorkService(
+    { find: () => query([{ ...order, items: [item] }]) } as never,
+    { find: () => query([assignment]) } as never,
+    null,
+    { find: () => query([]) } as never,
+    null, null,
+  );
+  const groups = [...split, { cartons: 6, packets_per_carton: 10 }];
+  for (const role of ['PRODUCTION_MANAGER', 'SUPERVISOR', 'QC', 'PACKER'] as const) {
+    const [result] = await service.list('tenant', 'my-user', role);
+    assert.ok('items' in result);
+    assert.deepEqual(result.items[0].carton_groups, groups);
+  }
+
+  const [exportOrder] = await service.list('tenant', 'my-user', 'EXPORT');
+  assert.ok('carton_breakdown' in exportOrder);
+  assert.deepEqual(exportOrder.carton_breakdown, [{ item_name: 'First', carton_groups: groups }]);
+});
+
 test('export receives counts and basic order details without line or customer address data', async () => {
   const service = work({ find: () => query([order]) });
   const [result] = await service.list('tenant', 'my-user', 'EXPORT');

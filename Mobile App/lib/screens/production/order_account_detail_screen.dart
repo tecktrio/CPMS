@@ -182,7 +182,10 @@ class _AccountOrder extends StatelessWidget {
                   subtitle: Text(
                     [
                       item.specification,
-                      '${item.cartons} cartons · ${item.packetPerCarton} packets per carton · ${item.totalPackets} packets',
+                      if (item.cartonSplits.isEmpty)
+                        '${item.cartons} cartons · ${item.packetPerCarton} packets per carton · ${item.totalPackets} packets'
+                      else
+                        '${item.cartons} cartons · ${item.totalPackets} packets · Carton split: ${item.cartonBreakdown}',
                       '${item.quantityPerPacket} ${item.unit} per packet',
                       '${item.completedCartons} produced · ${item.packedCartons} packed · ${item.shippedCartons} shipped',
                       workStatus(item.itemStatus),

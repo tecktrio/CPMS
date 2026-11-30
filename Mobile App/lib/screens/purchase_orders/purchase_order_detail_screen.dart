@@ -840,7 +840,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        '${item.packetPerCarton}',
+                                        item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : item.cartonBreakdown,
                                         textAlign: TextAlign.right,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
@@ -1460,6 +1460,8 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 4),
           purchaseOrderItemMetric('PACKETS', item.totalPackets),
+          if (item.cartonSplits.isNotEmpty)
+            Text('Carton split: ${item.cartonBreakdown}'),
           if (_expanded && item.specification.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(item.specification),

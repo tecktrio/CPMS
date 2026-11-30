@@ -61,6 +61,42 @@ class PurchaseOrderStockAllocation {
       );
 }
 
+class PurchaseOrderCartonGroup {
+  const PurchaseOrderCartonGroup(this.cartons, this.packetsPerCarton);
+
+  final int cartons;
+  final int packetsPerCarton;
+
+  int get packets => cartons * packetsPerCarton;
+
+  Map<String, int> toJson() => {
+    'cartons': cartons,
+    'packets_per_carton': packetsPerCarton,
+  };
+
+  static List<PurchaseOrderCartonGroup> fromList(Object? data) =>
+      (data as List? ?? const []).map((entry) => PurchaseOrderCartonGroup(
+        (entry['cartons'] as num).toInt(),
+        (entry['packets_per_carton'] as num).toInt(),
+      )).toList();
+
+  static List<PurchaseOrderCartonGroup> ordered(
+    int cartons, int packetsPerCarton, List<PurchaseOrderCartonGroup> splits,
+  ) {
+    final standard = cartons - splits.fold<int>(0, (sum, group) => sum + group.cartons);
+    return [
+      ...splits,
+      if (standard > 0) PurchaseOrderCartonGroup(standard, packetsPerCarton),
+    ];
+  }
+
+  static String describe(List<PurchaseOrderCartonGroup> groups) =>
+      groups.map((group) => '${group.cartons} × ${group.packetsPerCarton}').join(' · ');
+
+  static int totalPackets(List<PurchaseOrderCartonGroup> groups) =>
+      groups.fold(0, (sum, group) => sum + group.packets);
+}
+
 class PurchaseOrderItemModel {
   final String itemId;
   final String itemName;
@@ -68,6 +104,7 @@ class PurchaseOrderItemModel {
   final int packetPerCarton;
   final int cartons;
   final int totalPackets;
+  final List<PurchaseOrderCartonGroup> cartonSplits;
   final double quantityPerPacket;
   final List<PurchaseOrderStockAllocation> stockAllocations;
   final String unit;
@@ -87,6 +124,7 @@ class PurchaseOrderItemModel {
     required this.packetPerCarton,
     required this.cartons,
     int? totalPackets,
+    this.cartonSplits = const [],
     this.quantityPerPacket = 1.0,
     this.stockAllocations = const [],
     this.unit = '',
@@ -96,7 +134,13 @@ class PurchaseOrderItemModel {
     this.packedCartons = 0,
     this.shippedCartons = 0,
     this.itemStatus = 'PENDING',
-  }) : totalPackets = totalPackets ?? (packetPerCarton * cartons);
+  }) : totalPackets = totalPackets ?? PurchaseOrderCartonGroup.totalPackets(
+         PurchaseOrderCartonGroup.ordered(cartons, packetPerCarton, cartonSplits),
+       );
+
+  String get cartonBreakdown => PurchaseOrderCartonGroup.describe(
+    PurchaseOrderCartonGroup.ordered(cartons, packetPerCarton, cartonSplits),
+  );
 
   double get totalQuantity => totalPackets * quantityPerPacket;
   int get stockPackets => stockAllocations.fold(0, (sum, entry) => sum + entry.packets);
@@ -109,6 +153,7 @@ class PurchaseOrderItemModel {
         'packet_per_carton': packetPerCarton,
         'cartons': cartons,
         'total_packets': totalPackets,
+        'carton_splits': cartonSplits.map((group) => group.toJson()).toList(),
         'quantity_per_packet': quantityPerPacket,
         'stock_allocations': stockAllocations.map((entry) => entry.toJson()).toList(),
         'unit': unit,
@@ -121,6 +166,7 @@ class PurchaseOrderItemModel {
         'packet_per_carton': packetPerCarton,
         'cartons': cartons,
         'total_packets': totalPackets,
+        'carton_splits': cartonSplits.map((group) => group.toJson()).toList(),
         'quantity_per_packet': quantityPerPacket,
         'stock_allocations': stockAllocations.map((entry) => entry.toJson()).toList(),
         'unit': unit,
@@ -135,7 +181,7 @@ class PurchaseOrderItemModel {
   factory PurchaseOrderItemModel.fromJson(Map<String, dynamic> json) {
     final perCarton = (json['packet_per_carton'] as num?)?.toInt() ?? 0;
     final cartons = (json['cartons'] as num?)?.toInt() ?? 0;
-    final total = (json['total_packets'] as num?)?.toInt() ?? (perCarton * cartons);
+    final total = (json['total_packets'] as num?)?.toInt();
     final qtyPerPacket = (json['quantity_per_packet'] as num?)?.toDouble() ?? 1.0;
 
     return PurchaseOrderItemModel(
@@ -145,6 +191,7 @@ class PurchaseOrderItemModel {
       packetPerCarton: perCarton,
       cartons: cartons,
       totalPackets: total,
+      cartonSplits: PurchaseOrderCartonGroup.fromList(json['carton_splits']),
       quantityPerPacket: qtyPerPacket,
       stockAllocations: (json['stock_allocations'] as List? ?? const [])
           .map((entry) => PurchaseOrderStockAllocation.fromJson(entry as Map<String, dynamic>))

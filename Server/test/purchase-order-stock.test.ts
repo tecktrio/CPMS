@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import {
   productionCartonsForItem,
+  orderedCartonGroups,
   PurchaseOrderStatus,
 } from '../src/database/schemas/purchase-order.schema';
+import { assignMixedCartons, productionPacketTarget } from '../src/modules/production/production-completion';
 import { ProductionService } from '../src/modules/production/production.service';
 import { PurchaseOrdersService } from '../src/modules/purchase-orders/purchase-orders.service';
 
@@ -110,4 +112,36 @@ test('supervisor allocation cannot exceed the number of cartons that still need 
     target_date: '2027-01-04',
     assigned_cartons: 9,
   }), (error) => error instanceof BadRequestException && /remaining balance \(8 ctns\)/.test(error.message));
+});
+
+
+test('mixed cartons preserve their layout and calculate exact PO and supervisor packet totals', async () => {
+  const { service } = setupStockOrder();
+  const split = {
+    ...ordered, cartons: 20,
+    carton_splits: [{ cartons: 2, packets_per_carton: 8 }, { cartons: 2, packets_per_carton: 13 }],
+    stock_allocations: [{ store_room_id: 'dry', packets: 12 }],
+  };
+  const po = await service.updatePurchaseOrder('tenant', 'po', { items: [split] }, 'user');
+  const line = po.items[0];
+  assert.equal(line.total_packets, 202);
+  assert.deepEqual(orderedCartonGroups(line), [
+    ...split.carton_splits, { cartons: 16, packets_per_carton: 10 },
+  ]);
+  assert.equal(productionCartonsForItem(line), 19);
+  assert.equal(productionPacketTarget(line), 190);
+  const first = assignMixedCartons(line, [], 2);
+  assert.deepEqual(first, [
+    { cartons: 1, packets_per_carton: 4 }, { cartons: 1, packets_per_carton: 13 },
+  ]);
+  assert.deepEqual(assignMixedCartons(line, [{ assigned_carton_groups: first } as never], 2), [
+    { cartons: 1, packets_per_carton: 13 }, { cartons: 1, packets_per_carton: 10 },
+  ]);
+});
+
+test('split groups cannot exceed the quantity of cartons ordered', async () => {
+  const { service } = setupStockOrder();
+  await assert.rejects(service.updatePurchaseOrder('tenant', 'po', {
+    items: [{ ...ordered, carton_splits: [{ cartons: 11, packets_per_carton: 8 }] }],
+  }, 'user'), BadRequestException);
 });

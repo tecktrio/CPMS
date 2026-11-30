@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
 import '../../providers/production_provider.dart';
+import '../../providers/purchase_order_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../utils/file_downloader/file_downloader.dart';
 import '../dashboard/department_workspace.dart';
@@ -33,6 +34,9 @@ List<WorkRecord> workRecords(Object? value) =>
     (value as List? ?? const []).cast<WorkRecord>();
 
 String workText(WorkRecord record, String key) => record[key]?.toString() ?? '';
+
+String _cartonBreakdown(WorkRecord item, [String key = 'carton_groups']) =>
+    PurchaseOrderCartonGroup.describe(PurchaseOrderCartonGroup.fromList(item[key]));
 
 int _count(WorkRecord record, String key) =>
     (record[key] as num?)?.toInt() ?? 0;
@@ -1195,6 +1199,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       '${_count(item, 'total_packets')} ordered packets',
                       style: const TextStyle(color: Color(0xff566a85)),
                     ),
+                    if (item['carton_groups'] != null)
+                      Text('Carton split: ${_cartonBreakdown(item)}'),
                     const SizedBox(height: 10),
                     const Divider(color: Color(0xffedf1f5)),
                     _planningPipeline(item),
@@ -1506,6 +1512,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             const SizedBox(height: 6),
             Text("${_count(item, 'total_packets')} ordered packets"),
+            if (item['carton_groups'] != null)
+              Text('Carton split: ${_cartonBreakdown(item)}'),
             if (overview) ...[
               const SizedBox(height: 14),
               const Divider(color: Color(0xffedf1f5)),
@@ -1985,6 +1993,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       Text(
         '${(fraction * 100).round()}% ready · $packed of $total cartons packed',
       ),
+      for (final item in workRecords(order['carton_breakdown']))
+        Text("${workText(item, 'item_name')} carton split: ${_cartonBreakdown(item)}"),
       for (final item in workRecords(order['assigned_items']))
         _exportItem(order, item),
     ];
@@ -2060,6 +2070,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           workText(item, 'item_name'),
           style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
+        if (item['carton_groups'] != null)
+          Text('Carton split: ${_cartonBreakdown(item)}'),
         if (_count(item, 'stock_packets') > 0)
           Text(
             "${_count(item, 'production_packets')} packets to produce · "
@@ -2075,6 +2087,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             completed: _completedPackets(assignment),
             done: assignment['production_done'] == true,
           ),
+          if (item['carton_groups'] != null && assignment['assigned_carton_groups'] != null)
+            Text("Production allocation: ${_cartonBreakdown(assignment, 'assigned_carton_groups')}"),
           if (workText(assignment, 'notes').isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(workText(assignment, 'notes')),
@@ -2893,6 +2907,7 @@ class _DepartmentItemCard extends StatelessWidget {
                 [
                   'Assigned to you',
                   if (quantityLabel != null) quantityLabel!,
+                  if (item['carton_groups'] != null) 'Carton split: ${_cartonBreakdown(item)}',
                   if (due.isNotEmpty) 'Due $due',
                 ].join(' · '),
                 style: const TextStyle(color: muted, fontSize: 12),

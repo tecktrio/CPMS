@@ -14,11 +14,13 @@ class PurchaseOrderStockPicker extends StatefulWidget {
     required this.packetsPerCarton,
     required this.orderedPackets,
     required this.initial,
+    this.cartonGroups = const [],
   });
 
   final List<PurchaseOrderRoomStock> rooms;
   final int packetsPerCarton;
   final int orderedPackets;
+  final List<PurchaseOrderCartonGroup> cartonGroups;
   final List<PurchaseOrderStockAllocation> initial;
 
   @override
@@ -66,7 +68,17 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
   @override
   Widget build(BuildContext context) {
     final remaining = widget.orderedPackets - _total;
-    final cartons = (remaining / widget.packetsPerCarton).ceil();
+    var cartons = (remaining / widget.packetsPerCarton).ceil();
+    if (widget.cartonGroups.isNotEmpty) {
+      var stock = _total;
+      cartons = 0;
+      for (final group in widget.cartonGroups) {
+        final covered = math.min(group.cartons, stock ~/ group.packetsPerCarton);
+        stock -= covered * group.packetsPerCarton;
+        if (covered < group.cartons) stock = 0;
+        cartons += group.cartons - covered;
+      }
+    }
 
     final available = widget.rooms.fold<int>(0, (total, room) => total + room.packets);
     final roomCount = widget.rooms.length;

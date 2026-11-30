@@ -20,6 +20,8 @@ import {
   PurchaseOrderDocument,
   PurchaseOrderStatus,
   PurchaseOrderItem,
+  orderedCartonGroups,
+  cartonGroupPackets,
   productionCartonsForItem,
   stockPacketsForItem,
   isItemPackingDone,
@@ -134,6 +136,18 @@ export class PurchaseOrdersService {
 
   // ===================== PURCHASE ORDERS =====================
 
+  private orderedPackets(item: Pick<PurchaseOrderItem, 'cartons' | 'packet_per_carton' | 'carton_splits'>, legacyTotal?: number) {
+    if (!item.carton_splits?.length) return legacyTotal ?? item.cartons * item.packet_per_carton;
+    const splitCartons = item.carton_splits.reduce((sum, group) => sum + group.cartons, 0);
+    if (!Number.isInteger(item.cartons) || !Number.isInteger(item.packet_per_carton) ||
+        item.packet_per_carton < 1 || splitCartons > item.cartons ||
+        item.carton_splits.some((group) => !Number.isInteger(group.cartons) || group.cartons < 1 ||
+          !Number.isInteger(group.packets_per_carton) || group.packets_per_carton < 1)) {
+      throw new BadRequestException('Split carton counts cannot exceed the total cartons.');
+    }
+    return cartonGroupPackets(orderedCartonGroups(item));
+  }
+
   private async saveWithStock(
     tenantId: string,
     previous: PurchaseOrderItem[],
@@ -149,6 +163,9 @@ export class PurchaseOrdersService {
     for (const [items, sign] of [[previous, -1], [next, 1]] as const) {
       for (const item of items ?? []) {
         const packets = stockPacketsForItem(item);
+        if (sign > 0 && item.carton_splits?.length && lineCounts.get(item.item_id) > 1) {
+          throw new BadRequestException('Combine duplicate lines before splitting cartons for an item.');
+        }
         if (sign > 0 && packets > 0) {
           if (lineCounts.get(item.item_id) > 1) {
             throw new BadRequestException('Combine duplicate lines for an item before using store room stock.');
@@ -158,8 +175,8 @@ export class PurchaseOrdersService {
             throw new BadRequestException('Select each store room only once per item.');
           }
           if (!Number.isInteger(item.cartons) || !Number.isInteger(item.packet_per_carton) ||
-              packets > item.cartons * item.packet_per_carton ||
-              item.total_packets !== item.cartons * item.packet_per_carton) {
+              packets > cartonGroupPackets(orderedCartonGroups(item)) ||
+              item.total_packets !== cartonGroupPackets(orderedCartonGroups(item))) {
             throw new BadRequestException('Selected stock cannot exceed the packets ordered.');
           }
         }
@@ -238,10 +255,8 @@ export class PurchaseOrdersService {
     const processedItems = (dto.items || []).map((it) => {
       const perCarton = Number(it.packet_per_carton) || 0;
       const cartons = Number(it.cartons) || 0;
-      const totalPackets =
-        it.total_packets !== undefined
-          ? Number(it.total_packets)
-          : perCarton * cartons;
+      const splits = it.carton_splits ?? [];
+      const totalPackets = this.orderedPackets({ cartons, packet_per_carton: perCarton, carton_splits: splits }, it.total_packets);
       const qtyPerPacket =
         it.quantity_per_packet !== undefined && Number(it.quantity_per_packet) >= 0
           ? Number(it.quantity_per_packet)
@@ -250,6 +265,7 @@ export class PurchaseOrdersService {
       return {
         item_id: it.item_id,
         stock_allocations: it.stock_allocations ?? [],
+        carton_splits: splits,
         item_name: it.item_name.trim(),
         specification: it.specification?.trim() || '',
         packet_per_carton: perCarton,
@@ -432,10 +448,6 @@ export class PurchaseOrdersService {
       po.items = dto.items.map((it) => {
         const perCarton = Number(it.packet_per_carton) || 0;
         const cartons = Number(it.cartons) || 0;
-        const totalPackets =
-          it.total_packets !== undefined
-            ? Number(it.total_packets)
-            : perCarton * cartons;
         const qtyPerPacket =
           it.quantity_per_packet !== undefined && Number(it.quantity_per_packet) >= 0
             ? Number(it.quantity_per_packet)
@@ -443,9 +455,21 @@ export class PurchaseOrdersService {
 
         const existingItem = po.items.find((p) => p.item_id === it.item_id);
 
+        const splits = it.carton_splits ?? existingItem?.carton_splits ?? [];
+        const previousSplits = existingItem?.carton_splits ?? [];
+        const splitChanged = JSON.stringify(splits.map((group) => [group.cartons, group.packets_per_carton])) !==
+          JSON.stringify(previousSplits.map((group) => [group.cartons, group.packets_per_carton]));
+        const released = previousStatus !== PurchaseOrderStatus.DRAFT ||
+          po.activity.some((event) => event.action === movedToDraftAction);
+        if (released && (splits.length || previousSplits.length) &&
+            (splitChanged || existingItem?.cartons !== cartons || existingItem?.packet_per_carton !== perCarton)) {
+          throw new BadRequestException('Mixed carton quantities cannot change after the order has been released.');
+        }
+        const totalPackets = this.orderedPackets({ cartons, packet_per_carton: perCarton, carton_splits: splits }, it.total_packets);
         const stock = it.stock_allocations ?? existingItem?.stock_allocations ?? [];
         if ((previousStatus !== PurchaseOrderStatus.DRAFT ||
-            existingItem?.packed_cartons > 0 || existingItem?.shipped_cartons > 0) &&
+            existingItem?.packed_cartons > 0 || existingItem?.shipped_cartons > 0 ||
+            (released && previousSplits.length > 0)) &&
             (stock.length > 0 || existingItem?.stock_allocations?.length) &&
             (JSON.stringify(stock.map(({ store_room_id, packets }) => [store_room_id, packets])) !==
               JSON.stringify((existingItem?.stock_allocations ?? []).map(({ store_room_id, packets }) => [store_room_id, packets])) ||
@@ -456,6 +480,7 @@ export class PurchaseOrdersService {
         return {
           item_id: it.item_id,
           stock_allocations: stock,
+          carton_splits: splits,
           item_name: it.item_name.trim(),
           specification: it.specification?.trim() || '',
           packet_per_carton: perCarton,
@@ -466,7 +491,7 @@ export class PurchaseOrdersService {
           completed_cartons: existingItem?.completed_cartons || 0,
           production_done: existingItem?.production_done === true && cartons > 0 &&
             existingItem.completed_cartons >= productionCartonsForItem({
-              cartons, packet_per_carton: perCarton, stock_allocations: stock,
+              cartons, packet_per_carton: perCarton, stock_allocations: stock, carton_splits: splits,
             }),
           qa_user_id: existingItem?.qa_user_id,
           qa_target_date: existingItem?.qa_target_date,
@@ -481,6 +506,13 @@ export class PurchaseOrdersService {
           item_status: existingItem?.item_status || 'PENDING',
         };
       });
+
+      if ((previousStatus !== PurchaseOrderStatus.DRAFT ||
+          po.activity.some((event) => event.action === movedToDraftAction)) &&
+          previousItems.some((item) => item.carton_splits?.length &&
+            !po.items.some((next) => next.item_id === item.item_id))) {
+        throw new BadRequestException('Mixed carton lines cannot be removed after the order has been released.');
+      }
 
       if (previousItems.some((item) => stockPacketsForItem(item) > 0 &&
           (previousStatus !== PurchaseOrderStatus.DRAFT || item.packed_cartons > 0 || item.shipped_cartons > 0) &&

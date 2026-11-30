@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
   PurchaseOrder, PurchaseOrderActivity, PurchaseOrderDocument, PurchaseOrderItem,
-  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem, movedToDraftAction,
+  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem, movedToDraftAction, orderedCartonGroups,
 } from '../../database/schemas/purchase-order.schema';
 import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
 import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
@@ -106,6 +106,8 @@ export class OrderWorkService {
         const packed = order.items.reduce((sum, item) => sum + (item.packed_cartons || 0), 0);
         return {
           ...basic, total_cartons: order.total_cartons, packed_cartons: packed,
+          carton_breakdown: order.items.filter((item) => item.carton_splits?.length)
+            .map((item) => ({ item_name: item.item_name, carton_groups: orderedCartonGroups(item) })),
           assigned_items: order.items
             .filter((item) => item.export_assignment?.user_id === userId)
             .map((item) => ({
@@ -128,12 +130,13 @@ export class OrderWorkService {
           const line = {
             item_id: item.item_id,
             item_name: item.item_name,
+            ...(item.carton_splits?.length && { carton_groups: orderedCartonGroups(item) }),
             ...((role === 'PRODUCTION_MANAGER' || role === 'QC') && {
               total_packets: item.total_packets ?? item.cartons * item.packet_per_carton,
             }),
             ...(stockPackets > 0 && {
               production_cartons: productionCartonsForItem(item),
-              production_packets: item.cartons * item.packet_per_carton - stockPackets,
+              production_packets: productionPacketTarget(item),
               stock_packets: stockPackets,
             }),
           };
@@ -158,6 +161,7 @@ export class OrderWorkService {
             return {
               ...(role === 'SUPERVISOR' && packetTarget > 0 && {
                 assigned_packets: packetTarget,
+                assigned_carton_groups: assignment.assigned_carton_groups,
                 remaining_packets: packetTarget - completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton),
               }),
               assignment_id: assignment.assignment_id,

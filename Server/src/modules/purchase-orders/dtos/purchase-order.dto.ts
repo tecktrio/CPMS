@@ -24,6 +24,16 @@ export class PurchaseOrderStockAllocationDto {
   packets: number;
 }
 
+export class CartonGroupDto {
+  @IsInt()
+  @Min(1)
+  cartons: number;
+
+  @IsInt()
+  @Min(1)
+  packets_per_carton: number;
+}
+
 export class PurchaseOrderItemDto {
   @ApiProperty({ example: 'item-uuid-1', description: 'Catalog Item ID' })
   @IsString()
@@ -55,6 +65,13 @@ export class PurchaseOrderItemDto {
   @IsNumber()
   @Min(0)
   cartons: number;
+
+  @ApiPropertyOptional({ type: [CartonGroupDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CartonGroupDto)
+  carton_splits?: CartonGroupDto[];
 
   @ApiPropertyOptional({ type: [PurchaseOrderStockAllocationDto] })
   @IsOptional()

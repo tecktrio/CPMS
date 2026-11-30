@@ -248,7 +248,7 @@ class PurchaseOrderExportService {
                           ],
                         ),
                       ),
-                      _buildTableCell('${item.packetPerCarton}', align: pw.TextAlign.center),
+                      _buildTableCell(item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : item.cartonBreakdown, align: pw.TextAlign.center),
                       _buildTableCell('${item.cartons}', align: pw.TextAlign.center, isBold: true),
                     ],
                   );
@@ -378,7 +378,7 @@ class PurchaseOrderExportService {
         '"${it.itemName.replaceAll('"', '""')}"',
         formatQtyValue(it.quantityPerPacket),
         '"${formatShortUnit(it.unit)}"',
-        it.packetPerCarton.toString(),
+        it.cartonSplits.isEmpty ? it.packetPerCarton.toString() : it.cartonBreakdown,
         it.cartons.toString(),
         it.totalPackets.toString(),
         formatQtyValue(it.totalQuantity),

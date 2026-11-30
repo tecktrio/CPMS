@@ -1,3 +1,4 @@
+import 'carton_split_dialog.dart';
 import 'purchase_order_stock_picker.dart';
 import '../../widgets/cpms_page_title.dart';
 import 'purchase_order_panels.dart';
@@ -49,6 +50,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
   // Inline Quick Add Items state
   ItemModel? _quickSelectedItem;
+  List<PurchaseOrderCartonGroup> _quickCartonSplits = const [];
   final TextEditingController _quickItemSearchCtrl = TextEditingController();
   final TextEditingController _quickPktPerCtnCtrl = TextEditingController(text: '10');
   final TextEditingController _quickCtnsCtrl = TextEditingController(text: '20');
@@ -522,11 +524,38 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     return result;
   }
 
+  bool _validSplit(int cartons, List<PurchaseOrderCartonGroup> splits) =>
+      splits.fold<int>(0, (total, group) => total + group.cartons) <= cartons;
+
+  Future<List<PurchaseOrderCartonGroup>?> _editCartonSplit(
+    BuildContext context, int cartons, int packets, List<PurchaseOrderCartonGroup> splits,
+  ) {
+    if (cartons <= 0 || packets <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter cartons and packets per carton first.')),
+      );
+      return Future.value(null);
+    }
+    return showDialog<List<PurchaseOrderCartonGroup>>(
+      context: context,
+      builder: (_) => CartonSplitDialog(cartons: cartons, defaultPackets: packets, initial: splits),
+    );
+  }
+
+  Widget _splitButton(List<PurchaseOrderCartonGroup> splits, VoidCallback? onPressed) =>
+      IconButton(
+        tooltip: 'Split cartons',
+        color: splits.isEmpty ? null : const Color(0xFF14532D),
+        onPressed: onPressed,
+        icon: const Icon(Icons.call_split, size: 20),
+      );
+
   Future<List<PurchaseOrderStockAllocation>?> _pickStock(
     ItemModel item,
     int packetsPerCarton,
     int cartons, {
     PurchaseOrderItemModel? editing,
+    required List<PurchaseOrderCartonGroup> splits,
   }) async {
     if (widget.existingPo != null && widget.existingPo!.status != 'DRAFT') {
       return editing?.stockAllocations ?? const [];
@@ -547,12 +576,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final rooms = _availableRoomStock(item, inventory.storeRooms, editing: editing);
     if (rooms.isEmpty) return const [];
 
+    final groups = PurchaseOrderCartonGroup.ordered(cartons, packetsPerCarton, splits);
     return openCpmsPage<List<PurchaseOrderStockAllocation>>(
       context: context,
       builder: (_) => PurchaseOrderStockPicker(
         rooms: rooms,
         packetsPerCarton: packetsPerCarton,
-        orderedPackets: packetsPerCarton * cartons,
+        orderedPackets: PurchaseOrderCartonGroup.totalPackets(groups),
+        cartonGroups: groups,
         initial: initial.where((entry) => rooms.any((room) => room.id == entry.storeRoomId)).toList(),
       ),
     );
@@ -568,15 +599,15 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
     final p = int.tryParse(_quickPktPerCtnCtrl.text.trim()) ?? 0;
     final c = int.tryParse(_quickCtnsCtrl.text.trim()) ?? 0;
-    if (p <= 0 || c <= 0) {
+    if (p <= 0 || c <= 0 || !_validSplit(c, _quickCartonSplits)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter valid quantities for packets and cartons')),
+        const SnackBar(content: Text('Check that packets and cartons are positive and the split fits the total cartons')),
       );
       return;
     }
 
     final selected = _quickSelectedItem!;
-    final stock = await _pickStock(selected, p, c);
+    final stock = await _pickStock(selected, p, c, splits: _quickCartonSplits);
     if (stock == null || !mounted) return;
     if (!mounted) return;
 
@@ -588,6 +619,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       packetPerCarton: p,
       cartons: c,
       stockAllocations: stock,
+      cartonSplits: _quickCartonSplits,
       quantityPerPacket: qpp > 0 ? qpp : 1.0,
       unit: selected.measurementUnit,
     );
@@ -596,6 +628,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       // Newly added items go right to the top of the list so they are immediately visible
       _orderItems.insert(0, newItem);
       _quickSelectedItem = null;
+      _quickCartonSplits = const [];
       _quickItemSearchCtrl.clear();
       _itemSearchFilter = '';
       _showItemSuggestions = false;
@@ -662,6 +695,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final cartonCtrl = TextEditingController(
       text: editItem != null ? editItem.cartons.toString() : '20',
     );
+    var splits = editItem?.cartonSplits ?? const <PurchaseOrderCartonGroup>[];
+    final canSplit = widget.existingPo == null || widget.existingPo!.status == 'DRAFT';
     String itemSearchQuery = '';
     final searchCtrl = TextEditingController();
 
@@ -684,7 +719,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
           final double qpp = selectedCatalogItem?.quantity ??
               editItem?.quantityPerPacket ??
               1.0;
-          final int previewTotalPackets = ppc * cartons;
+          final groups = PurchaseOrderCartonGroup.ordered(cartons, ppc, splits);
+          final int previewTotalPackets = _validSplit(cartons, splits)
+              ? PurchaseOrderCartonGroup.totalPackets(groups)
+              : 0;
           final double previewTotalQty = previewTotalPackets * qpp;
           final unitStr =
               selectedCatalogItem?.measurementUnit.toUpperCase() ?? '';
@@ -1021,6 +1059,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               keyboardType: TextInputType.number,
                               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                               decoration: InputDecoration(
+                                suffixIcon: _splitButton(splits, !canSplit ? null : () async {
+                                  final result = await _editCartonSplit(context, cartons, ppc, splits);
+                                  if (context.mounted && result != null) setModalState(() => splits = result);
+                                }),
                                 hintText: '20',
                                 filled: true,
                                 fillColor: const Color(0xFFF8FAFC),
@@ -1108,14 +1150,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         final p = int.tryParse(packetCtrl.text.trim()) ?? 0;
                         final c = int.tryParse(cartonCtrl.text.trim()) ?? 0;
                         final qpp = selectedCatalogItem!.quantity;
-                        if (p <= 0 || c <= 0) {
+                        if (p <= 0 || c <= 0 || !_validSplit(c, splits)) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please enter valid quantities for packets and cartons')),
+                            const SnackBar(content: Text('Check that packets and cartons are positive and the split fits the total cartons')),
                           );
                           return;
                         }
 
-                        final stock = await _pickStock(selectedCatalogItem!, p, c, editing: editItem);
+                        final stock = await _pickStock(selectedCatalogItem!, p, c, editing: editItem, splits: splits);
                         if (stock == null || !mounted || !ctx.mounted) return;
                         if (!mounted || !ctx.mounted) return;
 
@@ -1126,6 +1168,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           packetPerCarton: p,
                           cartons: c,
                           stockAllocations: stock,
+                          cartonSplits: splits,
                           quantityPerPacket: qpp > 0 ? qpp : 1.0,
                           unit: selectedCatalogItem!.measurementUnit,
                         );
@@ -1169,7 +1212,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final int ppc = int.tryParse(_quickPktPerCtnCtrl.text.trim()) ?? 0;
     final int ctns = int.tryParse(_quickCtnsCtrl.text.trim()) ?? 0;
     final double qpp = _quickSelectedItem?.quantity ?? 1.0;
-    final int totalPkts = ppc * ctns;
+    final groups = PurchaseOrderCartonGroup.ordered(ctns, ppc, _quickCartonSplits);
+    final int totalPkts = _validSplit(ctns, _quickCartonSplits)
+        ? PurchaseOrderCartonGroup.totalPackets(groups)
+        : 0;
     final double totalQty = totalPkts * qpp;
     final unitStr = _quickSelectedItem?.measurementUnit.toUpperCase() ?? '';
 
@@ -1224,6 +1270,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         _showItemSuggestions = val.trim().isNotEmpty;
                         if (_quickSelectedItem != null && val.trim() != _quickSelectedItem!.itemName) {
                           _quickSelectedItem = null;
+                          _quickCartonSplits = const [];
                         }
                       });
                     },
@@ -1241,6 +1288,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     onPressed: () {
                       setState(() {
                         _quickSelectedItem = null;
+                        _quickCartonSplits = const [];
                         _quickItemSearchCtrl.clear();
                         _itemSearchFilter = '';
                         _showItemSuggestions = false;
@@ -1399,6 +1447,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
                   _buildStoreRoomStockBadges(_quickSelectedItem!, invProv),
                   const SizedBox(height: 8),
+                  if (_quickCartonSplits.isNotEmpty)
+                    Text('Carton split: ${PurchaseOrderCartonGroup.describe(groups)}'),
                   // Inputs row: PKT/CTN, CTNS, Metrics, Add Button
                   LayoutBuilder(
                     builder: (context, constraints) {
@@ -1476,6 +1526,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       keyboardType: TextInputType.number,
                                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.black),
                                       decoration: InputDecoration(
+                                        suffixIcon: _splitButton(_quickCartonSplits,
+                                            widget.existingPo != null && widget.existingPo!.status != 'DRAFT'
+                                                ? null
+                                                : () async {
+                                                    final result = await _editCartonSplit(context, ctns, ppc, _quickCartonSplits);
+                                                    if (mounted && result != null) setState(() => _quickCartonSplits = result);
+                                                  }),
                                         filled: true,
                                         fillColor: Colors.white,
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -1814,6 +1871,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               ),
             ],
           ),
+          if (item.cartonSplits.isNotEmpty)
+            Text('Carton split: ${item.cartonBreakdown}'),
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 10),
@@ -2661,7 +2720,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               Expanded(
                                 flex: 2,
                                 child: Text(
-                                  '${item.packetPerCarton}',
+                                  item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : item.cartonBreakdown,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black),
                                 ),

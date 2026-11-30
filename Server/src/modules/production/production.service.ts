@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Error as MongooseError, Model } from 'mongoose';
@@ -17,6 +18,7 @@ import {
   releasedOrderStatuses,
   PurchaseOrderActivity,
   productionCartonsForItem,
+  cartonGroupPackets,
   stockPacketsForItem,
 } from '../../database/schemas/purchase-order.schema';
 import { AssignmentStaffService } from './assignment-staff.service';
@@ -28,6 +30,8 @@ import {
 
 import {
   assignmentPacketTargets,
+  assignMixedCartons,
+  completedMixedCartons,
   completedAssignmentPackets,
   isAssignmentProductionDone,
   isItemProductionDone,
@@ -92,7 +96,13 @@ export class ProductionService {
     const packetTargets = assignmentPacketTargets(item, existingForItem);
     const remainingPackets = productionPacketTarget(item) -
       [...packetTargets.values()].reduce((sum, target) => sum + target, 0);
-    const assignedPackets = Math.max(0, Math.min(
+    const cartonGroups = item.carton_splits?.length
+      ? assignMixedCartons(item, existingForItem, dto.assigned_cartons)
+      : undefined;
+    if (cartonGroups && cartonGroups.reduce((sum, group) => sum + group.cartons, 0) !== dto.assigned_cartons) {
+      throw new ConflictException('The carton allocation has changed. Refresh and try again.');
+    }
+    const assignedPackets = cartonGroups ? cartonGroupPackets(cartonGroups) : Math.max(0, Math.min(
       dto.assigned_cartons * item.packet_per_carton, remainingPackets,
     ));
 
@@ -108,6 +118,7 @@ export class ProductionService {
       supervisor_name: supervisor.name,
       assigned_cartons: dto.assigned_cartons,
       assigned_packets: assignedPackets,
+      assigned_carton_groups: cartonGroups,
       completed_cartons: 0,
       production_done: false,
       status: 'PENDING',
@@ -222,7 +233,9 @@ export class ProductionService {
       previousPackets = completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton);
       completedCartons = dto.remaining_packets === 0
         ? assignment.assigned_cartons
-        : Math.floor(completedPackets / item.packet_per_carton);
+        : assignment.assigned_carton_groups?.length
+          ? completedMixedCartons(assignment.assigned_carton_groups, completedPackets)
+          : Math.floor(completedPackets / item.packet_per_carton);
     } else if (!await this.poModel.exists(orderFilter)) {
       throw new NotFoundException('Active purchase order item not found');
     } else if (assignment.completed_packets != null) {
@@ -370,7 +383,15 @@ export class ProductionService {
         const targets = assignmentPacketTargets(item, [...otherAssignments, assignment]);
         const remainingPackets = productionPacketTarget(item) -
           otherAssignments.reduce((sum, entry) => sum + (targets.get(entry.assignment_id) ?? 0), 0);
-        const nextTarget = Math.max(0, Math.min(
+        const cartonGroups = item.carton_splits?.length
+          ? dto.assigned_cartons === assignment.assigned_cartons && assignment.assigned_carton_groups?.length
+            ? assignment.assigned_carton_groups
+            : assignMixedCartons(item, otherAssignments, dto.assigned_cartons)
+          : undefined;
+        if (cartonGroups && cartonGroups.reduce((sum, group) => sum + group.cartons, 0) !== dto.assigned_cartons) {
+          throw new ConflictException('The carton allocation has changed. Refresh and try again.');
+        }
+        const nextTarget = cartonGroups ? cartonGroupPackets(cartonGroups) : Math.max(0, Math.min(
           dto.assigned_cartons * item.packet_per_carton, remainingPackets,
         ));
         const currentTarget = targets.get(assignment.assignment_id) ?? 0;
@@ -378,6 +399,11 @@ export class ProductionService {
             (assignment.production_done && nextTarget !== currentTarget)) {
           throw new BadRequestException('The updated packet target would conflict with recorded production.');
         }
+        if (cartonGroups && (assignment.completed_packets > 0 || assignment.completed_cartons > 0) &&
+            dto.assigned_cartons !== assignment.assigned_cartons) {
+          throw new BadRequestException('Mixed cartons cannot be reassigned after production has started.');
+        }
+        assignment.assigned_carton_groups = cartonGroups;
         assignment.assigned_packets = nextTarget;
       }
 

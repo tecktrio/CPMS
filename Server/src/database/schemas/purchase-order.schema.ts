@@ -70,6 +70,17 @@ export class ItemDepartmentAssignment {
 const ItemDepartmentAssignmentSchema = SchemaFactory.createForClass(ItemDepartmentAssignment);
 
 @Schema({ _id: false })
+export class CartonGroup {
+  @Prop({ type: Number, required: true, min: 1 })
+  cartons: number;
+
+  @Prop({ type: Number, required: true, min: 1 })
+  packets_per_carton: number;
+}
+
+export const CartonGroupSchema = SchemaFactory.createForClass(CartonGroup);
+
+@Schema({ _id: false })
 export class PurchaseOrderStockAllocation {
   @Prop({ type: String, required: true })
   store_room_id: string;
@@ -105,6 +116,9 @@ export class PurchaseOrderItem {
 
   @Prop({ type: Number, required: true, min: 0, default: 0 })
   total_packets: number;
+
+  @Prop({ type: [CartonGroupSchema], default: [] })
+  carton_splits?: CartonGroup[];
 
   @Prop({ type: [SchemaFactory.createForClass(PurchaseOrderStockAllocation)], default: [] })
   stock_allocations?: PurchaseOrderStockAllocation[];
@@ -173,13 +187,46 @@ export function stockPacketsForItem(item: Pick<PurchaseOrderItem, 'stock_allocat
   return (item.stock_allocations ?? []).reduce((sum, allocation) => sum + allocation.packets, 0);
 }
 
-export function productionCartonsForItem(
-  item: Pick<PurchaseOrderItem, 'cartons' | 'packet_per_carton' | 'stock_allocations'>,
-): number {
-  const stockPackets = stockPacketsForItem(item);
-  return item.packet_per_carton > 0 && stockPackets > 0
-    ? Math.max(0, item.cartons - Math.floor(stockPackets / item.packet_per_carton))
-    : item.cartons;
+type CartonPlan = Pick<PurchaseOrderItem, 'cartons' | 'packet_per_carton' | 'carton_splits'>;
+
+export function orderedCartonGroups(item: CartonPlan): CartonGroup[] {
+  const splits = item.carton_splits ?? [];
+  const standard = item.cartons - splits.reduce((sum, group) => sum + group.cartons, 0);
+  return [
+    ...splits,
+    ...(standard > 0 ? [{ cartons: standard, packets_per_carton: item.packet_per_carton }] : []),
+  ];
+}
+
+export function cartonGroupPackets(groups: CartonGroup[]): number {
+  return groups.reduce((sum, group) => sum + group.cartons * group.packets_per_carton, 0);
+}
+
+export function productionCartonGroups(item: CartonPlan & Pick<PurchaseOrderItem, 'stock_allocations'>): CartonGroup[] {
+  let stock = stockPacketsForItem(item);
+  const groups: CartonGroup[] = [];
+  for (const group of orderedCartonGroups(item)) {
+    const size = group.packets_per_carton;
+    if (stock <= 0 || size <= 0) {
+      groups.push(group);
+      continue;
+    }
+    let cartons = group.cartons;
+    const covered = Math.min(cartons, Math.floor(stock / size));
+    cartons -= covered;
+    stock -= covered * size;
+    if (cartons && stock > 0) {
+      groups.push({ cartons: 1, packets_per_carton: size - stock });
+      stock = 0;
+      cartons--;
+    }
+    if (cartons) groups.push({ cartons, packets_per_carton: size });
+  }
+  return groups;
+}
+
+export function productionCartonsForItem(item: CartonPlan & Pick<PurchaseOrderItem, 'stock_allocations'>): number {
+  return productionCartonGroups(item).reduce((sum, group) => sum + group.cartons, 0);
 }
 
 export function isItemPackingDone(item: Pick<PurchaseOrderItem, 'cartons' | 'packed_cartons' | 'item_status'>): boolean {

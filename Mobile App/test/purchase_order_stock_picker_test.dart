@@ -69,6 +69,25 @@ void main() {
 
     await tester.tap(find.widgetWithText(InkWell, 'test').last);
     await tester.pumpAndSettle();
+    final split = find.byTooltip('Split cartons');
+    await tester.ensureVisible(split);
+    await tester.tap(split);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    final fields = find.descendant(of: dialog, matching: find.byType(TextFormField));
+    final addGroup = find.text('Add carton group');
+    await tester.tap(addGroup);
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(0), '2');
+    await tester.enterText(fields.at(1), '8');
+    await tester.tap(addGroup);
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(2), '2');
+    await tester.enterText(fields.at(3), '13');
+    await tester.pumpAndSettle();
+    expect(find.text('16 standard cartons · 202 packets total'), findsOneWidget);
+    await tester.tap(find.text('Apply split'));
+    await tester.pumpAndSettle();
     final add = find.text('Add to Table');
     await tester.ensureVisible(add);
     await tester.tap(add);
@@ -83,7 +102,8 @@ void main() {
     expect(find.text('FROM STOCK'), findsOneWidget);
     expect(find.text('REMAINING'), findsOneWidget);
     expect(find.text('0 pkts'), findsNWidgets(2));
-    expect(find.text('200 pkts'), findsNWidgets(4));
+    expect(find.text('202 pkts'), findsNWidgets(4));
+    expect(find.text('2 × 8 · 2 × 13 · 16 × 10'), findsOneWidget);
     expect(find.text('Low Stock Warning'), findsNothing);
   });
 

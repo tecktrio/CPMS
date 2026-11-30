@@ -1,4 +1,4 @@
-import { PurchaseOrderItem, stockPacketsForItem } from '../../database/schemas/purchase-order.schema';
+import { CartonGroup, PurchaseOrderItem, cartonGroupPackets, productionCartonGroups, stockPacketsForItem } from '../../database/schemas/purchase-order.schema';
 import { ProductionAssignment } from '../../database/schemas/production-assignment.schema';
 
 type AssignmentProgress = Pick<ProductionAssignment,
@@ -18,6 +18,7 @@ export function isItemProductionDone(assignments: AssignmentProgress[]): boolean
 
 
 export function productionPacketTarget(item: PurchaseOrderItem): number {
+  if (item.carton_splits?.length) return cartonGroupPackets(productionCartonGroups(item));
   return Math.max(0, item.cartons * item.packet_per_carton - stockPacketsForItem(item));
 }
 
@@ -48,5 +49,46 @@ export function assignmentPacketTargets(
 export function completedAssignmentPackets(
   assignment: ProductionAssignment, target: number, packetsPerCarton: number,
 ): number {
-  return Math.min(target, assignment.completed_packets ?? (assignment.completed_cartons || 0) * packetsPerCarton);
+  const legacy = assignment.assigned_carton_groups?.length
+    ? cartonGroupPackets(takeCartons(assignment.assigned_carton_groups, assignment.completed_cartons || 0))
+    : (assignment.completed_cartons || 0) * packetsPerCarton;
+  return Math.min(target, assignment.completed_packets ?? legacy);
+}
+
+
+function takeCartons(groups: CartonGroup[], count: number): CartonGroup[] {
+  const result: CartonGroup[] = [];
+  for (const group of groups) {
+    if (count <= 0) break;
+    const cartons = Math.min(group.cartons, count);
+    if (cartons > 0) result.push({ cartons, packets_per_carton: group.packets_per_carton });
+    count -= cartons;
+  }
+  return result;
+}
+
+export function assignMixedCartons(item: PurchaseOrderItem, assignments: ProductionAssignment[], count: number): CartonGroup[] {
+  const used = new Map<number, number>();
+  for (const assignment of assignments) {
+    for (const group of assignment.assigned_carton_groups ?? []) {
+      used.set(group.packets_per_carton, (used.get(group.packets_per_carton) ?? 0) + group.cartons);
+    }
+  }
+  const available = productionCartonGroups(item).map((group) => {
+    const reserved = Math.min(group.cartons, used.get(group.packets_per_carton) ?? 0);
+    used.set(group.packets_per_carton, (used.get(group.packets_per_carton) ?? 0) - reserved);
+    return { cartons: group.cartons - reserved, packets_per_carton: group.packets_per_carton };
+  });
+  return takeCartons(available, count);
+}
+
+export function completedMixedCartons(groups: CartonGroup[], packets: number): number {
+  let completed = 0;
+  for (const group of groups) {
+    const cartons = Math.min(group.cartons, Math.floor(packets / group.packets_per_carton));
+    completed += cartons;
+    packets -= cartons * group.packets_per_carton;
+    if (cartons !== group.cartons) break;
+  }
+  return completed;
 }
