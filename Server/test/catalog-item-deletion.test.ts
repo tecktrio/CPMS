@@ -3,13 +3,27 @@ import { test } from 'node:test';
 import { ConflictException } from '@nestjs/common';
 import { ItemsService } from '../src/modules/items/items.service';
 
-function setup(blockedBy?: string) {
+function setup(blockedBy?: string, orphaned = false) {
   const writes: string[] = [];
   const checks = new Map<string, Record<string, unknown>>();
   const exists = (source: string) => async (filter: Record<string, unknown>) => {
     checks.set(source, filter);
     return source === blockedBy ? { _id: source } : null;
   };
+  const session = {};
+  const dependentModel = (source: string) => ({
+    exists: exists(source),
+    async distinct(field, filter) {
+      assert.equal(field, 'po_id');
+      assert.deepEqual(filter, { tenant_id: 'tenant', item_id: { $in: ['item'] } });
+      return orphaned ? ['deleted-po', 'existing-po'] : [];
+    },
+    async deleteMany(filter, options) {
+      assert.deepEqual(filter, { tenant_id: 'tenant', po_id: { $in: ['deleted-po'] } });
+      assert.equal(options.session, session);
+      writes.push(source);
+    },
+  }) as never;
   const item = { item_id: 'item', image_url: 'item.png' };
   const service = new ItemsService(
     {
@@ -33,9 +47,17 @@ function setup(blockedBy?: string) {
     { exists: exists('store rooms') } as never,
     { exists: exists('stock batches') } as never,
     { deleteFile: async () => writes.push('image') } as never,
-    { exists: exists('purchase orders') } as never,
-    { exists: exists('production assignments') } as never,
-    { exists: exists('quality reports') } as never,
+    {
+      exists: exists('purchase orders'),
+      db: { transaction: async (work) => work(session) },
+      async distinct(field, filter) {
+        assert.equal(field, 'po_id');
+        assert.deepEqual(filter, { tenant_id: 'tenant', po_id: { $in: ['deleted-po', 'existing-po'] } });
+        return ['existing-po'];
+      },
+    } as never,
+    dependentModel('production assignments'),
+    dependentModel('quality reports'),
   );
   return { service, checks, writes };
 }
@@ -85,4 +107,15 @@ test('category and packaging material deletion cannot bypass catalog protection'
   await assert.rejects(service.deleteCategory('tenant', 'RAW_MATERIAL'), ConflictException);
   await assert.rejects(service.deletePackagingMaterial('tenant', 'material'), ConflictException);
   assert.deepEqual(writes, []);
+});
+
+
+test('catalog deletion removes orphaned PO records while preserving records on live orders', async () => {
+  const { service, writes } = setup(undefined, true);
+  await service.remove('tenant', 'item');
+  assert.deepEqual(writes, ['production assignments', 'quality reports', 'item', 'image']);
+
+  const blocked = setup('quality reports', true);
+  await assert.rejects(blocked.service.remove('tenant', 'item'), ConflictException);
+  assert.deepEqual(blocked.writes, ['production assignments', 'quality reports']);
 });

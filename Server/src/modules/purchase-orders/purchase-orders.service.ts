@@ -9,6 +9,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { StoreRoom, StoreRoomDocument } from '../../database/schemas/store-room.schema';
+import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
+import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
 import {
   Customer,
   CustomerDocument,
@@ -22,6 +24,7 @@ import {
   stockPacketsForItem,
   isItemPackingDone,
   releasedOrderStatuses,
+  movedToDraftAction,
 } from '../../database/schemas/purchase-order.schema';
 import {
   CreateCustomerDto,
@@ -41,6 +44,10 @@ export class PurchaseOrdersService {
     private readonly poModel: Model<PurchaseOrderDocument>,
     @InjectModel(StoreRoom.name)
     private readonly storeRoomModel: Model<StoreRoomDocument>,
+    @InjectModel(ProductionAssignment.name)
+    private readonly assignmentModel: Model<ProductionAssignmentDocument>,
+    @InjectModel(QcReport.name)
+    private readonly qcReportModel: Model<QcReportDocument>,
   ) {}
 
   // ===================== CUSTOMERS =====================
@@ -132,6 +139,7 @@ export class PurchaseOrdersService {
     previous: PurchaseOrderItem[],
     next: PurchaseOrderItem[],
     save: (session?: ClientSession) => Promise<unknown>,
+    requireTransaction = false,
   ) {
     const lineCounts = new Map<string, number>();
     for (const item of next ?? []) {
@@ -162,7 +170,7 @@ export class PurchaseOrdersService {
         }
       }
     }
-    if (![...changes.values()].some((room) => [...room.values()].some((packets) => packets !== 0))) {
+    if (!requireTransaction && ![...changes.values()].some((room) => [...room.values()].some((packets) => packets !== 0))) {
       await save();
       return;
     }
@@ -339,6 +347,31 @@ export class PurchaseOrdersService {
     const po = await this.findOnePurchaseOrder(tenantId, poId);
     const previousItems = po.items ?? [];
     const previouslyUsedStock = previousItems.some((item) => stockPacketsForItem(item) > 0);
+    if (po.status !== PurchaseOrderStatus.DRAFT && dto.status === PurchaseOrderStatus.DRAFT) {
+      const includesOtherChanges = Object.entries(dto).some(([key, value]) =>
+        key !== 'status' && value !== undefined,
+      );
+      if (draftWorkflow && includesOtherChanges) {
+        throw new BadRequestException('Move the purchase order to draft before editing it.');
+      }
+      if (!includesOtherChanges) {
+        const previousStatus = po.status;
+        if (previousStatus === PurchaseOrderStatus.CANCELLED) {
+          // Cancellation already returned these reservations to stock.
+          for (const item of previousItems) item.stock_allocations = [];
+        }
+        po.status = PurchaseOrderStatus.DRAFT;
+        po.activity.push({
+          user_id: userId,
+          department,
+          action: movedToDraftAction,
+          detail: `${previousStatus} → ${po.status}`,
+          at: new Date(),
+        });
+        await po.save();
+        return po;
+      }
+    }
     if (po.status !== PurchaseOrderStatus.DRAFT && previouslyUsedStock &&
         dto.status === PurchaseOrderStatus.DRAFT) {
       throw new BadRequestException('An order using store room stock cannot return to draft after release.');
@@ -411,7 +444,8 @@ export class PurchaseOrdersService {
         const existingItem = po.items.find((p) => p.item_id === it.item_id);
 
         const stock = it.stock_allocations ?? existingItem?.stock_allocations ?? [];
-        if (previousStatus !== PurchaseOrderStatus.DRAFT &&
+        if ((previousStatus !== PurchaseOrderStatus.DRAFT ||
+            existingItem?.packed_cartons > 0 || existingItem?.shipped_cartons > 0) &&
             (stock.length > 0 || existingItem?.stock_allocations?.length) &&
             (JSON.stringify(stock.map(({ store_room_id, packets }) => [store_room_id, packets])) !==
               JSON.stringify((existingItem?.stock_allocations ?? []).map(({ store_room_id, packets }) => [store_room_id, packets])) ||
@@ -448,9 +482,9 @@ export class PurchaseOrdersService {
         };
       });
 
-      if (previousStatus !== PurchaseOrderStatus.DRAFT &&
-          previousItems.some((item) => stockPacketsForItem(item) > 0 &&
-            !po.items.some((next) => next.item_id === item.item_id))) {
+      if (previousItems.some((item) => stockPacketsForItem(item) > 0 &&
+          (previousStatus !== PurchaseOrderStatus.DRAFT || item.packed_cartons > 0 || item.shipped_cartons > 0) &&
+          !po.items.some((next) => next.item_id === item.item_id))) {
         throw new BadRequestException('Items using store room stock cannot be removed after an order is released.');
       }
 
@@ -656,19 +690,25 @@ export class PurchaseOrdersService {
 
   async removePurchaseOrder(tenantId: string, poId: string) {
     const po = await this.findOnePurchaseOrder(tenantId, poId);
-    const allocations = po.status === PurchaseOrderStatus.CANCELLED ? [] : po.items;
-    if (allocations?.some((item) => stockPacketsForItem(item) > 0 &&
-        (item.packed_cartons > 0 || item.shipped_cartons > 0))) {
-      throw new BadRequestException('An order using store room stock cannot be deleted after packing starts.');
+    if (po.status !== PurchaseOrderStatus.DRAFT) {
+      throw new ConflictException('Move the purchase order to draft before deleting it.');
     }
-    await this.saveWithStock(tenantId, allocations, [], (session) =>
-      this.poModel.deleteOne(
-        { tenant_id: tenantId, po_id: poId, ...(session && { __v: po.get('__v') }) },
-        { session },
-      ).then((result) => {
-        if (session && result.deletedCount === 0) throw new ConflictException('The order has changed. Refresh and retry.');
-      }),
+    const allocations = (po.items ?? []).filter((item) =>
+      !item.packed_cartons && !item.shipped_cartons,
     );
+    const scope = { tenant_id: tenantId, po_id: poId };
+    await this.saveWithStock(tenantId, allocations, [], async (session) => {
+      const result = await this.poModel.deleteOne(
+        { ...scope, status: PurchaseOrderStatus.DRAFT, __v: po.get('__v') },
+        { session },
+      );
+      if (result.deletedCount === 0) {
+        throw new ConflictException('The order has changed. Refresh and retry.');
+      }
+
+      await this.assignmentModel.deleteMany(scope, { session });
+      await this.qcReportModel.deleteMany(scope, { session });
+    }, true);
     return { success: true, message: `Purchase order ${po.po_number} deleted` };
   }
 }

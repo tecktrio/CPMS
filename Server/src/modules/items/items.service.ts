@@ -265,8 +265,31 @@ export class ItemsService {
     return item;
   }
 
+  private async removeOrphanedPoRecords(tenantId: string, itemIds: string[]) {
+    const itemScope = { tenant_id: tenantId, item_id: { $in: itemIds } };
+    const [assignmentOrderIds, reportOrderIds] = await Promise.all([
+      this.assignmentModel.distinct('po_id', itemScope),
+      this.qcReportModel.distinct('po_id', itemScope),
+    ]);
+    const relatedOrderIds = [...new Set([...assignmentOrderIds, ...reportOrderIds])];
+    if (relatedOrderIds.length === 0) return;
+
+    const existingOrderIds = new Set(await this.purchaseOrderModel.distinct('po_id', {
+      tenant_id: tenantId, po_id: { $in: relatedOrderIds },
+    }));
+    const orphanOrderIds = relatedOrderIds.filter((id) => !existingOrderIds.has(id));
+    if (orphanOrderIds.length === 0) return;
+
+    const scope = { tenant_id: tenantId, po_id: { $in: orphanOrderIds } };
+    await this.purchaseOrderModel.db.transaction(async (session) => {
+      await this.assignmentModel.deleteMany(scope, { session });
+      await this.qcReportModel.deleteMany(scope, { session });
+    });
+  }
+
   private async ensureItemsAreUnreferenced(tenantId: string, itemIds: string[]) {
     if (itemIds.length === 0) return;
+    await this.removeOrphanedPoRecords(tenantId, itemIds);
     const scope = { tenant_id: tenantId };
     const ids = { $in: itemIds };
     const itemReference = { ...scope, item_id: ids };

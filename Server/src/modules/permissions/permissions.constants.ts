@@ -199,6 +199,14 @@ export const SYSTEM_PERMISSIONS: SystemPermissionDefinition[] = [
     description: 'Allows cancelling unfilled purchase orders.',
   },
 
+  {
+    permission_id: 'permission.po.delete_draft',
+    module: 'PurchaseOrders',
+    action: 'DELETE',
+    display_name: 'Delete Draft Purchase Orders',
+    description: 'Allows permanently deleting a draft purchase order.',
+  },
+
   // 7. Production Module
   {
     permission_id: 'permission.production.create',

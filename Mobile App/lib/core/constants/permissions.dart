@@ -31,6 +31,7 @@ class AppPermissions {
   static const String poRead = 'permission.po.read';
   static const String poUpdate = 'permission.po.update';
   static const String poDelete = 'permission.po.delete';
+  static const String poDeleteDraft = 'permission.po.delete_draft';
 
   // Production Module
   static const String productionCreate = 'permission.production.create';

@@ -121,7 +121,7 @@ test('Export PO management preserves the order status workflow', async () => {
   const controller = new PurchaseOrdersController(new PurchaseOrdersService(
     null,
     { findOne: async () => ({ status: PurchaseOrderStatus.CONFIRMED }) } as never,
-    null,
+    null, null, null,
   ));
   const request = { department_codes: ['EXPORT'] };
 
@@ -482,7 +482,7 @@ test('a packer can update only their own assigned item', async () => {
   };
   let saves = 0;
   const record = { ...order, items: [item], activity: [], async save() { saves++; } };
-  const service = new PurchaseOrdersService(null, null, null);
+  const service = new PurchaseOrdersService(null, null, null, null, null);
   service.findOnePurchaseOrder = async () => record as never;
 
   await assert.rejects(service.updateItemPacking('tenant', 'po', 'first', 5, 'other-packer'), ForbiddenException);
@@ -509,7 +509,7 @@ test('exporters can ship their own packed item and the final shipment closes the
   };
   let saves = 0;
   const record = { ...order, items: [item], activity: [], total_shipped_cartons: 0, async save() { saves++; } };
-  const service = new PurchaseOrdersService(null, null, null);
+  const service = new PurchaseOrdersService(null, null, null, null, null);
   service.findOnePurchaseOrder = async () => record as never;
 
   await assert.rejects(service.updateItemShipping('tenant', 'po', 'first', 5, 'SHIPPED', 'another-exporter'), ForbiddenException);
@@ -557,7 +557,7 @@ test('production is marked done only after every assigned carton is confirmed', 
   assert.equal(item.item_status, 'PRODUCED');
 });
 
-test('Sales can confirm drafts but cannot change purchase orders to other statuses', async () => {
+test('Sales can confirm drafts and move orders back to draft', async () => {
   let saves = 0;
   const po = {
     ...order,
@@ -565,7 +565,7 @@ test('Sales can confirm drafts but cannot change purchase orders to other status
     activity: [],
     async save() { saves++; },
   };
-  const service = new PurchaseOrdersService(null, null, null);
+  const service = new PurchaseOrdersService(null, null, null, null, null);
   service.findOnePurchaseOrder = async () => po as never;
   await assert.rejects(
     service.createPurchaseOrder('tenant', { status: PurchaseOrderStatus.CONFIRMED } as CreatePurchaseOrderDto, 'sales', true),
@@ -577,13 +577,12 @@ test('Sales can confirm drafts but cannot change purchase orders to other status
   );
   await service.updatePurchaseOrder('tenant', 'po', { status: PurchaseOrderStatus.CONFIRMED }, 'sales', true);
   assert.equal(po.status, PurchaseOrderStatus.CONFIRMED);
-  await assert.rejects(
-    service.updatePurchaseOrder('tenant', 'po', { status: PurchaseOrderStatus.DRAFT }, 'sales', true),
-    BadRequestException,
-  );
+  await service.updatePurchaseOrder('tenant', 'po', { status: PurchaseOrderStatus.DRAFT }, 'sales', true);
+  assert.equal(po.status, PurchaseOrderStatus.DRAFT);
+  assert.equal(po.activity.at(-1).action, 'Moved to draft');
   await service.updatePurchaseOrder('tenant', 'po', { notes: 'Updated Sales notes' }, 'sales', true);
-  assert.equal(po.status, PurchaseOrderStatus.CONFIRMED);
-  assert.equal(saves, 2);
+  assert.equal(po.status, PurchaseOrderStatus.DRAFT);
+  assert.equal(saves, 3);
   await service.updatePurchaseOrder('tenant', 'po', { status: PurchaseOrderStatus.SHIPPED }, 'admin');
   assert.equal(po.status, PurchaseOrderStatus.SHIPPED);
 });
@@ -592,7 +591,10 @@ test('Accounts can monitor purchase orders from the draft stage', async () => {
   const draft = { ...order, status: 'DRAFT' };
   const service = new OrderWorkService({
     find(filter) {
-      assert.deepEqual(filter, { tenant_id: 'tenant' });
+      assert.deepEqual(filter, { tenant_id: 'tenant', $or: [
+        { status: { $ne: 'DRAFT' } },
+        { 'activity.action': { $ne: 'Moved to draft' } },
+      ] });
       return query([draft]);
     },
   } as never, { find: () => query([]) } as never, { find: () => query([]) } as never, {
@@ -608,4 +610,53 @@ test('Accounts can monitor purchase orders from the draft stage', async () => {
   const [visible] = await service.list('tenant', 'accounts', 'ACCOUNTS');
   assert.equal(visible.status, 'DRAFT');
   assert.equal((await service.accountDetail('tenant', 'po')).order.status, 'DRAFT');
+});
+
+
+test('all non-draft PO statuses can return to draft before deletion', async () => {
+  for (const status of Object.values(PurchaseOrderStatus).filter((value) => value !== PurchaseOrderStatus.DRAFT)) {
+    const deletions: string[] = [];
+    const session = {};
+    const deleteRelated = (name: string) => ({
+      async deleteMany(filter, options) {
+        assert.deepEqual(filter, { tenant_id: 'tenant', po_id: 'po' });
+        assert.equal(options.session, session);
+        deletions.push(name);
+      },
+    }) as never;
+    const item = {
+      ...order.items[0],
+      packed_cartons: 1,
+      stock_allocations: [{ store_room_id: 'room', packets: 10 }],
+    };
+    const po = { ...order, status, items: [item], activity: [], get: () => 2, async save() {} };
+    const service = new PurchaseOrdersService(null, {
+      findOne: async () => po,
+      db: { transaction: async (work) => work(session) },
+      async deleteOne(filter, options) {
+        assert.deepEqual(filter, { tenant_id: 'tenant', po_id: 'po', status: 'DRAFT', __v: 2 });
+        assert.equal(options.session, session);
+        deletions.push('purchase order');
+        return { deletedCount: 1 };
+      },
+    } as never, null, deleteRelated('assignments'), deleteRelated('QA reports'));
+
+    await assert.rejects(service.removePurchaseOrder('tenant', 'po'), ConflictException);
+    assert.deepEqual(deletions, []);
+    await service.updatePurchaseOrder('tenant', 'po', { status: PurchaseOrderStatus.DRAFT }, 'exporter', true, 'Export');
+    assert.equal(po.status, 'DRAFT');
+    assert.equal(po.activity[0].action, 'Moved to draft');
+    await service.removePurchaseOrder('tenant', 'po');
+    assert.deepEqual(deletions, ['purchase order', 'assignments', 'QA reports']);
+  }
+});
+
+test('Accounts cannot open a PO that has been moved back to draft', async () => {
+  const service = new OrderWorkService(null, null, null, null, null, {
+    findOnePurchaseOrder: async () => ({
+      ...order, status: 'DRAFT', activity: [{ action: 'Moved to draft' }],
+    }),
+  } as never);
+
+  await assert.rejects(service.accountDetail('tenant', 'po'), NotFoundException);
 });

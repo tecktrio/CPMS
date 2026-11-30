@@ -64,7 +64,7 @@ export class ProductionController {
         !request.department_codes.some((code) => ['PRODUCTION_MANAGER', 'ADMINISTRATOR'].includes(code))) {
       return this.productionService.getMyAssignments(tenantId, userId);
     }
-    return this.productionService.getAllAssignments(tenantId);
+    return this.productionService.getAllAssignments(tenantId, !request.department_codes.includes('ADMINISTRATOR'));
   }
 
   @Get('assignments/my')
@@ -91,7 +91,7 @@ export class ProductionController {
       const assignments = await this.productionService.getMyAssignments(tenantId, userId);
       return assignments.filter((assignment) => assignment.po_id === poId);
     }
-    return this.productionService.getAssignmentsByPo(tenantId, poId);
+    return this.productionService.getAssignmentsByPo(tenantId, poId, !request.department_codes.includes('ADMINISTRATOR'));
   }
 
   @Patch('assignments/:id')

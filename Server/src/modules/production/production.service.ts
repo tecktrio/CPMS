@@ -14,6 +14,7 @@ import {
   PurchaseOrder,
   PurchaseOrderDocument,
   PurchaseOrderStatus,
+  releasedOrderStatuses,
   PurchaseOrderActivity,
   productionCartonsForItem,
   stockPacketsForItem,
@@ -127,17 +128,29 @@ export class ProductionService {
     return newAssignment;
   }
 
+  private releasedOrderIds(tenantId: string) {
+    return this.poModel.distinct('po_id', {
+      tenant_id: tenantId,
+      status: { $in: releasedOrderStatuses },
+    });
+  }
+
   async getMyAssignments(tenantId: string, supervisorUserId: string) {
+    const orderIds = await this.releasedOrderIds(tenantId);
     return this.assignmentModel
       .find({
         tenant_id: tenantId,
         supervisor_user_id: supervisorUserId,
+        po_id: { $in: orderIds },
         status: { $ne: 'CANCELLED' },
       })
       .sort({ created_at: -1 });
   }
 
-  async getAssignmentsByPo(tenantId: string, poId: string) {
+  async getAssignmentsByPo(tenantId: string, poId: string, releasedOnly = false) {
+    if (releasedOnly && !await this.poModel.exists({
+      tenant_id: tenantId, po_id: poId, status: { $in: releasedOrderStatuses },
+    })) return [];
     return this.assignmentModel
       .find({
         tenant_id: tenantId,
@@ -147,10 +160,12 @@ export class ProductionService {
       .sort({ item_name: 1, created_at: -1 });
   }
 
-  async getAllAssignments(tenantId: string) {
+  async getAllAssignments(tenantId: string, releasedOnly = false) {
+    const filter = releasedOnly ? { po_id: { $in: await this.releasedOrderIds(tenantId) } } : {};
     return this.assignmentModel
       .find({
         tenant_id: tenantId,
+        ...filter,
         status: { $ne: 'CANCELLED' },
       })
       .sort({ created_at: -1 });

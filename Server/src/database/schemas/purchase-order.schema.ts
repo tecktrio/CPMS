@@ -13,6 +13,8 @@ export enum PurchaseOrderStatus {
   CANCELLED = 'CANCELLED',
 }
 
+export const movedToDraftAction = 'Moved to draft';
+
 export const releasedOrderStatuses = [
   PurchaseOrderStatus.CONFIRMED,
   PurchaseOrderStatus.IN_PRODUCTION,

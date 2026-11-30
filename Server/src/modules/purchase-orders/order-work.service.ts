@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
   PurchaseOrder, PurchaseOrderActivity, PurchaseOrderDocument, PurchaseOrderItem,
-  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem,
+  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem, movedToDraftAction,
 } from '../../database/schemas/purchase-order.schema';
 import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
 import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
@@ -58,7 +58,12 @@ export class OrderWorkService {
     }
     const orders = await this.orders.find({
       tenant_id: tenantId,
-      ...(role !== 'ACCOUNTS' && { status: { $in: role === 'PACKER' ? activeStatuses : releasedOrderStatuses } }),
+      ...(role === 'ACCOUNTS'
+        ? { $or: [
+            { status: { $ne: PurchaseOrderStatus.DRAFT } },
+            { 'activity.action': { $ne: movedToDraftAction } },
+          ] }
+        : { status: { $in: role === 'PACKER' ? activeStatuses : releasedOrderStatuses } }),
       ...(role === 'SUPERVISOR' && { po_id: { $in: [...byOrder.keys()] } }),
       ...(role === 'QC' && { 'items.qa_user_id': userId }),
       ...(role === 'PACKER' && { 'items.packing_assignment.user_id': userId }),
@@ -319,6 +324,10 @@ export class OrderWorkService {
 
   async accountDetail(tenantId: string, poId: string) {
     const order = await this.purchases.findOnePurchaseOrder(tenantId, poId);
+    if (order.status === PurchaseOrderStatus.DRAFT &&
+        order.activity.some((event) => event.action === movedToDraftAction)) {
+      throw new NotFoundException('Purchase Order not found');
+    }
     const [assignments, reports] = await Promise.all([
       this.assignments.find({ tenant_id: tenantId, po_id: poId }).lean(),
       this.reports.find({ tenant_id: tenantId, po_id: poId }).lean(),

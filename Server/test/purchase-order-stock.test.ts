@@ -66,7 +66,7 @@ function setupStockOrder() {
         },
       };
     },
-  } as never);
+  } as never, null, null);
   return { service, rooms, po };
 }
 

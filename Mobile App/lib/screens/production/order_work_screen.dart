@@ -440,22 +440,26 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     }
   }
 
-  Future<void> _progress(WorkRecord assignment) async {
+  Future<void> _progress(
+    WorkRecord order,
+    WorkRecord item,
+    WorkRecord assignment,
+  ) async {
     final production = context.read<ProductionProvider>();
     final assigned = _count(assignment, 'assigned_packets');
     if (assigned <= 0) return;
-    var remaining = _count(assignment, 'remaining_packets').clamp(0, assigned);
-    final field = TextEditingController(text: '$remaining');
+    var completed = _completedPackets(assignment);
+    final field = TextEditingController(text: '$completed');
     var done = assignment['production_done'] == true;
     var saving = false;
     String? error;
     final route = MaterialPageRoute<void>(
       builder: (_) => StatefulBuilder(
         builder: (pageContext, update) {
-          void changeRemaining(int value) {
+          void changeCompleted(int value) {
             update(() {
-              remaining = value.clamp(0, assigned);
-              if (field.text != '$remaining') field.text = '$remaining';
+              completed = value.clamp(0, assigned);
+              if (field.text != '$completed') field.text = '$completed';
             });
           }
 
@@ -466,7 +470,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             });
             final saved = await production.updateProgress(
               assignmentId: workText(assignment, 'assignment_id'),
-              remainingPackets: remaining,
+              remainingPackets: assigned - completed,
               markDone: markDone,
             );
             if (saved && mounted) await _refresh();
@@ -483,63 +487,89 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             if (saved && !markDone) Navigator.pop(pageContext);
           }
 
+          final theme = Theme.of(pageContext);
+          final accent = DepartmentWorkspace.supervisor.color;
           return PopScope(
             canPop: !saving,
             child: CpmsFormPage(
               title: const Text('Update production'),
-              content: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Remaining packets'),
-                  Row(
+              icon: Icons.assignment_outlined,
+              content: Card.outlined(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      IconButton.outlined(
-                        tooltip: 'Decrease remaining packets',
-                        onPressed: saving || done || remaining == 0
-                            ? null
-                            : () => changeRemaining(remaining - 1),
-                        icon: const Icon(Icons.remove),
+                      Text(
+                        workText(order, 'po_number'),
+                        style: theme.textTheme.labelLarge?.copyWith(color: accent),
                       ),
-                      SizedBox(
-                        width: 100,
-                        child: TextField(
-                          controller: field,
-                          enabled: !saving && !done,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          textAlign: TextAlign.center,
-                          onChanged: (value) {
-                            if (value.isEmpty) {
-                              update(() {});
-                            } else {
-                              changeRemaining(int.tryParse(value) ?? assigned);
-                            }
-                          },
-                        ),
+                      const SizedBox(height: 4),
+                      Text(workText(item, 'item_name'), style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 20),
+                      _SupervisorPacketProgress(
+                        assigned: assigned,
+                        completed: completed,
+                        done: done,
                       ),
-                      IconButton.outlined(
-                        tooltip: 'Increase remaining packets',
-                        onPressed: saving || done || remaining >= assigned
-                            ? null
-                            : () => changeRemaining(remaining + 1),
-                        icon: const Icon(Icons.add),
+                      const SizedBox(height: 20),
+                      const Divider(height: 1),
+                      const SizedBox(height: 20),
+                      Text('Completed packets', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          IconButton.outlined(
+                            tooltip: 'Decrease completed packets',
+                            onPressed: saving || done || completed == 0
+                                ? null
+                                : () => changeCompleted(completed - 1),
+                            icon: const Icon(Icons.remove),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 96,
+                            child: TextField(
+                              controller: field,
+                              enabled: !saving && !done,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                              textAlign: TextAlign.center,
+                              onChanged: (value) {
+                                if (value.isEmpty) {
+                                  update(() {});
+                                } else {
+                                  changeCompleted(int.tryParse(value) ?? assigned);
+                                }
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            tooltip: 'Increase completed packets',
+                            onPressed: saving || done || completed >= assigned
+                                ? null
+                                : () => changeCompleted(completed + 1),
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
                       ),
+                      if (saving) ...[
+                        const SizedBox(height: 12),
+                        const LinearProgressIndicator(),
+                      ],
+                      if (error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+                      ],
                     ],
                   ),
-                  Text(
-                    done
-                        ? 'Production done'
-                        : '${(assigned - remaining) * 100 ~/ assigned}% complete',
-                  ),
-                  if (saving) const LinearProgressIndicator(),
-                  if (error != null)
-                    Text(
-                      error!,
-                      style: TextStyle(
-                        color: Theme.of(pageContext).colorScheme.error,
-                      ),
-                    ),
-                ],
+                ),
               ),
               actions: [
                 TextButton(
@@ -553,7 +583,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   ),
                 FilledButton(
                   onPressed:
-                      saving || done || field.text.isEmpty || remaining != 0
+                      saving || done || field.text.isEmpty || completed != assigned
                       ? null
                       : () => save(markDone: true),
                   child: const Text('Mark production done'),
@@ -2011,43 +2041,73 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: _line(item, editable),
+              child: _line(order, item, editable),
             ),
           ),
       if (items.isEmpty) const Text('No assigned items on this order.'),
     ];
   }
 
-  Widget _line(WorkRecord item, bool editable) {
+  Widget _line(WorkRecord order, WorkRecord item, bool editable) {
     final assignments = workRecords(item['assignments']);
     final theme = Theme.of(context);
+    final accent = DepartmentWorkspace.supervisor.color;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(workText(item, 'item_name'), style: theme.textTheme.titleMedium),
+        Text(
+          workText(item, 'item_name'),
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
         if (_count(item, 'stock_packets') > 0)
           Text(
-            "PO line: ${_count(item, 'production_packets')} packets to produce "
-            "after using ${_count(item, 'stock_packets')} from stock",
+            "${_count(item, 'production_packets')} packets to produce · "
+            "${_count(item, 'stock_packets')} from stock",
+            style: theme.textTheme.bodySmall,
           ),
-        const SizedBox(height: 8),
-        if (widget.workspace == DepartmentWorkspace.supervisor)
-          for (final assignment in assignments)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(_assignmentSummary(assignment)),
-              subtitle: workText(assignment, 'notes').isEmpty
-                  ? null
-                  : Text(workText(assignment, 'notes')),
-              trailing: editable && _count(assignment, 'assigned_packets') > 0
-                  ? IconButton(
-                      tooltip: 'Update production',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _progress(assignment),
-                    )
-                  : null,
-            ),
+        for (final assignment in assignments) ...[
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          _SupervisorPacketProgress(
+            assigned: _count(assignment, 'assigned_packets'),
+            completed: _completedPackets(assignment),
+            done: assignment['production_done'] == true,
+          ),
+          if (workText(assignment, 'notes').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(workText(assignment, 'notes')),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              if (workDate(assignment['target_date']).isNotEmpty)
+                Text(
+                  'Due ${workDate(assignment['target_date'])}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              if (editable && _count(assignment, 'assigned_packets') > 0)
+                if (assignment['production_done'] == true)
+                  TextButton.icon(
+                    onPressed: () => _progress(order, item, assignment),
+                    icon: const Icon(Icons.visibility_outlined, size: 18),
+                    label: const Text('View progress'),
+                  )
+                else
+                  FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(foregroundColor: accent),
+                    onPressed: () => _progress(order, item, assignment),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Update production'),
+                  ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -2461,16 +2521,72 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     return _productionTarget(item) - assigned;
   }
 
-  String _assignmentSummary(WorkRecord assignment) => [
-    if (assignment['assigned_packets'] is num)
-      '${_count(assignment, 'remaining_packets')} of ${_count(assignment, 'assigned_packets')} packets remaining'
-    else
-      'Packet count unavailable',
-    assignment['production_done'] == true
-        ? 'Production done'
-        : workStatus(assignment['status']),
-    workDate(assignment['target_date']),
-  ].where((part) => part.isNotEmpty).join(' · ');
+  int _completedPackets(WorkRecord assignment) {
+    final assigned = _count(assignment, 'assigned_packets');
+    return assigned - _count(assignment, 'remaining_packets').clamp(0, assigned);
+  }
+
+}
+
+class _SupervisorPacketProgress extends StatelessWidget {
+  const _SupervisorPacketProgress({
+    required this.assigned,
+    required this.completed,
+    required this.done,
+  });
+
+  final int assigned;
+  final int completed;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (assigned <= 0) return const Text('Packet count unavailable');
+    final accent = done ? const Color(0xff087558) : DepartmentWorkspace.supervisor.color;
+    final hundredths = completed * 10000 ~/ assigned;
+    final percentage = hundredths == 0 && completed > 0
+        ? '<0.01'
+        : NumberFormat('0.##').format(hundredths / 100);
+    final countLabel = '$completed of $assigned packets completed';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            Text(countLabel, style: theme.textTheme.titleSmall),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                child: Text(
+                  done ? 'Production done' : '$percentage% complete',
+                  style: theme.textTheme.labelMedium?.copyWith(color: accent),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: completed / assigned,
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(8),
+          color: accent,
+          backgroundColor: accent.withValues(alpha: 0.14),
+          semanticsLabel: countLabel,
+        ),
+      ],
+    );
+  }
 }
 
 class _QualityItemCard extends StatefulWidget {

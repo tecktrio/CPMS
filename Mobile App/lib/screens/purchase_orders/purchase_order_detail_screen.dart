@@ -47,7 +47,43 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     });
   }
 
+  bool _deleting = false;
+  bool _movingToDraft = false;
+
+  Future<void> _moveToDraft(PurchaseOrderModel order) async {
+    if (_movingToDraft || order.status.toUpperCase() == 'DRAFT') return;
+    final confirmed = await openCpmsPage<bool>(
+      context: context,
+      builder: (ctx) => CpmsFormPage(
+        title: const Text('Move purchase order to draft?'),
+        content: Text('Moving ${order.poNumber} to draft removes it from operational workspaces.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Move to draft'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _movingToDraft) return;
+    setState(() => _movingToDraft = true);
+    final provider = context.read<PurchaseOrderProvider>();
+    final saved = await provider.updatePurchaseOrder(poId: order.poId, status: 'DRAFT');
+    if (!mounted) return;
+    setState(() => _movingToDraft = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(saved
+          ? 'Purchase order moved to draft'
+          : provider.errorMessage ?? 'Could not move the purchase order to draft.')),
+    );
+  }
+
   Future<void> _handleDelete(PurchaseOrderModel po) async {
+    if (_deleting || po.status.toUpperCase() != 'DRAFT') return;
     final confirm = await openCpmsPage<bool>(
       context: context,
       builder: (ctx) => CpmsFormPage(
@@ -78,13 +114,15 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       ),
     );
 
-    if (confirm != true || !mounted) return;
+    if (confirm != true || !mounted || _deleting) return;
+    setState(() => _deleting = true);
 
     final success = await context
         .read<PurchaseOrderProvider>()
         .deletePurchaseOrder(po.poId);
 
     if (!mounted) return;
+    setState(() => _deleting = false);
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -314,12 +352,16 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
 
     final po = poList[poIndex];
     final isAdmin = tenant.isTenantAdmin;
-    final sales = !isAdmin &&
-        tenant.selectedDepartmentName?.trim().toLowerCase() == 'sales';
-    final compactSalesToolbar = sales && !widget.embedded &&
-        MediaQuery.sizeOf(context).width < 540;
+    final department = tenant.selectedDepartmentName?.trim().toLowerCase();
+    final sales = !isAdmin && department == 'sales';
+    final isExportDepartment = !isAdmin && const {'export', 'exports', 'exporting team'}.contains(department);
+    final compactSalesToolbar = sales && !widget.embedded && MediaQuery.sizeOf(context).width < 540;
     final canUpdatePo = isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
-    final canDeletePo = isAdmin || tenant.hasPermission(AppPermissions.poDelete);
+    final draft = po.status.toUpperCase() == 'DRAFT';
+    final canMoveToDraft = (sales || isExportDepartment) && canUpdatePo && !draft;
+    final canDeletePo = draft && (isAdmin ||
+        tenant.hasPermission(AppPermissions.poDelete) ||
+        tenant.hasPermission(AppPermissions.poDeleteDraft));
 
     if (widget.editInPane && _editing && canUpdatePo) {
       return CreatePurchaseOrderScreen(
@@ -348,9 +390,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       ),
     );
     final deleteAction = OutlinedButton.icon(
-      onPressed: () => _handleDelete(po),
+      onPressed: _deleting ? null : () => _handleDelete(po),
       icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFDC2626)),
-      label: const Text('Delete Order', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700, fontSize: 13)),
+      label: const Text('Delete PO', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700, fontSize: 13)),
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: Color(0xFFFECACA)),
         backgroundColor: Colors.white,
@@ -358,6 +400,15 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
+    final lifecycleAction = canMoveToDraft
+        ? OutlinedButton.icon(
+            onPressed: _movingToDraft ? null : () => _moveToDraft(po),
+            icon: const Icon(Icons.undo_rounded, size: 18),
+            label: const Text('Move to draft'),
+          )
+        : canDeletePo && (sales || isExportDepartment)
+        ? deleteAction
+        : null;
     final editAction = OutlinedButton.icon(
       onPressed: () async {
         if (widget.editInPane) {
@@ -414,16 +465,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                   onPressed: editAction.onPressed,
                   icon: const Icon(Icons.edit_outlined),
                 ),
-              if (canDeletePo)
-                IconButton(
-                  tooltip: 'Delete Order',
-                  onPressed: deleteAction.onPressed,
-                  icon: const Icon(Icons.delete_outline),
-                ),
             ] else ...[
               exportAction,
               if (canUpdatePo) editAction,
-              if (canDeletePo) deleteAction,
+              if (canDeletePo && !sales && !isExportDepartment) deleteAction,
             ],
           ],
           IconButton(
@@ -440,7 +485,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         ),
       ),
       body: sales
-          ? _salesOrderDetail(po, poProvider, canUpdatePo)
+          ? _salesOrderDetail(po, poProvider, canUpdatePo, lifecycleAction)
           : RefreshIndicator(
         color: const Color(0xFF0F172A),
         onRefresh: () async {
@@ -490,6 +535,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (!widget.embedded) exportAction,
+                            if (lifecycleAction != null) lifecycleAction,
                             if (!isAdmin &&
                                 canUpdatePo &&
                                 po.status.toUpperCase() == 'DRAFT')
@@ -880,8 +926,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                   if (!widget.embedded) Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      if (canDeletePo) deleteAction,
-                      if (canDeletePo && canUpdatePo) const SizedBox(width: 12),
+                      if (canDeletePo && !isExportDepartment) deleteAction,
+                      if (canDeletePo && !isExportDepartment && canUpdatePo) const SizedBox(width: 12),
                       if (canUpdatePo) editAction,
                     ],
                   ),
@@ -913,6 +959,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     PurchaseOrderModel po,
     PurchaseOrderProvider provider,
     bool canUpdate,
+    Widget? lifecycleAction,
   ) {
     final metrics = [
       (_dateFormat.format(po.poDate), 'PO Date', Icons.calendar_today_outlined),
@@ -965,15 +1012,23 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     _salesStatus(po.status),
                   ],
                 ),
-                if (canUpdate && po.status.toUpperCase() == 'DRAFT')
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: _confirming ? null : () => _confirmOrder(po),
-                      icon: const Icon(Icons.check, size: 18),
-                      label: Text(_confirming ? 'Confirming…' : 'Confirm PO'),
-                    ),
+                if (lifecycleAction != null ||
+                    (canUpdate && po.status.toUpperCase() == 'DRAFT')) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (canUpdate && po.status.toUpperCase() == 'DRAFT')
+                        FilledButton.icon(
+                          onPressed: _confirming ? null : () => _confirmOrder(po),
+                          icon: const Icon(Icons.check, size: 18),
+                          label: Text(_confirming ? 'Confirming…' : 'Confirm PO'),
+                        ),
+                      if (lifecycleAction != null) lifecycleAction,
+                    ],
                   ),
+                ],
                 const SizedBox(height: 14),
                 const Divider(color: Color(0xffedf1f5)),
                 const SizedBox(height: 8),

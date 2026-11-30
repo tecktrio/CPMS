@@ -314,6 +314,54 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
+  for (final department in ['Sales', 'Export']) {
+    testWidgets('$department can move a PO to draft and then delete it', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 1000);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final client = _WorkClient();
+      final orders = PurchaseOrderProvider(apiClient: client);
+      addTearDown(orders.dispose);
+      await orders.loadPurchaseOrders();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<TenantProvider>(
+              create: (_) => _WorkspaceTenant(client, department, {
+                AppPermissions.poUpdate,
+                AppPermissions.poDeleteDraft,
+              }),
+            ),
+            ChangeNotifierProvider<PurchaseOrderProvider>.value(value: orders),
+            ChangeNotifierProvider(create: (_) => DepartmentProvider(apiClient: client)),
+            ChangeNotifierProvider(create: (_) => ProductionProvider(apiClient: client)),
+          ],
+          child: const MaterialApp(
+            home: PurchaseOrderDetailScreen(poId: 'order-124', embedded: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Delete PO'), findsNothing);
+
+      await tester.tap(find.text('Move to draft'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Move to draft'));
+      await tester.pumpAndSettle();
+      expect(client.putBody, {'status': 'DRAFT'});
+      expect(find.text('Move to draft'), findsNothing);
+      expect(find.text('Delete PO'), findsOneWidget);
+
+      await tester.tap(find.text('Delete PO'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(client.lastDelete, '/purchase-orders/order-124');
+      expect(orders.purchaseOrders, isEmpty);
+    });
+  }
+
   testWidgets('Settings uses two columns on tablets and desktop', (
     tester,
   ) async {
@@ -1164,7 +1212,7 @@ void main() {
   });
 
   testWidgets(
-    'supervisor production controls lock after remaining packets reach zero',
+    'supervisor production controls lock after all packets are completed',
     (tester) async {
       final client = _WorkClient();
       final tenant = _WorkspaceTenant(client, 'Supervisor', {
@@ -1186,8 +1234,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PO-124'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('20 of 20 packets remaining'), findsOneWidget);
-      await tester.tap(find.byTooltip('Update production'));
+      expect(find.textContaining('27 of 200 packets completed'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.tap(find.text('Update production'));
       await tester.pumpAndSettle();
 
       final markDone = find.widgetWithText(
@@ -1197,14 +1246,16 @@ void main() {
       final increase = find.widgetWithIcon(IconButton, Icons.add);
       final decrease = find.widgetWithIcon(IconButton, Icons.remove);
       expect(tester.widget<FilledButton>(markDone).onPressed, isNull);
-      expect(tester.widget<IconButton>(increase).onPressed, isNull);
-      await tester.tap(decrease);
+      expect(tester.widget<TextField>(find.byType(TextField).last).controller!.text, '27');
+      await tester.tap(increase);
       await tester.pumpAndSettle();
-      expect(find.text('5% complete'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, '10');
+      expect(find.text('14% complete'), findsOneWidget);
+      expect(find.text('28 of 200 packets completed'), findsOneWidget);
+      expect(tester.widget<FilledButton>(markDone).onPressed, isNull);
+      await tester.enterText(find.byType(TextField).last, '100');
       await tester.pumpAndSettle();
       expect(find.text('50% complete'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, '0');
+      await tester.enterText(find.byType(TextField).last, '200');
       await tester.pumpAndSettle();
       expect(find.text('100% complete'), findsOneWidget);
       await tester.tap(markDone);
@@ -1545,6 +1596,7 @@ class _WorkClient extends ApiClient {
   final bool includeExportAssignments;
   String? lastGet;
   String? lastPut;
+  String? lastDelete;
   Object? putBody;
   String? lastPatch;
   Object? patchBody;
@@ -1556,6 +1608,11 @@ class _WorkClient extends ApiClient {
   int packingProducedCartons = 10;
   int staffRequests = 0;
   final itemAssignments = <String, Map<String, dynamic>>{};
+
+  @override
+  Future<dynamic> delete(String endpoint, {Map<String, String>? headers}) async {
+    lastDelete = endpoint;
+  }
 
   @override
   Future<dynamic> put(
@@ -1667,8 +1724,8 @@ class _WorkClient extends ApiClient {
                 {
                   'assignment_id': 'assignment-1',
                   'assigned_cartons': 2,
-                  'assigned_packets': 20,
-                  'remaining_packets': 20,
+                  'assigned_packets': 200,
+                  'remaining_packets': 173,
                   'completed_cartons': 0,
                   'status': 'PENDING',
                 },
