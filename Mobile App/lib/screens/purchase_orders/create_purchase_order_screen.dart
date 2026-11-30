@@ -684,8 +684,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final po = widget.existingPo;
     final canSplit = (po?.canEditCartonSplits ?? true) &&
         (editItem == null ||
-            (editItem.completedCartons == 0 &&
-                !editItem.qcPassed && editItem.qaCheckedAt == null &&
+            (!editItem.qcPassed && editItem.qaCheckedAt == null &&
                 editItem.packedCartons == 0 && editItem.shippedCartons == 0 &&
                 (editItem.stockAllocations.isEmpty ||
                     (po?.status == 'DRAFT' && po?.wasMovedToDraft != true))));
@@ -1077,7 +1076,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   if (groups.isNotEmpty && !canSplit)
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
-                      child: Text('Carton quantities are locked for closed orders and items with work recorded or reserved stock.'),
+                      child: Text('Carton quantities are locked for closed orders and items with QA, packing, or reserved stock.'),
                     ),
                   const SizedBox(height: 14),
 

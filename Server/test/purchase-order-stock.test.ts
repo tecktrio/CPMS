@@ -146,19 +146,31 @@ test('split groups cannot exceed the quantity of cartons ordered', async () => {
   }, 'user'), BadRequestException);
 });
 
-test('confirmed split quantities can change before supervisors are assigned', async () => {
+test('editing split quantities keeps supervisors, progress, and department assignments', async () => {
   const original = {
     ...ordered, cartons: 2, stock_allocations: [],
     carton_splits: [{ cartons: 2, packets_per_carton: 10 }],
+    qa_user_id: 'qa', packing_assignment: { user_id: 'packer' },
   };
   const po = {
-    status: PurchaseOrderStatus.CONFIRMED, items: [original], activity: [], async save() {},
+    tenant_id: 'tenant', po_id: 'po',
+    status: PurchaseOrderStatus.IN_PRODUCTION, items: [original], activity: [],
+    markModified() {}, async save() {},
   };
-  let assigned = false;
-  const service = new PurchaseOrdersService(null, { findOne: async () => po } as never, null, {
-    async exists(filter) {
+  const session = {};
+  const assigned = {
+    assignment_id: 'assignment', supervisor_user_id: 'supervisor',
+    assigned_cartons: 0, assigned_packets: 20, completed_packets: 7,
+    completed_cartons: 0, status: 'IN_PROGRESS',
+    async save(options) { assert.equal(options.session, session); },
+  };
+  const service = new PurchaseOrdersService(null, {
+    findOne: async () => po,
+    db: { transaction: (callback) => callback(session) },
+  } as never, null, {
+    find(filter) {
       assert.equal(filter.item_id, original.item_id);
-      return assigned;
+      return { sort: () => ({ session: async () => [assigned] }) };
     },
   } as never, null);
   const revised = {
@@ -167,8 +179,16 @@ test('confirmed split quantities can change before supervisors are assigned', as
   };
   const result = await service.updatePurchaseOrder('tenant', 'po', { items: [revised] }, 'user');
   assert.equal(result.items[0].total_packets, 36);
-  assigned = true;
-  await assert.rejects(service.updatePurchaseOrder('tenant', 'po', { items: [original] }, 'user'),
-    /Unassign the supervisors/);
-  assert.equal(result.items[0].total_packets, 36);
+  assert.equal(result.items[0].qa_user_id, 'qa');
+  assert.equal(result.items[0].packing_assignment.user_id, 'packer');
+  assert.equal(assigned.supervisor_user_id, 'supervisor');
+  assert.equal(assigned.assigned_packets, 36);
+  assert.equal(assigned.completed_packets, 7);
+  await assert.rejects(service.updatePurchaseOrder('tenant', 'po', {
+    items: [{
+      ...original, cartons: 1, packet_per_carton: 6,
+      carton_splits: [{ cartons: 1, packets_per_carton: 6 }],
+    }],
+  }, 'user'), /Keep at least 7 production packets/);
+  assert.equal(assigned.assigned_packets, 36);
 });

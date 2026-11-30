@@ -1,4 +1,7 @@
-import { availablePackingPackets } from '../production/production-completion';
+import {
+  assignmentPacketTargets, availablePackingPackets, completedAssignmentPackets,
+  completedMixedCartons, isAssignmentProductionDone, productionPacketTarget,
+} from '../production/production-completion';
 import {
   Injectable,
   NotFoundException,
@@ -24,6 +27,7 @@ import {
   orderedCartonGroups,
   cartonGroupPackets,
   productionCartonsForItem,
+  productionCartonGroups,
   stockPacketsForItem,
   isItemPackingDone,
   packedPacketCounts,
@@ -354,6 +358,77 @@ export class PurchaseOrdersService {
     return po;
   }
 
+  private async reviseSupervisorTargets(
+    po: PurchaseOrderDocument, previous: PurchaseOrderItem, revised: PurchaseOrderItem,
+    session: ClientSession,
+  ) {
+    const assignments = await this.assignmentModel.find({
+      tenant_id: po.tenant_id, po_id: po.po_id, item_id: previous.item_id,
+      status: { $ne: 'CANCELLED' },
+    }).sort({ created_at: 1, assignment_id: 1 }).session(session);
+    if (!assignments.length) {
+      if (previous.completed_cartons > 0 || previous.production_done) {
+        throw new BadRequestException('Split quantities cannot change when recorded production has no supervisor assignments.');
+      }
+      return;
+    }
+
+    const oldTargets = assignmentPacketTargets(previous, assignments);
+    const progress = assignments.map((assignment) => {
+      const target = oldTargets.get(assignment.assignment_id) ?? 0;
+      return {
+        target,
+        completed: completedAssignmentPackets(assignment, target, previous.packet_per_carton),
+        done: isAssignmentProductionDone(assignment),
+      };
+    });
+    const oldAssignedCartons = assignments.some((assignment) => assignment.assigned_cartons === 0)
+      ? completedMixedCartons(productionCartonGroups(previous), [...oldTargets.values()].reduce((sum, count) => sum + count, 0))
+      : assignments.reduce((sum, assignment) => sum + assignment.assigned_cartons, 0);
+    const oldAssigned = progress.reduce((sum, entry) => sum + entry.target, 0);
+    const completed = progress.reduce((sum, entry) => sum + entry.completed, 0);
+    const target = productionPacketTarget(revised);
+    const minimums = progress.map((entry) => Math.max(1, entry.completed));
+    const minimum = minimums.reduce((sum, count) => sum + count, 0);
+    if (target < minimum) {
+      throw new BadRequestException(`Keep at least ${minimum} production packets to retain the existing supervisors and recorded progress.`);
+    }
+
+    // Keep each supervisor's share of unfinished work, including any unassigned share.
+    const weights = progress.map((entry, index) => Math.max(0, entry.target - minimums[index]));
+    const unassigned = Math.max(0, productionPacketTarget(previous) - oldAssigned);
+    const totalWeight = weights.reduce((sum, weight) => sum + weight, unassigned);
+    const extra = target - minimum;
+    let cumulativeWeight = 0;
+    let distributed = 0;
+    for (const [index, assignment] of assignments.entries()) {
+      cumulativeWeight += totalWeight > 0 ? weights[index] : 1;
+      const throughThisAssignment = Math.floor(extra * cumulativeWeight / (totalWeight || assignments.length));
+      const next = minimums[index] + throughThisAssignment - distributed;
+      distributed = throughThisAssignment;
+      const entry = progress[index];
+      const complete = entry.completed === next;
+      assignment.assigned_cartons = 0;
+      assignment.assigned_carton_groups = undefined;
+      assignment.assigned_packets = next;
+      assignment.completed_cartons = 0;
+      assignment.completed_packets = entry.completed;
+      assignment.production_done = complete && entry.done;
+      assignment.status = complete ? 'COMPLETED' : entry.completed > 0 ? 'IN_PROGRESS' : 'PENDING';
+      assignment.completed_at = complete ? assignment.completed_at ?? new Date() : null;
+      await assignment.save({ session });
+    }
+
+    const groups = productionCartonGroups(revised);
+    revised.completed_cartons = completedMixedCartons(groups, completed);
+    revised.production_done = completed >= target && assignments.every((assignment) => assignment.production_done);
+    revised.item_status = revised.production_done ? 'PRODUCED' : completed > 0 ? 'IN_PRODUCTION' : 'PENDING';
+    po.total_assigned_cartons = Math.max(0, (po.total_assigned_cartons ?? 0) +
+      completedMixedCartons(groups, minimum + distributed) - oldAssignedCartons);
+    po.total_completed_cartons = po.items.reduce((sum, item) => sum + (item.completed_cartons ?? 0), 0);
+    po.markModified('items');
+  }
+
   async updatePurchaseOrder(
     tenantId: string,
     poId: string,
@@ -446,8 +521,10 @@ export class PurchaseOrdersService {
     if (dto.status !== undefined) po.status = dto.status;
     if (dto.notes !== undefined) po.notes = dto.notes.trim();
 
+    const revisedSplitIds = new Set<string>();
+    const previousAssignedCartons = po.total_assigned_cartons;
     if (dto.items !== undefined) {
-      po.items = await Promise.all(dto.items.map(async (it) => {
+      po.items = dto.items.map((it) => {
         const perCarton = Number(it.packet_per_carton) || 0;
         const cartons = Number(it.cartons) || 0;
         const qtyPerPacket =
@@ -467,18 +544,13 @@ export class PurchaseOrdersService {
             (splitChanged || existingItem?.cartons !== cartons || existingItem?.packet_per_carton !== perCarton)) {
           const closed = ![PurchaseOrderStatus.DRAFT, PurchaseOrderStatus.CONFIRMED,
             PurchaseOrderStatus.IN_PRODUCTION].includes(previousStatus);
-          const hasProgress = existingItem && (existingItem.completed_cartons > 0 ||
-            existingItem.production_done || existingItem.qa_checked_at || existingItem.qc_passed ||
+          const hasProgress = existingItem && (existingItem.qa_checked_at || existingItem.qc_passed ||
             existingItem.packed_cartons > 0 || existingItem.shipped_cartons > 0 ||
             existingItem.packed_packets_by_carton?.some((count) => count > 0));
           if (closed || hasProgress) {
             throw new BadRequestException('Split quantities cannot change after work on this item has been recorded or the order is closed.');
           }
-          if (released && existingItem && await this.assignmentModel.exists({
-            tenant_id: tenantId, po_id: poId, item_id: it.item_id, status: { $ne: 'CANCELLED' },
-          })) {
-            throw new BadRequestException('Unassign the supervisors on this item before changing its split quantities.');
-          }
+          if (released && existingItem) revisedSplitIds.add(it.item_id);
         }
         const totalPackets = this.orderedPackets({ cartons, packet_per_carton: perCarton, carton_splits: splits }, it.total_packets);
         const stock = it.stock_allocations ?? existingItem?.stock_allocations ?? [];
@@ -521,7 +593,7 @@ export class PurchaseOrdersService {
           shipped_cartons: existingItem?.shipped_cartons || 0,
           item_status: existingItem?.item_status || 'PENDING',
         };
-      }));
+      });
 
       if ((previousStatus !== PurchaseOrderStatus.DRAFT ||
           po.activity.some((event) => event.action === movedToDraftAction)) &&
@@ -558,7 +630,16 @@ export class PurchaseOrdersService {
       tenantId,
       previousStatus === PurchaseOrderStatus.CANCELLED ? [] : previousItems,
       po.status === PurchaseOrderStatus.CANCELLED ? [] : po.items,
-      (session) => po.save({ session }),
+      async (session) => {
+        if (revisedSplitIds.size) po.total_assigned_cartons = previousAssignedCartons;
+        for (const itemId of revisedSplitIds) {
+          await this.reviseSupervisorTargets(po,
+            previousItems.find((item) => item.item_id === itemId)!,
+            po.items.find((item) => item.item_id === itemId)!, session);
+        }
+        await po.save({ session });
+      },
+      revisedSplitIds.size > 0,
     );
     return po;
   }
