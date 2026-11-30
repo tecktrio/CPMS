@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../widgets/cpms_page_route.dart';
 import '../../widgets/po_search_controls.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../widgets/cpms_shimmer.dart';
@@ -626,15 +627,21 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  Future<void> _pack(WorkRecord order, WorkRecord item, int quantity) async {
-    final markPacked = quantity == _count(item, 'cartons');
+  Future<void> _pack(
+    WorkRecord order, WorkRecord item, int quantity, List<int>? packetCounts,
+  ) async {
+    final markPacked = quantity == _count(item, 'cartons') && item['checked_at'] != null;
     await _save(
       () async {
         final poId = workText(order, 'po_id');
         final itemId = workText(item, 'item_id');
         await _api.patch(
           '${ApiConstants.purchaseOrders}/$poId/items/$itemId/packing',
-          body: {'packed_cartons': quantity, 'mark_packed': markPacked},
+          body: {
+            'packed_cartons': quantity,
+            'mark_packed': markPacked,
+            if (packetCounts != null) 'packed_packets_by_carton': packetCounts,
+          },
         );
       },
       successTitle: markPacked ? 'Item marked as packed' : null,
@@ -1077,15 +1084,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  int _productionCartons(WorkRecord item) {
-    final recorded = item['completed_cartons'];
-    if (recorded is num) return recorded.toInt();
-    return workRecords(item['assignments'])
+  int _productionPacketsCompleted(WorkRecord item) {
+    final completed = workRecords(item['assignments'])
         .where((assignment) => assignment['status'] != 'CANCELLED')
-        .fold(
-          0,
-          (sum, assignment) => sum + _count(assignment, 'completed_cartons'),
-        );
+        .fold<int>(0, (sum, assignment) => sum + _completedPackets(assignment));
+    return completed.clamp(0, _productionPacketTarget(item));
   }
 
   Widget _planningOverview(WorkRecord order, List<WorkRecord> items) {
@@ -1100,8 +1103,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final metrics = [
       _PlanningProgress(
         'PRODUCTION',
-        items.fold(0, (sum, item) => sum + _productionCartons(item)),
-        cartons,
+        items.fold(0, (sum, item) => sum + _productionPacketsCompleted(item)),
+        items.fold(0, (sum, item) => sum + _productionPacketTarget(item)),
+        unit: 'pkts',
       ),
       _PlanningProgress('QA INSPECTION', checked, items.length),
       _PlanningProgress(
@@ -1272,7 +1276,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   child: Text(
                     qaWaiting != null
                         ? '${metric.value} of ${metric.total} checked'
-                        : '${metric.value} / ${metric.total} ctns',
+                        : '${metric.value} / ${metric.total} ${metric.unit}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1310,13 +1314,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   Widget _planningPipeline(WorkRecord item) {
     final total = _count(item, 'cartons');
-    final target = _productionTarget(item);
-    final suppliedFromStock = total > 0 && target == 0;
+    final target = _productionPacketTarget(item);
+    final orderedPackets = _count(item, 'total_packets');
+    final suppliedFromStock = orderedPackets > 0 && target == 0;
     final stages = [
       _PlanningProgress(
         suppliedFromStock ? 'FROM STOCK' : 'PRODUCTION',
-        suppliedFromStock ? total : _productionCartons(item),
-        suppliedFromStock ? total : target,
+        suppliedFromStock ? orderedPackets : _productionPacketsCompleted(item),
+        suppliedFromStock ? orderedPackets : target,
       ),
       _PlanningProgress('QA', item['checked_at'] != null ? 1 : 0, 1),
       _PlanningProgress('PACKING', _count(item, 'packed_cartons'), total),
@@ -2037,7 +2042,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             )),
             item: item,
             editable: editable,
-            onSave: (quantity) => _pack(order, item, quantity),
+            onSave: (quantity, packets) => _pack(order, item, quantity, packets),
           )
         else if (widget.workspace == DepartmentWorkspace.quality)
           _QualityItemCard(
@@ -2706,7 +2711,7 @@ class _PackingItemCard extends StatefulWidget {
 
   final WorkRecord item;
   final bool editable;
-  final ValueChanged<int> onSave;
+  final void Function(int, List<int>?) onSave;
 
   @override
   State<_PackingItemCard> createState() => _PackingItemCardState();
@@ -2714,12 +2719,63 @@ class _PackingItemCard extends StatefulWidget {
 
 class _PackingItemCardState extends State<_PackingItemCard> {
   late int _quantity = _count(widget.item, 'packed_cartons');
+  late List<int> _packets = _savedPackets(widget.item);
+
+  List<int> _savedPackets(WorkRecord item) =>
+      (item['packed_packets_by_carton'] as List? ?? const [])
+          .map((count) => (count as num).toInt()).toList();
+
+  Widget _packetTable(List<int> capacities, bool editable) {
+    final available = _count(widget.item, 'packing_available_packets');
+    final selected = _packets.fold<int>(0, (sum, count) => sum + count);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('$selected packed packets · $available available'),
+        const SizedBox(height: 8),
+        Table(
+          columnWidths: const {0: FlexColumnWidth(), 1: FixedColumnWidth(132)},
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          border: TableBorder(horizontalInside: BorderSide(color: Theme.of(context).dividerColor)),
+          children: [
+            const TableRow(children: [Text('Carton'), Center(child: Text('Packets'))]),
+            for (var index = 0; index < capacities.length; index++)
+              TableRow(children: [
+                Text('Carton ${index + 1}'),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      tooltip: 'Remove packet from carton ${index + 1}',
+                      onPressed: editable && _packets[index] > 0
+                          ? () => setState(() => _packets[index]--)
+                          : null,
+                      icon: const Icon(Icons.remove, size: 18),
+                    ),
+                    Flexible(child: Text('${_packets[index]} / ${capacities[index]}')),
+                    IconButton(
+                      tooltip: 'Add packet to carton ${index + 1}',
+                      onPressed: editable && selected < available && _packets[index] < capacities[index]
+                          ? () => setState(() => _packets[index]++)
+                          : null,
+                      icon: const Icon(Icons.add, size: 18),
+                    ),
+                  ],
+                ),
+              ]),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   void didUpdateWidget(covariant _PackingItemCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     final packed = _count(widget.item, 'packed_cartons');
     if (packed != _count(oldWidget.item, 'packed_cartons')) _quantity = packed;
+    final saved = _savedPackets(widget.item);
+    if (!listEquals(saved, _savedPackets(oldWidget.item))) _packets = saved;
   }
 
   @override
@@ -2728,27 +2784,36 @@ class _PackingItemCardState extends State<_PackingItemCard> {
     final ordered = _count(item, 'cartons');
     final packed = _count(item, 'packed_cartons');
     final shipped = _count(item, 'shipped_cartons').clamp(0, ordered);
-    final quantity = _quantity.clamp(shipped, ordered);
+    final capacities = [
+      for (final group in PurchaseOrderCartonGroup.fromList(item['carton_groups']))
+        for (var index = 0; index < group.cartons; index++) group.packetsPerCarton,
+    ];
+    final split = capacities.isNotEmpty && _packets.length == capacities.length;
+    final quantity = split
+        ? [for (var index = 0; index < capacities.length; index++)
+            if (_packets[index] == capacities[index]) index].length
+        : _quantity.clamp(shipped, ordered);
     final done = item['packing_done'] == true;
     final checked = item['checked_at'] != null;
+    final readyCartons = (ordered - _productionTarget(item) + _count(item, 'completed_cartons'))
+        .clamp(0, ordered);
     final waiting = checked
         ? null
-        : _count(item, 'completed_cartons') < _productionTarget(item)
-        ? 'Waiting for production'
-        : 'Waiting for QA';
-    final canEdit = widget.editable && checked && !done && ordered > 0;
-    final full = ordered > 0 && quantity == ordered;
+        : readyCartons < ordered ? 'Waiting for production' : 'Waiting for QA';
+    final canEdit = widget.editable && !done && shipped == 0 && ordered > 0;
+    final finalize = checked && quantity == ordered && ordered > 0;
+    final changed = split ? !listEquals(_packets, _savedPackets(item)) : quantity != packed;
     const ink = Color(0xff162237);
     const muted = Color(0xff566a85);
     const border = Color(0xffdbe4ef);
     final action = _departmentItemAction(
       done
           ? 'Packed'
-          : canEdit && full
+          : canEdit && finalize
           ? 'Mark packed'
           : 'Update packing',
-      canEdit && (full || quantity != packed)
-          ? () => widget.onSave(quantity)
+      canEdit && (finalize || changed)
+          ? () => widget.onSave(quantity, split ? List.of(_packets) : null)
           : null,
     );
     return _DepartmentItemCard(
@@ -2786,6 +2851,13 @@ class _PackingItemCardState extends State<_PackingItemCard> {
             ),
           ),
           const SizedBox(height: 6),
+          if (split) ...[
+            _packetTable(capacities, canEdit),
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerRight, child: action),
+            if (!checked && quantity == ordered && !done)
+              const Text('QA must be marked done before finalizing packing.'),
+          ] else
           Row(
             children: [
               Container(
@@ -2824,7 +2896,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
                     ),
                     IconButton(
                       tooltip: 'Increase packed cartons',
-                      onPressed: canEdit && quantity < ordered
+                      onPressed: canEdit && quantity < readyCartons
                           ? () => setState(() => _quantity = quantity + 1)
                           : null,
                       icon: const Icon(Icons.add, size: 18),
@@ -2933,7 +3005,9 @@ class _DepartmentItemCard extends StatelessWidget {
 }
 
 class _PlanningProgress {
-  const _PlanningProgress(this.label, this.value, this.total);
+  const _PlanningProgress(this.label, this.value, this.total, {this.unit = 'ctns'});
+
+  final String unit;
 
   final String label;
   final int value;

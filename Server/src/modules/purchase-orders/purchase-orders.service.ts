@@ -1,3 +1,4 @@
+import { availablePackingPackets } from '../production/production-completion';
 import {
   Injectable,
   NotFoundException,
@@ -25,6 +26,7 @@ import {
   productionCartonsForItem,
   stockPacketsForItem,
   isItemPackingDone,
+  packedPacketCounts,
   releasedOrderStatuses,
   movedToDraftAction,
 } from '../../database/schemas/purchase-order.schema';
@@ -502,6 +504,7 @@ export class PurchaseOrdersService {
           export_assignment: existingItem?.export_assignment,
           qc_passed: existingItem?.qc_passed || false,
           packed_cartons: existingItem?.packed_cartons || 0,
+          packed_packets_by_carton: existingItem?.packed_packets_by_carton,
           shipped_cartons: existingItem?.shipped_cartons || 0,
           item_status: existingItem?.item_status || 'PENDING',
         };
@@ -611,6 +614,7 @@ export class PurchaseOrdersService {
     userId: string,
     isAdministrator = false,
     markPacked?: boolean,
+    packedPackets?: number[],
   ) {
     const po = await this.findOnePurchaseOrder(tenantId, poId, true);
     const item = po.items.find((it) => it.item_id === itemId);
@@ -630,19 +634,60 @@ export class PurchaseOrdersService {
       throw new BadRequestException('Packed cartons must be between shipped and ordered cartons');
     }
     const finalize = markPacked ?? (item.cartons > 0 && packedCartons === item.cartons);
+    const alreadyDone = isItemPackingDone(item);
+    let packetCountsChanged = false;
+    if (item.carton_splits?.length) {
+      const capacities = orderedCartonGroups(item).flatMap((group) =>
+        Array<number>(group.cartons).fill(group.packets_per_carton));
+      const previous = packedPacketCounts(item);
+      if (packedPackets === undefined) {
+        if (packedCartons !== item.packed_cartons) {
+          throw new BadRequestException('Update split cartons using their packet counts');
+        }
+      } else {
+        if (!Array.isArray(packedPackets) || packedPackets.length !== capacities.length ||
+            packedPackets.some((count, index) => !Number.isInteger(count) || count < 0 || count > capacities[index]) ||
+            packedPackets.filter((count, index) => count === capacities[index]).length !== packedCartons) {
+          throw new BadRequestException('Enter a valid packet count for each ordered carton');
+        }
+        packetCountsChanged = packedPackets.some((count, index) => count !== previous[index]);
+        if (packetCountsChanged && (item.shipped_cartons > 0 || (!isAdministrator && alreadyDone))) {
+          throw new BadRequestException('Packing is already closed for this item');
+        }
+        if (packedPackets.reduce((sum, count) => sum + count, 0) >
+            previous.reduce((sum, count) => sum + count, 0)) {
+          const assignments = await this.assignmentModel.find({
+            tenant_id: tenantId, po_id: poId, item_id: itemId, status: { $ne: 'CANCELLED' },
+          }).lean();
+          if (packedPackets.reduce((sum, count) => sum + count, 0) > availablePackingPackets(item, assignments)) {
+            throw new BadRequestException('Packed packets exceed available production and stock');
+          }
+        }
+      }
+    } else {
+      if (packedPackets !== undefined) {
+        throw new BadRequestException('Per-carton packet counts require split cartons');
+      }
+      const readyCartons = item.cartons - productionCartonsForItem(item) + (item.completed_cartons ?? 0);
+      if (packedCartons > Math.max(item.packed_cartons ?? 0, readyCartons)) {
+        throw new BadRequestException('Packed cartons exceed available production and stock');
+      }
+    }
     if (finalize && (item.cartons <= 0 || packedCartons !== item.cartons)) {
       throw new BadRequestException('Pack all ordered cartons before marking the item packed');
     }
-    const alreadyDone = isItemPackingDone(item);
     if (!isAdministrator && alreadyDone && item.packed_cartons !== packedCartons) {
       throw new BadRequestException('Packing is already marked done for this item');
     }
-    if (item.packed_cartons === packedCartons && (!finalize || alreadyDone)) return { success: true };
-    if (!item.qa_checked_at) {
+    if (!packetCountsChanged && item.packed_cartons === packedCartons && (!finalize || alreadyDone)) {
+      return { success: true };
+    }
+    if (finalize && !item.qa_checked_at) {
       throw new BadRequestException('Waiting for QA to be marked done');
     }
+    if (packetCountsChanged) item.packed_packets_by_carton = packedPackets;
     item.packed_cartons = packedCartons;
-    if (!['PARTIALLY_SHIPPED', 'SHIPPED'].includes(item.item_status)) {
+    if (item.qa_checked_at && !['PARTIALLY_SHIPPED', 'SHIPPED'].includes(item.item_status)) {
       item.item_status = finalize ? 'PACKED' : packedCartons > 0 ? 'PACKING' : 'QC_APPROVED';
     }
 

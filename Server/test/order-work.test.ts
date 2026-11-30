@@ -744,3 +744,29 @@ test('packet assignments share an item target and combine partial progress acros
   assert.equal(item.completed_cartons, 2);
   assert.equal(item.production_done, true);
 });
+
+test('split packing saves partial cartons before QA within the available packet budget', async () => {
+  const item = {
+    ...order.items[0], cartons: 2, packet_per_carton: 10,
+    carton_splits: [{ cartons: 1, packets_per_carton: 8 }],
+    stock_allocations: [{ store_room_id: 'room', packets: 1 }],
+    completed_cartons: 0, packed_cartons: 0, shipped_cartons: 0,
+    packed_packets_by_carton: undefined as number[] | undefined,
+    item_status: 'IN_PRODUCTION',
+    packing_assignment: { user_id: 'packer' },
+  };
+  const record = { ...order, items: [item], activity: [], async save() {} };
+  const service = new PurchaseOrdersService(
+    null, null, null,
+    { find: () => query([{ ...assignment, assigned_cartons: 0, assigned_packets: 5, completed_packets: 3 }]) } as never,
+    null,
+  );
+  service.findOnePurchaseOrder = async () => record as never;
+
+  await assert.rejects(service.updateItemPacking('tenant', 'po', 'first', 0, 'packer', false, false, [2, 3]),
+    BadRequestException);
+  await service.updateItemPacking('tenant', 'po', 'first', 0, 'packer', false, false, [1, 3]);
+  assert.deepEqual(item.packed_packets_by_carton, [1, 3]);
+  assert.equal(item.packed_cartons, 0);
+  assert.equal(item.item_status, 'IN_PRODUCTION');
+});

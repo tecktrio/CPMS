@@ -96,3 +96,13 @@ export function completedMixedCartons(groups: CartonGroup[], packets: number): n
   }
   return completed;
 }
+
+export function availablePackingPackets(item: PurchaseOrderItem, assignments: ProductionAssignment[]): number {
+  const stock = stockPacketsForItem(item);
+  const target = productionPacketTarget(item);
+  const built = cartonGroupPackets(takeCartons(productionCartonGroups(item), item.completed_cartons ?? 0));
+  const targets = assignmentPacketTargets(item, assignments);
+  const recorded = assignments.reduce((sum, assignment) => sum +
+    completedAssignmentPackets(assignment, targets.get(assignment.assignment_id) ?? 0, item.packet_per_carton), 0);
+  return stock + Math.min(target, Math.max(built, recorded));
+}

@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
   PurchaseOrder, PurchaseOrderActivity, PurchaseOrderDocument, PurchaseOrderItem,
-  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem, movedToDraftAction, orderedCartonGroups,
+  PurchaseOrderStatus, isItemPackingDone, releasedOrderStatuses, productionCartonsForItem, stockPacketsForItem, movedToDraftAction, orderedCartonGroups, packedPacketCounts,
 } from '../../database/schemas/purchase-order.schema';
 import { ProductionAssignment, ProductionAssignmentDocument } from '../../database/schemas/production-assignment.schema';
 import { QcReport, QcReportDocument } from '../../database/schemas/qc-report.schema';
@@ -13,6 +13,7 @@ import { PurchaseOrdersService } from './purchase-orders.service';
 
 import {
   assignmentPacketTargets,
+  availablePackingPackets,
   completedAssignmentPackets,
   isAssignmentProductionDone,
   productionPacketTarget,
@@ -68,6 +69,14 @@ export class OrderWorkService {
       ...(role === 'QC' && { 'items.qa_user_id': userId }),
       ...(role === 'PACKER' && { 'items.packing_assignment.user_id': userId }),
     }).sort({ po_date: -1 }).lean();
+
+    const splitPackingOrders = role === 'PACKER' ? orders.filter((order) =>
+      order.items.some((item) => item.packing_assignment?.user_id === userId && item.carton_splits?.length),
+    ) : [];
+    const packingAssignments = splitPackingOrders.length ? await this.assignments.find({
+      tenant_id: tenantId, po_id: { $in: splitPackingOrders.map((order) => order.po_id) },
+      status: { $ne: 'CANCELLED' },
+    }).lean() : [];
 
     const partialOrderIds = role === 'SUPERVISOR'
       ? orders.filter((order) => order.items.some((item) =>
@@ -147,6 +156,11 @@ export class OrderWorkService {
           if (role === 'PACKER') return {
             ...line, cartons: item.cartons, packed_cartons: item.packed_cartons, shipped_cartons: item.shipped_cartons,
             completed_cartons: item.completed_cartons ?? 0,
+            ...(item.carton_splits?.length && {
+              packing_available_packets: availablePackingPackets(item, packingAssignments.filter((assignment) =>
+                assignment.po_id === order.po_id && assignment.item_id === item.item_id)),
+              packed_packets_by_carton: packedPacketCounts(item),
+            }),
             assigned_to_me: true, target_date: item.packing_assignment?.target_date,
             checked_at: item.qa_checked_at, packing_done: isItemPackingDone(item),
           };

@@ -1355,6 +1355,69 @@ void main() {
     expect(qc, findsNothing);
   });
 
+  testWidgets('Planning shows completed packets before a carton is complete', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final client = _WorkClient(includeSecondOrder: true, planningCompletedPackets: 6);
+    final tenant = _WorkspaceTenant(client, 'Production Manager', {});
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<TenantProvider>.value(
+        value: tenant,
+        child: const MaterialApp(
+          home: OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PO-124'));
+    await tester.pumpAndSettle();
+    expect(find.text('6 / 100 pkts'), findsOneWidget);
+    await tester.tap(find.text('Private line'));
+    await tester.pumpAndSettle();
+    expect(find.text('6%'), findsOneWidget);
+  });
+
+  testWidgets('Split packing saves packets per carton during production', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final client = _WorkClient()
+      ..packingQaDone = false
+      ..packingProducedCartons = 0
+      ..splitPacking = true;
+    final tenant = _WorkspaceTenant(client, 'Packer', {AppPermissions.packingUpdate});
+    await tester.pumpWidget(
+      ChangeNotifierProvider<TenantProvider>.value(
+        value: tenant,
+        child: const MaterialApp(
+          home: OrderWorkScreen(workspace: DepartmentWorkspace.packing),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PO-124'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Carton 5'), findsOneWidget);
+    expect(find.text('Carton 6'), findsNothing);
+    expect(find.text('0 / 8'), findsNWidgets(2));
+    expect(find.text('0 / 12'), findsNWidgets(3));
+    await tester.tap(find.byTooltip('Add packet to carton 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 12'), findsOneWidget);
+    final firstCartonPlus = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Add packet to carton 1',
+    );
+    expect(tester.widget<IconButton>(firstCartonPlus).onPressed, isNull);
+    await tester.tap(find.text('Update packing'));
+    await tester.pumpAndSettle();
+    expect(client.patchBody, {
+      'packed_cartons': 0,
+      'mark_packed': false,
+      'packed_packets_by_carton': [0, 0, 1, 0, 0],
+    });
+  });
+
   testWidgets('packing card gates inline quantity controls and saves at 100%', (
     tester,
   ) async {
@@ -1602,10 +1665,12 @@ class _SettingsAuth extends AuthProvider {
 class _WorkClient extends ApiClient {
   _WorkClient({
     this.includeSecondOrder = false,
+    this.planningCompletedPackets,
     this.includeExportAssignments = false,
   });
 
   final bool includeSecondOrder;
+  final int? planningCompletedPackets;
   final bool includeExportAssignments;
   String? lastGet;
   String? lastPut;
@@ -1617,6 +1682,7 @@ class _WorkClient extends ApiClient {
   Future<void>? saveResponse;
   int qcProducedCartons = 9;
   bool packingQaDone = true;
+  bool splitPacking = false;
   int savedPackedCartons = 0;
   int packingProducedCartons = 10;
   int staffRequests = 0;
@@ -1729,6 +1795,15 @@ class _WorkClient extends ApiClient {
             if (endpoint == '/order-work?department=PACKER') ...{
               'packed_cartons': savedPackedCartons,
               'completed_cartons': packingProducedCartons,
+              if (splitPacking) ...{
+                'cartons': 5,
+                'carton_groups': [
+                  {'cartons': 2, 'packets_per_carton': 8},
+                  {'cartons': 3, 'packets_per_carton': 12},
+                ],
+                'packing_available_packets': 1,
+                'packed_packets_by_carton': [0, 0, 0, 0, 0],
+              },
             },
             if (endpoint == '/order-work?department=PACKER' && packingQaDone)
               'checked_at': '2026-11-28T10:00:00Z',
@@ -1764,8 +1839,8 @@ class _WorkClient extends ApiClient {
                   'assignee': 'Supervisor Tester',
                   'assigned_cartons': 5,
                   'assigned_packets': 50,
-                  'remaining_packets': 30,
-                  'completed_cartons': 2,
+                  'remaining_packets': 50 - (planningCompletedPackets ?? 20),
+                  'completed_cartons': planningCompletedPackets == null ? 2 : 0,
                   'assigned_at': '2026-11-27',
                   'target_date': '2026-12-10',
                   'progress_history': [

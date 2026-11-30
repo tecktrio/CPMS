@@ -163,6 +163,9 @@ export class PurchaseOrderItem {
   @Prop({ type: Number, default: 0, min: 0 })
   packed_cartons: number;
 
+  @Prop({ type: [Number], default: undefined })
+  packed_packets_by_carton?: number[];
+
   @Prop({ type: Number, default: 0, min: 0 })
   shipped_cartons: number;
 
@@ -323,3 +326,9 @@ export const PurchaseOrderSchema = SchemaFactory.createForClass(PurchaseOrder);
 PurchaseOrderSchema.index({ tenant_id: 1, po_number: 1 });
 PurchaseOrderSchema.index({ tenant_id: 1, po_date: -1 });
 
+
+export function packedPacketCounts(item: PurchaseOrderItem): number[] {
+  return item.packed_packets_by_carton ?? orderedCartonGroups(item)
+    .flatMap((group) => Array<number>(group.cartons).fill(group.packets_per_carton))
+    .map((capacity, index) => index < (item.packed_cartons ?? 0) ? capacity : 0);
+}

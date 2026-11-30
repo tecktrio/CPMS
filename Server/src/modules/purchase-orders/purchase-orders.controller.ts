@@ -223,6 +223,7 @@ export class PurchaseOrdersController {
     @Param('poId') poId: string,
     @Param('itemId') itemId: string,
     @Body('packed_cartons') packedCartons: number,
+    @Body('packed_packets_by_carton') packedPackets: number[] | undefined,
     @Body('mark_packed') markPacked: boolean | undefined,
     @CurrentUser('user_id') userId: string,
     @Req() request: { department_codes?: string[] },
@@ -238,6 +239,7 @@ export class PurchaseOrdersController {
       userId,
       request.department_codes?.includes('ADMINISTRATOR'),
       markPacked,
+      packedPackets,
     );
     return { success: true };
   }
