@@ -95,6 +95,9 @@ export const FIXED_DEPARTMENTS: FixedDepartmentDefinition[] = [
       'permission.storeroom.manage',
       'permission.storeroom.delete',
       'permission.po.read',
+      'permission.po.create',
+      'permission.po.update',
+      'permission.po.delete_draft',
       'permission.production.read',
       'permission.production.create',
       'permission.production.update',
@@ -163,3 +166,15 @@ export const FIXED_DEPARTMENTS: FixedDepartmentDefinition[] = [
 export const QUALITY_DEPARTMENT_NAME = /^\s*(?:QC|QA|quality(?:[\s_-]+(?:assurance|control))?(?:[\s_-]+(?:team|department))?)\s*$/i;
 
 export const PACKING_DEPARTMENT_NAME = /^\s*(?:packer[s]?|packing(?:[\s_-]+(?:team|department))?)\s*$/i;
+
+
+export function productionManagerPoPermissions(departments: {
+  department_id: string;
+  department_name: string;
+}[]): string[] {
+  const preset = FIXED_DEPARTMENTS.find((department) => department.code === 'PRODUCTION_MANAGER');
+  return departments.some((department) =>
+    department.department_id === preset.department_id ||
+    ['production manager', 'production managers'].includes(department.department_name.trim().toLowerCase()),
+  ) ? preset.permission_ids.filter((id) => id.startsWith('permission.po.')) : [];
+}

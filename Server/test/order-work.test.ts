@@ -660,3 +660,21 @@ test('Accounts cannot open a PO that has been moved back to draft', async () => 
 
   await assert.rejects(service.accountDetail('tenant', 'po'), NotFoundException);
 });
+
+test('Production Manager PO management includes drafts and uses the draft workflow', async () => {
+  const draft = { ...order, status: PurchaseOrderStatus.DRAFT };
+  const service = new PurchaseOrdersService(null, null, null, null, null);
+  service.findAllPurchaseOrders = async (tenantId, confirmedOnly) => {
+    assert.equal(tenantId, 'tenant');
+    assert.equal(confirmedOnly, false);
+    return [draft] as never;
+  };
+  const controller = new PurchaseOrdersController(service);
+  const request = { department_codes: ['PRODUCTION_MANAGER'], confirmed_orders_only: true };
+  assert.deepEqual(await controller.findAllPOs('tenant', request), [draft]);
+  await assert.rejects(
+    controller.createPO('tenant', { status: PurchaseOrderStatus.CONFIRMED } as CreatePurchaseOrderDto,
+      'planner', request),
+    /Production Manager must create purchase orders as drafts/,
+  );
+});

@@ -221,6 +221,8 @@ void main() {
           ChangeNotifierProvider<TenantProvider>(
             create: (_) => _WorkspaceTenant(client, 'Production Manager', {
               AppPermissions.productionRead,
+              AppPermissions.poRead,
+              AppPermissions.poCreate,
               AppPermissions.itemRead,
               AppPermissions.itemCreate,
               AppPermissions.storeroomRead,
@@ -229,6 +231,9 @@ void main() {
           ),
           ChangeNotifierProvider<AuthProvider>(
             create: (_) => _SettingsAuth(apiClient: client),
+          ),
+          ChangeNotifierProvider<PurchaseOrderProvider>(
+            create: (_) => PurchaseOrderProvider(apiClient: client),
           ),
           ChangeNotifierProvider<InventoryProvider>(
             create: (_) => InventoryProvider(apiClient: client),
@@ -250,6 +255,14 @@ void main() {
     await tester.tap(open);
     await tester.pumpAndSettle();
     expect(find.byType(OrderWorkScreen), findsOneWidget);
+
+    await tester.tap(find.text('Manage purchase orders'));
+    await tester.pumpAndSettle();
+    final purchaseOrders = find.byType(PurchaseOrdersListScreen);
+    expect(purchaseOrders, findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    Navigator.of(tester.element(purchaseOrders)).pop();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Manage items'));
     await tester.pumpAndSettle();
@@ -314,7 +327,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
-  for (final department in ['Sales', 'Export']) {
+  for (final department in ['Sales', 'Export', 'Production Manager']) {
     testWidgets('$department can move a PO to draft and then delete it', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1200, 1000);

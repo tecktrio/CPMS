@@ -62,7 +62,12 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
 
   Future<void> _refreshData() async {
     final prov = context.read<PurchaseOrderProvider>();
-    await Future.wait([prov.loadPurchaseOrders(), prov.loadCustomers()]);
+    final tenant = context.read<TenantProvider>();
+    await Future.wait([
+      tenant.loadTenantPermissions(),
+      prov.loadPurchaseOrders(),
+      prov.loadCustomers(),
+    ]);
   }
 
   Color _getStatusBg(String status) {
@@ -481,14 +486,16 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                               color: Color(0xFF334155),
                                             ),
                                           ),
-                                          const SizedBox(height: 4),
-                                          const Text(
-                                            'Tap "+ Create PO" below to register an order.',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFF64748B),
+                                          if (canCreatePo) ...[
+                                            const SizedBox(height: 4),
+                                            const Text(
+                                              'Tap "+ Create PO" below to register an order.',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Color(0xFF64748B),
+                                              ),
                                             ),
-                                          ),
+                                          ],
                                         ],
                                       ),
                                     ),

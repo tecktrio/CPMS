@@ -1,4 +1,4 @@
-import { QUALITY_DEPARTMENT_NAME } from '../departments/departments.constants';
+import { productionManagerPoPermissions, QUALITY_DEPARTMENT_NAME } from '../departments/departments.constants';
 import {
   Injectable,
   NotFoundException,
@@ -181,7 +181,7 @@ export class TenantsService {
       ? await this.getAdministratorDepartments(tenantId)
       : await this.departmentsService.findByIds(tenantId, membership.department_ids || []);
     const permissions = Array.from(
-      new Set(depts.flatMap((d) => d.permission_ids || [])),
+      new Set([...depts.flatMap((d) => d.permission_ids || []), ...productionManagerPoPermissions(depts)]),
     );
 
     return {
@@ -320,9 +320,10 @@ export class TenantsService {
       }
     }
 
-    const permissionsSet = new Set<string>(
-      depts.flatMap((d) => d.permission_ids || []),
-    );
+    const permissionsSet = new Set<string>([
+      ...depts.flatMap((d) => d.permission_ids || []),
+      ...productionManagerPoPermissions(depts),
+    ]);
 
     if (depts.some((department) => QUALITY_DEPARTMENT_NAME.test(department.department_name))) {
       permissionsSet.add('permission.qc.check');

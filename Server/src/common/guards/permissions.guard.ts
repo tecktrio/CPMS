@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { FIXED_DEPARTMENTS, PACKING_DEPARTMENT_NAME, QUALITY_DEPARTMENT_NAME } from '../../modules/departments/departments.constants';
+import { FIXED_DEPARTMENTS, PACKING_DEPARTMENT_NAME, productionManagerPoPermissions, QUALITY_DEPARTMENT_NAME } from '../../modules/departments/departments.constants';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -153,6 +153,7 @@ export class PermissionsGuard implements CanActivate {
       departments.some((department) =>
         department.department_id === fixed.department_id ||
         department.department_name.trim().toLowerCase() === fixed.name.toLowerCase() ||
+        (fixed.code === 'PRODUCTION_MANAGER' && department.department_name.trim().toLowerCase() === 'production managers') ||
         (fixed.code === 'QC' && QUALITY_DEPARTMENT_NAME.test(department.department_name)) ||
         (fixed.code === 'PACKER' && PACKING_DEPARTMENT_NAME.test(department.department_name)),
       ),
@@ -163,7 +164,7 @@ export class PermissionsGuard implements CanActivate {
       !request.department_codes.includes('SALES');
 
     // Aggregate the permissions granted by the user's assigned departments.
-    const aggregatedPermissions = new Set<string>();
+    const aggregatedPermissions = new Set(productionManagerPoPermissions(departments));
     for (const dept of departments) {
       if (Array.isArray(dept.permission_ids)) {
         for (const perm of dept.permission_ids) {

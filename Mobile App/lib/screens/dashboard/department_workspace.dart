@@ -184,7 +184,8 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     }
 
     final managementActions = [
-      if (widget.workspace == DepartmentWorkspace.export &&
+      if ((widget.workspace == DepartmentWorkspace.export ||
+              widget.workspace == DepartmentWorkspace.productionManager) &&
           tenant.hasPermission(AppPermissions.poRead))
         (
           'Manage purchase orders',

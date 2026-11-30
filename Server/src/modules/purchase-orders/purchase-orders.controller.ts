@@ -118,6 +118,11 @@ export class PurchaseOrdersController {
 
   // ===================== PURCHASE ORDERS =====================
 
+  private purchaseOrderEditorDepartment(codes: string[]) {
+    if (codes.includes('PRODUCTION_MANAGER')) return 'Production Manager';
+    return codes.includes('EXPORT') ? 'Export' : 'Sales';
+  }
+
   @Post('purchase-orders')
   @RequirePermissions('permission.po.create')
   @ApiOperation({ summary: 'Create new purchase order' })
@@ -130,8 +135,8 @@ export class PurchaseOrdersController {
   ) {
     return this.poService.createPurchaseOrder(tenantId, dto, userId,
       !request.department_codes.includes('ADMINISTRATOR') &&
-        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT'),
-      request.department_codes.includes('EXPORT') ? 'Export' : 'Sales',
+        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT' || code === 'PRODUCTION_MANAGER'),
+      this.purchaseOrderEditorDepartment(request.department_codes),
     );
   }
 
@@ -146,9 +151,9 @@ export class PurchaseOrdersController {
   @ApiResponse({ status: 200, description: 'List of purchase orders' })
   async findAllPOs(
     @CurrentTenant() tenantId: string,
-    @Req() request: { confirmed_orders_only?: boolean },
+    @Req() request: { confirmed_orders_only?: boolean; department_codes?: string[] },
   ) {
-    return this.poService.findAllPurchaseOrders(tenantId, request.confirmed_orders_only);
+    return this.poService.findAllPurchaseOrders(tenantId, request.confirmed_orders_only && !request.department_codes?.includes('PRODUCTION_MANAGER'));
   }
 
   @Get('purchase-orders/:id')
@@ -163,9 +168,9 @@ export class PurchaseOrdersController {
   async findOnePO(
     @CurrentTenant() tenantId: string,
     @Param('id') poId: string,
-    @Req() request: { confirmed_orders_only?: boolean },
+    @Req() request: { confirmed_orders_only?: boolean; department_codes?: string[] },
   ) {
-    return this.poService.findOnePurchaseOrder(tenantId, poId, request.confirmed_orders_only);
+    return this.poService.findOnePurchaseOrder(tenantId, poId, request.confirmed_orders_only && !request.department_codes?.includes('PRODUCTION_MANAGER'));
   }
 
   @Put('purchase-orders/:id')
@@ -181,8 +186,8 @@ export class PurchaseOrdersController {
   ) {
     return this.poService.updatePurchaseOrder(tenantId, poId, dto, userId,
       !request.department_codes.includes('ADMINISTRATOR') &&
-        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT'),
-      request.department_codes.includes('EXPORT') ? 'Export' : 'Sales',
+        request.department_codes.some((code) => code === 'SALES' || code === 'EXPORT' || code === 'PRODUCTION_MANAGER'),
+      this.purchaseOrderEditorDepartment(request.department_codes),
     );
   }
 

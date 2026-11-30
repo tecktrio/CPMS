@@ -181,3 +181,38 @@ test('adding staff assigns the selected registered account and rejects an occupi
   assert.equal(result.membership.user_id, 'staff');
   await assert.rejects(service.addUserToTenant('tenant', 'owner', selection), ConflictException);
 });
+
+test('Production Managers receive PO creation permission from a pre-upgrade department record', async () => {
+  const department = {
+    department_id: 'legacy-planning',
+    department_name: 'Production Manager',
+    permission_ids: ['permission.po.read', 'permission.production.read'],
+  };
+  const service = new TenantsService(
+    { findOne: async () => tenant } as never,
+    { findOne: async () => ({ department_ids: [department.department_id] }) } as never,
+    null, null, null, null, null, null, null, null,
+    { findByIds: async () => [department] } as never,
+  );
+
+  const access = await service.getMyPermissions('tenant', 'planner');
+  assert.ok(access.permissions.includes('permission.po.create'));
+
+  const guard = new PermissionsGuard(
+    { getAllAndOverride: (key) => key === PERMISSIONS_KEY ? ['permission.po.create'] : undefined } as never,
+    { findOne: async () => tenant } as never,
+    null,
+    { find: async () => [department] } as never,
+  );
+  assert.equal(await guard.canActivate({
+    getHandler: () => null,
+    getClass: () => null,
+    switchToHttp: () => ({
+      getRequest: () => ({
+        tenant_id: 'tenant',
+        user: { user_id: 'planner' },
+        tenant_membership: { department_ids: [department.department_id] },
+      }),
+    }),
+  } as never), true);
+});

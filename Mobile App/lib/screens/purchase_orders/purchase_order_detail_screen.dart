@@ -354,11 +354,11 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     final isAdmin = tenant.isTenantAdmin;
     final department = tenant.selectedDepartmentName?.trim().toLowerCase();
     final sales = !isAdmin && department == 'sales';
-    final isExportDepartment = !isAdmin && const {'export', 'exports', 'exporting team'}.contains(department);
+    final hasOperationalPoManagement = !isAdmin && const {'export', 'exports', 'exporting team', 'production manager', 'production managers'}.contains(department);
     final compactSalesToolbar = sales && !widget.embedded && MediaQuery.sizeOf(context).width < 540;
     final canUpdatePo = isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
     final draft = po.status.toUpperCase() == 'DRAFT';
-    final canMoveToDraft = (sales || isExportDepartment) && canUpdatePo && !draft;
+    final canMoveToDraft = (sales || hasOperationalPoManagement) && canUpdatePo && !draft;
     final canDeletePo = draft && (isAdmin ||
         tenant.hasPermission(AppPermissions.poDelete) ||
         tenant.hasPermission(AppPermissions.poDeleteDraft));
@@ -406,7 +406,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
             icon: const Icon(Icons.undo_rounded, size: 18),
             label: const Text('Move to draft'),
           )
-        : canDeletePo && (sales || isExportDepartment)
+        : canDeletePo && (sales || hasOperationalPoManagement)
         ? deleteAction
         : null;
     final editAction = OutlinedButton.icon(
@@ -468,7 +468,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
             ] else ...[
               exportAction,
               if (canUpdatePo) editAction,
-              if (canDeletePo && !sales && !isExportDepartment) deleteAction,
+              if (canDeletePo && !sales && !hasOperationalPoManagement) deleteAction,
             ],
           ],
           IconButton(
@@ -926,8 +926,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                   if (!widget.embedded) Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      if (canDeletePo && !isExportDepartment) deleteAction,
-                      if (canDeletePo && !isExportDepartment && canUpdatePo) const SizedBox(width: 12),
+                      if (canDeletePo && !hasOperationalPoManagement) deleteAction,
+                      if (canDeletePo && !hasOperationalPoManagement && canUpdatePo) const SizedBox(width: 12),
                       if (canUpdatePo) editAction,
                     ],
                   ),
