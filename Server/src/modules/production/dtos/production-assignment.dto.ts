@@ -20,7 +20,14 @@ export class CreateProductionAssignmentDto {
   @ApiProperty({ description: 'Cartons assigned to this supervisor', minimum: 1 })
   @IsInt()
   @Min(1)
-  assigned_cartons: number;
+  @IsOptional()
+  assigned_cartons?: number;
+
+  @ApiPropertyOptional({ description: 'Packets assigned to this supervisor', minimum: 1 })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  assigned_packets?: number;
 
   @ApiProperty({ description: 'Optional operational notes for the supervisor', required: false })
   @IsString()
@@ -61,6 +68,12 @@ export class UpdateAssignmentDto {
   @Min(1)
   @IsOptional()
   assigned_cartons?: number;
+
+  @ApiPropertyOptional({ description: 'Packets assigned to this supervisor', minimum: 1 })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  assigned_packets?: number;
 
   @ApiProperty({ description: 'Updated operational notes', required: false })
   @IsString()

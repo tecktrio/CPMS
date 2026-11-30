@@ -1,4 +1,4 @@
-import 'carton_split_dialog.dart';
+import 'carton_split_table.dart';
 import 'purchase_order_stock_picker.dart';
 import '../../widgets/cpms_page_title.dart';
 import 'purchase_order_panels.dart';
@@ -524,31 +524,16 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     return result;
   }
 
-  bool _validSplit(int cartons, List<PurchaseOrderCartonGroup> splits) =>
-      splits.fold<int>(0, (total, group) => total + group.cartons) <= cartons;
+  int _cartonTotal(TextEditingController controller, List<PurchaseOrderCartonGroup> groups) =>
+      groups.isEmpty
+          ? int.tryParse(controller.text.trim()) ?? 0
+          : groups.fold<int>(0, (total, group) => total + group.cartons);
 
-  Future<List<PurchaseOrderCartonGroup>?> _editCartonSplit(
-    BuildContext context, int cartons, int packets, List<PurchaseOrderCartonGroup> splits,
-  ) {
-    if (cartons <= 0 || packets <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter cartons and packets per carton first.')),
-      );
-      return Future.value(null);
-    }
-    return showDialog<List<PurchaseOrderCartonGroup>>(
-      context: context,
-      builder: (_) => CartonSplitDialog(cartons: cartons, defaultPackets: packets, initial: splits),
-    );
-  }
+  int _packetsPerCarton(TextEditingController controller, List<PurchaseOrderCartonGroup> groups) =>
+      groups.isEmpty ? int.tryParse(controller.text.trim()) ?? 0 : groups.first.packetsPerCarton;
 
-  Widget _splitButton(List<PurchaseOrderCartonGroup> splits, VoidCallback? onPressed) =>
-      IconButton(
-        tooltip: 'Split cartons',
-        color: splits.isEmpty ? null : const Color(0xFF14532D),
-        onPressed: onPressed,
-        icon: const Icon(Icons.call_split, size: 20),
-      );
+  bool _validSplit(List<PurchaseOrderCartonGroup> splits) =>
+      splits.every((group) => group.cartons > 0 && group.packetsPerCarton > 0);
 
   Future<List<PurchaseOrderStockAllocation>?> _pickStock(
     ItemModel item,
@@ -597,11 +582,11 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       return;
     }
 
-    final p = int.tryParse(_quickPktPerCtnCtrl.text.trim()) ?? 0;
-    final c = int.tryParse(_quickCtnsCtrl.text.trim()) ?? 0;
-    if (p <= 0 || c <= 0 || !_validSplit(c, _quickCartonSplits)) {
+    final p = _packetsPerCarton(_quickPktPerCtnCtrl, _quickCartonSplits);
+    final c = _cartonTotal(_quickCtnsCtrl, _quickCartonSplits);
+    if (p <= 0 || c <= 0 || !_validSplit(_quickCartonSplits)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Check that packets and cartons are positive and the split fits the total cartons')),
+        const SnackBar(content: Text('Enter a positive packet count and carton count for each group')),
       );
       return;
     }
@@ -695,7 +680,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final cartonCtrl = TextEditingController(
       text: editItem != null ? editItem.cartons.toString() : '20',
     );
-    var splits = editItem?.cartonSplits ?? const <PurchaseOrderCartonGroup>[];
+    final originalSplits = editItem?.cartonSplits ?? const <PurchaseOrderCartonGroup>[];
+    var groups = originalSplits.isEmpty ? originalSplits : editItem!.cartonGroups;
     final canSplit = widget.existingPo == null || widget.existingPo!.status == 'DRAFT';
     String itemSearchQuery = '';
     final searchCtrl = TextEditingController();
@@ -714,14 +700,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                 i.specification.toLowerCase().contains(q);
           }).toList();
 
-          final int ppc = int.tryParse(packetCtrl.text.trim()) ?? 0;
-          final int cartons = int.tryParse(cartonCtrl.text.trim()) ?? 0;
+          final int ppc = _packetsPerCarton(packetCtrl, groups);
+          final int cartons = _cartonTotal(cartonCtrl, groups);
           final double qpp = selectedCatalogItem?.quantity ??
               editItem?.quantityPerPacket ??
               1.0;
-          final groups = PurchaseOrderCartonGroup.ordered(cartons, ppc, splits);
-          final int previewTotalPackets = _validSplit(cartons, splits)
-              ? PurchaseOrderCartonGroup.totalPackets(groups)
+          final int previewTotalPackets = _validSplit(groups)
+              ? (groups.isEmpty ? cartons * ppc : PurchaseOrderCartonGroup.totalPackets(groups))
               : 0;
           final double previewTotalQty = previewTotalPackets * qpp;
           final unitStr =
@@ -1006,80 +991,83 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   const SizedBox(height: 16),
 
                   // 2. Quantity inputs: Packets Per Carton & Cartons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'PACKETS PER CARTON *',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            TextFormField(
-                              controller: packetCtrl,
-                              keyboardType: TextInputType.number,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                              decoration: InputDecoration(
-                                hintText: '10',
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFC),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                  if (groups.isEmpty)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'PACKETS PER CARTON *',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF64748B),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                               ),
-                              onChanged: (_) => setModalState(() {}),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'CARTONS *',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            TextFormField(
-                              controller: cartonCtrl,
-                              keyboardType: TextInputType.number,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                              decoration: InputDecoration(
-                                suffixIcon: _splitButton(splits, !canSplit ? null : () async {
-                                  final result = await _editCartonSplit(context, cartons, ppc, splits);
-                                  if (context.mounted && result != null) setModalState(() => splits = result);
-                                }),
-                                hintText: '20',
-                                filled: true,
-                                fillColor: const Color(0xFFF8FAFC),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: packetCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                decoration: InputDecoration(
+                                  hintText: '10',
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                onChanged: (_) => setModalState(() {}),
                               ),
-                              onChanged: (_) => setModalState(() {}),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'CARTONS *',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: cartonCtrl,
+                                keyboardType: TextInputType.number,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                decoration: InputDecoration(
+                                  hintText: '20',
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8FAFC),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                ),
+                                onChanged: (_) => setModalState(() {}),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
 
+                  const SizedBox(height: 14),
+                  CartonSplitTable(
+                    defaultPackets: ppc,
+                    splits: groups,
+                    onChanged: canSplit ? (value) => setModalState(() => groups = value) : null,
+                  ),
                   const SizedBox(height: 14),
 
                   // Calculated Packets & Quantity Banner
@@ -1147,12 +1135,15 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           return;
                         }
 
-                        final p = int.tryParse(packetCtrl.text.trim()) ?? 0;
-                        final c = int.tryParse(cartonCtrl.text.trim()) ?? 0;
+                        final p = canSplit || groups.isEmpty
+                            ? _packetsPerCarton(packetCtrl, groups)
+                            : editItem!.packetPerCarton;
+                        final splits = canSplit ? groups : originalSplits;
+                        final c = _cartonTotal(cartonCtrl, groups);
                         final qpp = selectedCatalogItem!.quantity;
-                        if (p <= 0 || c <= 0 || !_validSplit(c, splits)) {
+                        if (p <= 0 || c <= 0 || !_validSplit(groups)) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Check that packets and cartons are positive and the split fits the total cartons')),
+                            const SnackBar(content: Text('Enter a positive packet count and carton count for each group')),
                           );
                           return;
                         }
@@ -1209,11 +1200,11 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
           i.specification.toLowerCase().contains(q);
     }).take(10).toList();
 
-    final int ppc = int.tryParse(_quickPktPerCtnCtrl.text.trim()) ?? 0;
-    final int ctns = int.tryParse(_quickCtnsCtrl.text.trim()) ?? 0;
+    final int ppc = _packetsPerCarton(_quickPktPerCtnCtrl, _quickCartonSplits);
+    final int ctns = _cartonTotal(_quickCtnsCtrl, _quickCartonSplits);
     final double qpp = _quickSelectedItem?.quantity ?? 1.0;
     final groups = PurchaseOrderCartonGroup.ordered(ctns, ppc, _quickCartonSplits);
-    final int totalPkts = _validSplit(ctns, _quickCartonSplits)
+    final int totalPkts = _validSplit(_quickCartonSplits)
         ? PurchaseOrderCartonGroup.totalPackets(groups)
         : 0;
     final double totalQty = totalPkts * qpp;
@@ -1447,8 +1438,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
                   _buildStoreRoomStockBadges(_quickSelectedItem!, invProv),
                   const SizedBox(height: 8),
-                  if (_quickCartonSplits.isNotEmpty)
-                    Text('Carton split: ${PurchaseOrderCartonGroup.describe(groups)}'),
                   // Inputs row: PKT/CTN, CTNS, Metrics, Add Button
                   LayoutBuilder(
                     builder: (context, constraints) {
@@ -1457,106 +1446,101 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         children: [
                           Row(
                             children: [
-                              // Packets Per Carton
-                              Expanded(
-                                flex: 3,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'PKT / CTN *',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.black,
-                                        letterSpacing: 0.5,
+                              if (_quickCartonSplits.isEmpty) ...[
+                                // Packets Per Carton
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'PKT / CTN *',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          letterSpacing: 0.5,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    TextField(
-                                      controller: _quickPktPerCtnCtrl,
-                                      focusNode: _quickPktFocusNode,
-                                      keyboardType: TextInputType.number,
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.black),
-                                      decoration: InputDecoration(
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                      const SizedBox(height: 4),
+                                      TextField(
+                                        controller: _quickPktPerCtnCtrl,
+                                        focusNode: _quickPktFocusNode,
+                                        keyboardType: TextInputType.number,
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.black),
+                                        decoration: InputDecoration(
+                                          filled: true,
+                                          fillColor: Colors.white,
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                          ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                                          ),
+                                          isDense: true,
                                         ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Colors.black, width: 1.5),
-                                        ),
-                                        isDense: true,
+                                        onChanged: (_) => setState(() {}),
+                                        onSubmitted: (_) => _quickCtnsFocusNode.requestFocus(),
                                       ),
-                                      onChanged: (_) => setState(() {}),
-                                      onSubmitted: (_) => _quickCtnsFocusNode.requestFocus(),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
+                                const SizedBox(width: 10),
 
-                              // Cartons
-                              Expanded(
-                                flex: 3,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'CARTONS *',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.black,
-                                        letterSpacing: 0.5,
+                                // Cartons
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'CARTONS *',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          letterSpacing: 0.5,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    TextField(
-                                      controller: _quickCtnsCtrl,
-                                      focusNode: _quickCtnsFocusNode,
-                                      keyboardType: TextInputType.number,
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.black),
-                                      decoration: InputDecoration(
-                                        suffixIcon: _splitButton(_quickCartonSplits,
-                                            widget.existingPo != null && widget.existingPo!.status != 'DRAFT'
-                                                ? null
-                                                : () async {
-                                                    final result = await _editCartonSplit(context, ctns, ppc, _quickCartonSplits);
-                                                    if (mounted && result != null) setState(() => _quickCartonSplits = result);
-                                                  }),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                      const SizedBox(height: 4),
+                                      TextField(
+                                        controller: _quickCtnsCtrl,
+                                        focusNode: _quickCtnsFocusNode,
+                                        keyboardType: TextInputType.number,
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.black),
+                                        decoration: InputDecoration(
+                                          filled: true,
+                                          fillColor: Colors.white,
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
+                                          ),
+                                          focusedBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(2),
+                                            borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                                          ),
+                                          isDense: true,
                                         ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Color(0xFFE5E5E5)),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(2),
-                                          borderSide: const BorderSide(color: Colors.black, width: 1.5),
-                                        ),
-                                        isDense: true,
+                                        onChanged: (_) => setState(() {}),
+                                        onSubmitted: (_) => _addQuickItemToPo(),
                                       ),
-                                      onChanged: (_) => setState(() {}),
-                                      onSubmitted: (_) => _addQuickItemToPo(),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
 
+                              ],
                               if (!isNarrow) ...[
                                 const SizedBox(width: 14),
                                 // Preview Metric
@@ -1609,6 +1593,16 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 ),
                               ],
                             ],
+                          ),
+
+                          const SizedBox(height: 12),
+                          CartonSplitTable(
+                            key: ObjectKey(_quickSelectedItem),
+                            defaultPackets: ppc,
+                            splits: _quickCartonSplits,
+                            onChanged: widget.existingPo == null || widget.existingPo!.status == 'DRAFT'
+                                ? (value) => setState(() => _quickCartonSplits = value)
+                                : null,
                           ),
 
                           if (isNarrow) ...[
@@ -2719,18 +2713,28 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               ),
                               Expanded(
                                 flex: 2,
-                                child: Text(
-                                  item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : item.cartonBreakdown,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black),
+                                child: Column(
+                                  children: [
+                                    for (final group in item.cartonGroups)
+                                      Text(
+                                        '${group.packetsPerCarton}',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black),
+                                      ),
+                                  ],
                                 ),
                               ),
                               Expanded(
                                 flex: 2,
-                                child: Text(
-                                  '${item.cartons}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.black),
+                                child: Column(
+                                  children: [
+                                    for (final group in item.cartonGroups)
+                                      Text(
+                                        '${group.cartons}',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black),
+                                      ),
+                                  ],
                                 ),
                               ),
                               _stockPacketCell(item.totalPackets),

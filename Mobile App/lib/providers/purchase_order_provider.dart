@@ -138,9 +138,10 @@ class PurchaseOrderItemModel {
          PurchaseOrderCartonGroup.ordered(cartons, packetPerCarton, cartonSplits),
        );
 
-  String get cartonBreakdown => PurchaseOrderCartonGroup.describe(
-    PurchaseOrderCartonGroup.ordered(cartons, packetPerCarton, cartonSplits),
-  );
+  List<PurchaseOrderCartonGroup> get cartonGroups =>
+      PurchaseOrderCartonGroup.ordered(cartons, packetPerCarton, cartonSplits);
+
+  String get cartonBreakdown => PurchaseOrderCartonGroup.describe(cartonGroups);
 
   double get totalQuantity => totalPackets * quantityPerPacket;
   int get stockPackets => stockAllocations.fold(0, (sum, entry) => sum + entry.packets);

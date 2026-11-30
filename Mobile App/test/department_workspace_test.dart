@@ -868,8 +868,8 @@ void main() {
       }
       if (planning) {
         expect(find.text('QA Inspection Assignment'), findsNothing);
-        expect(find.text('5/10'), findsOneWidget);
-        expect(find.text('ASSIGNED CARTONS'), findsOneWidget);
+        expect(find.text('50/100'), findsOneWidget);
+        expect(find.text('ASSIGNED PACKETS'), findsOneWidget);
         expect(find.text('Assigned date'), findsOneWidget);
         expect(find.text('Nov 27, 2026'), findsOneWidget);
         expect(find.text('40%'), findsOneWidget);
@@ -894,7 +894,7 @@ void main() {
             await tester.tap(find.byTooltip('Configure QA Inspection'));
             await tester.pumpAndSettle();
             expect(find.widgetWithText(TextButton, 'Checked'), findsOneWidget);
-            expect(find.text('ASSIGNED CARTONS'), findsNothing);
+            expect(find.text('ASSIGNED PACKETS'), findsNothing);
           }
           final history = find.byTooltip(tooltip);
           await Scrollable.ensureVisible(
@@ -976,7 +976,7 @@ void main() {
           findsNothing,
         );
         expect(find.text('Additional line'), findsOneWidget);
-        expect(find.text('Cartons to assign'), findsNothing);
+        expect(find.text('Packets to assign'), findsNothing);
         final save = find.widgetWithText(FilledButton, 'Save assignment');
         expect(tester.widget<FilledButton>(save).onPressed, isNull);
         expect(find.text('qa@example.com'), findsOneWidget);
@@ -1763,6 +1763,8 @@ class _WorkClient extends ApiClient {
                   'assignment_id': 'assignment-1',
                   'assignee': 'Supervisor Tester',
                   'assigned_cartons': 5,
+                  'assigned_packets': 50,
+                  'remaining_packets': 30,
                   'completed_cartons': 2,
                   'assigned_at': '2026-11-27',
                   'target_date': '2026-12-10',

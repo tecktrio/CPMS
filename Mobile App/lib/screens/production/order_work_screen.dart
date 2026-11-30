@@ -44,6 +44,9 @@ int _count(WorkRecord record, String key) =>
 int _productionTarget(WorkRecord item) =>
     (item['production_cartons'] as num?)?.toInt() ?? _count(item, 'cartons');
 
+int _productionPacketTarget(WorkRecord item) =>
+    (item['production_packets'] as num?)?.toInt() ?? _count(item, 'total_packets');
+
 String workDate(Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   return date == null ? '' : DateFormat.yMMMd().format(date.toLocal());
@@ -214,12 +217,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     bool unassign = false,
   }) {
     if (_pendingAssignment != null || _saving) return;
-    final remaining = _remainingCartons(
+    final remaining = _remainingPackets(
       item,
       editingAssignmentId: existingAssignment?['assignment_id'] as String?,
     );
     if (!unassign && stage == _AssignmentStage.supervisor && remaining < 1) {
-      _message('All cartons on this item are already assigned.');
+      _message('All production packets on this item are already assigned.');
       return;
     }
     final staff = unassign ? null : _loadStaff(stage);
@@ -346,9 +349,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             _ => workText(existing ?? const {}, 'user_id'),
           },
-          initialCartons: existing == null
+          initialPackets: existing == null
               ? pending.remaining
-              : _count(existing, 'assigned_cartons'),
+              : _count(existing, 'assigned_packets'),
           initialDate: DateTime.tryParse(
             ((stage == _AssignmentStage.quality
                         ? item['target_date']
@@ -398,13 +401,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 poId: poId,
                 itemId: itemId,
                 supervisorUserId: assignment.userId,
-                assignedCartons: assignment.cartons,
+                assignedPackets: assignment.packets,
                 targetDate: assignment.date,
               )
             : await production.updateAssignment(
                 assignmentId: workText(existingAssignment, 'assignment_id'),
                 supervisorUserId: assignment.userId,
-                assignedCartons: assignment.cartons,
+                assignedPackets: assignment.packets,
                 targetDate: assignment.date,
               );
         if (!saved) {
@@ -1569,8 +1572,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             workText(item, 'qa_assignee').isNotEmpty ||
             item['checked_at'] != null,
       _AssignmentStage.supervisor =>
-        _productionTarget(item) == 0 ||
-            _remainingCartons(item) < _productionTarget(item),
+        _productionPacketTarget(item) == 0 ||
+            _remainingPackets(item) < _productionPacketTarget(item),
       _ => item['${stage.staffKey}_assignment'] != null,
     };
     const green = Color(0xff098462);
@@ -1679,8 +1682,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   ) {
     final pending = _pendingAssignment;
     final editable = !_saving && pending == null && order['editable'] == true;
-    final total = _productionTarget(item);
-    final remaining = _remainingCartons(item);
+    final total = _productionPacketTarget(item);
+    final remaining = _remainingPackets(item);
     return SingleChildScrollView(
       key: ValueKey((
         'planning-assignment',
@@ -1738,7 +1741,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 ),
                               ),
                               const Text(
-                                'ASSIGNED CARTONS',
+                                'ASSIGNED PACKETS',
                                 style: TextStyle(color: Color(0xff566a85)),
                               ),
                             ],
@@ -2219,7 +2222,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           child: _assignmentTable(
             columns: const [
               'Supervisor',
-              'Carton qty',
+              'Packet qty',
               'Assigned date',
               'Completion status',
               'Actions',
@@ -2287,18 +2290,18 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     WorkRecord assignment,
     bool editable,
   ) {
-    final assigned = _count(assignment, 'assigned_cartons');
-    final completed = _count(assignment, 'completed_cartons');
+    final assigned = _count(assignment, 'assigned_packets');
+    final completed = _completedPackets(assignment);
     final completion = assigned > 0 ? (completed / assigned * 100).round() : 0;
     final assignedDate = workDate(assignment['assigned_at']);
     final dueDate = workDate(assignment['target_date']);
     final cancelled = assignment['status'] == 'CANCELLED';
-    final canChange = editable && completed == 0 && !cancelled;
+    final canChange = editable && completed == 0 && !cancelled && assignment['production_done'] != true;
 
     return TableRow(
       children: [
         _assignmentCell(_planningPerson(workText(assignment, 'assignee'))),
-        _assignmentCell(Text('$assigned ctns')),
+        _assignmentCell(Text('$assigned pkts')),
         _assignmentCell(
           Tooltip(
             message: dueDate.isEmpty ? 'Assigned date' : 'Due $dueDate',
@@ -2365,13 +2368,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final itemName = workText(item, 'item_name');
     final assignmentId = workText(record, 'assignment_id');
     final heading = '$orderNumber · $itemName';
+    final packetHistory = entries.any((entry) => entry['completed_packets'] != null);
     final columns = quality
         ? const ['Date and time', 'QA assignee', 'Note']
-        : const [
+        : [
             'Date and time',
             'Supervisor',
-            'Previous cartons',
-            'Completed cartons',
+            packetHistory ? 'Previous quantity' : 'Previous cartons',
+            packetHistory ? 'Completed quantity' : 'Completed cartons',
           ];
     final rows = [
       for (final entry in entries.reversed)
@@ -2385,8 +2389,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             workText(entry, 'note'),
           ] else ...[
             workText(entry, 'supervisor_name'),
-            workText(entry, 'previous_cartons'),
-            workText(entry, 'completed_cartons'),
+            if (entry['completed_packets'] != null) ...[
+              '${workText(entry, 'previous_packets')} pkts',
+              '${workText(entry, 'completed_packets')} pkts',
+            ] else ...[
+              '${workText(entry, 'previous_cartons')}${packetHistory ? ' ctns' : ''}',
+              '${workText(entry, 'completed_cartons')}${packetHistory ? ' ctns' : ''}',
+            ],
           ],
         ],
     ];
@@ -2523,7 +2532,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     child: child,
   );
 
-  int _remainingCartons(WorkRecord item, {String? editingAssignmentId}) {
+  int _remainingPackets(WorkRecord item, {String? editingAssignmentId}) {
     final assigned = workRecords(item['assignments'])
         .where(
           (entry) =>
@@ -2531,8 +2540,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               (editingAssignmentId == null ||
                   entry['assignment_id'] != editingAssignmentId),
         )
-        .fold<int>(0, (sum, entry) => sum + _count(entry, 'assigned_cartons'));
-    return _productionTarget(item) - assigned;
+        .fold<int>(0, (sum, entry) => sum + _count(entry, 'assigned_packets'));
+    final target = _productionPacketTarget(item);
+    return (target - assigned).clamp(0, target);
   }
 
   int _completedPackets(WorkRecord assignment) {
@@ -2964,7 +2974,7 @@ enum _AssignmentStage {
   String get description => switch (this) {
     quality => 'Assign an inspector to review the item after production.',
     supervisor =>
-      'Allocate cartons to production supervisors and manage their due dates.',
+      'Allocate packets to production supervisors and manage their due dates.',
     packing => 'Assign a packer to prepare the cartons after QA.',
     export => 'Assign an exporter to ship the packed cartons.',
   };
@@ -2987,9 +2997,9 @@ class _PendingAssignment {
 }
 
 class _AssignmentInput {
-  const _AssignmentInput(this.userId, this.cartons, this.date);
+  const _AssignmentInput(this.userId, this.packets, this.date);
   final String userId;
-  final int cartons;
+  final int packets;
   final DateTime date;
 }
 
@@ -2999,7 +3009,7 @@ class _AssignmentPage extends StatefulWidget {
     required this.people,
     required this.remaining,
     required this.currentUserId,
-    required this.initialCartons,
+    required this.initialPackets,
     required this.initialDate,
     required this.editing,
     required this.saving,
@@ -3011,7 +3021,7 @@ class _AssignmentPage extends StatefulWidget {
   final List<WorkRecord> people;
   final int remaining;
   final String currentUserId;
-  final int initialCartons;
+  final int initialPackets;
   final DateTime? initialDate;
   final bool editing;
   final bool saving;
@@ -3024,7 +3034,7 @@ class _AssignmentPage extends StatefulWidget {
 
 class _AssignmentPageState extends State<_AssignmentPage> {
   final _form = GlobalKey<FormState>();
-  late String _cartons = '${widget.initialCartons}';
+  late String _packets = '${widget.initialPackets}';
   late String? _userId =
       widget.people.any((person) => person['user_id'] == widget.currentUserId)
       ? widget.currentUserId
@@ -3087,19 +3097,19 @@ class _AssignmentPageState extends State<_AssignmentPage> {
             if (widget.stage == _AssignmentStage.supervisor) ...[
               const SizedBox(height: 14),
               TextFormField(
-                initialValue: _cartons,
+                initialValue: _packets,
                 decoration: InputDecoration(
-                  labelText: 'Cartons to assign',
+                  labelText: 'Packets to assign',
                   helperText: '${widget.remaining} available',
                   prefixIcon: const Icon(Icons.inventory_2_outlined),
                   border: const OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
-                onChanged: (value) => _cartons = value,
+                onChanged: (value) => _packets = value,
                 validator: (value) {
                   final count = int.tryParse(value?.trim() ?? '');
                   return count == null || count < 1 || count > widget.remaining
-                      ? 'Enter 1 to ${widget.remaining} cartons.'
+                      ? 'Enter 1 to ${widget.remaining} packets.'
                       : null;
                 },
               ),
@@ -3152,7 +3162,7 @@ class _AssignmentPageState extends State<_AssignmentPage> {
                   widget.onSave(
                     _AssignmentInput(
                       _userId!,
-                      int.tryParse(_cartons.trim()) ?? 0,
+                      int.tryParse(_packets.trim()) ?? 0,
                       _date!,
                     ),
                   );

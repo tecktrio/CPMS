@@ -703,3 +703,44 @@ test('Production Manager PO management includes drafts and uses the draft workfl
     /Production Manager must create purchase orders as drafts/,
   );
 });
+
+test('packet assignments share an item target and combine partial progress across supervisors', async () => {
+  const item = {
+    ...order.items[0], cartons: 2, packet_per_carton: 10,
+    carton_splits: [{ cartons: 1, packets_per_carton: 8 }],
+    stock_allocations: [{ store_room_id: 'room', packets: 1 }],
+    completed_cartons: 0, production_done: false,
+  };
+  const po = { ...order, items: [item], activity: [], markModified() {}, async save() {} };
+  const records: any[] = [];
+  class AssignmentModel {
+    constructor(data: any) { Object.assign(this, { progress_history: [] }, data); }
+    async save() { if (!records.includes(this)) records.push(this); }
+    static async find() { return records; }
+    static async findOne(filter: any) {
+      return records.find((entry) => entry.assignment_id === filter.assignment_id);
+    }
+  }
+  const service = new ProductionService(AssignmentModel as never, {
+    findOne: async () => po,
+  } as never, {
+    requireMember: async (_tenant: string, _role: string, user: string) => ({ user_id: user, name: user }),
+  } as never);
+  const input = { po_id: 'po', item_id: 'first', supervisor_user_id: 'my-user', target_date: '2026-12-10' };
+  const first = await service.createAssignment('tenant', 'manager', { ...input, assigned_packets: 4 });
+  await assert.rejects(
+    service.createAssignment('tenant', 'manager', { ...input, assigned_packets: 14 }),
+    BadRequestException,
+  );
+  const second = await service.createAssignment('tenant', 'manager', {
+    ...input, supervisor_user_id: 'other-user', assigned_packets: 13,
+  });
+  await service.updateProgress('tenant', first.assignment_id, 'my-user', { remaining_packets: 0, mark_done: true });
+  assert.equal(item.completed_cartons, 0);
+  assert.equal(item.production_done, false);
+  await service.updateProgress('tenant', second.assignment_id, 'other-user', { remaining_packets: 10 });
+  assert.equal(item.completed_cartons, 1);
+  await service.updateProgress('tenant', second.assignment_id, 'other-user', { remaining_packets: 0, mark_done: true });
+  assert.equal(item.completed_cartons, 2);
+  assert.equal(item.production_done, true);
+});

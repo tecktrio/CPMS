@@ -151,7 +151,7 @@ export class OrderWorkService {
             checked_at: item.qa_checked_at, packing_done: isItemPackingDone(item),
           };
           const itemAssignments = orderAssignments.filter((assignment) => assignment.item_id === item.item_id);
-          const packetTargets = role === 'SUPERVISOR'
+          const packetTargets = role === 'SUPERVISOR' || role === 'PRODUCTION_MANAGER'
             ? assignmentPacketTargets(item, partialOrderIds.includes(order.po_id)
                 ? partialAssignments.filter((assignment) => assignment.po_id === order.po_id && assignment.item_id === item.item_id)
                 : itemAssignments)
@@ -159,7 +159,7 @@ export class OrderWorkService {
           const lineAssignments = itemAssignments.map((assignment) => {
             const packetTarget = packetTargets.get(assignment.assignment_id);
             return {
-              ...(role === 'SUPERVISOR' && packetTarget > 0 && {
+              ...((role === 'SUPERVISOR' || role === 'PRODUCTION_MANAGER') && packetTarget != null && {
                 assigned_packets: packetTarget,
                 assigned_carton_groups: assignment.assigned_carton_groups,
                 remaining_packets: packetTarget - completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton),

@@ -834,13 +834,17 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                                               '$itemDescription per packet',
                                               style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                                             ),
+                                          if (item.cartonSplits.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            _CartonBreakdownTable(item: item),
+                                          ],
                                         ],
                                       ),
                                     ),
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : item.cartonBreakdown,
+                                        item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : '',
                                         textAlign: TextAlign.right,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
@@ -1460,8 +1464,10 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 4),
           purchaseOrderItemMetric('PACKETS', item.totalPackets),
-          if (item.cartonSplits.isNotEmpty)
-            Text('Carton split: ${item.cartonBreakdown}'),
+          if (item.cartonSplits.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _CartonBreakdownTable(item: item),
+          ],
           if (_expanded && item.specification.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(item.specification),
@@ -1483,4 +1489,43 @@ class _SalesItemCardState extends State<_SalesItemCard> {
       ),
     );
   }
+}
+
+class _CartonBreakdownTable extends StatelessWidget {
+  const _CartonBreakdownTable({required this.item});
+
+  final PurchaseOrderItemModel item;
+
+  @override
+  Widget build(BuildContext context) {
+    final dividerColor = Theme.of(context).dividerColor;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 220),
+        child: Table(
+          columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth()},
+          border: TableBorder.all(color: dividerColor, borderRadius: BorderRadius.circular(4)),
+          children: [
+            TableRow(
+              decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+              children: [_cell('Packets / carton', header: true), _cell('Cartons', header: true)],
+            ),
+            for (final group in item.cartonGroups)
+              TableRow(
+                children: [_cell('${group.packetsPerCarton}'), _cell('${group.cartons}')],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cell(String text, {bool header = false}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11, fontWeight: header ? FontWeight.w700 : FontWeight.w500),
+    ),
+  );
 }

@@ -143,7 +143,8 @@ class ProductionProvider extends ChangeNotifier {
     required String poId,
     required String itemId,
     required String supervisorUserId,
-    required int assignedCartons,
+    int? assignedCartons,
+    int? assignedPackets,
     String? notes,
     DateTime? targetDate,
   }) async {
@@ -156,7 +157,8 @@ class ProductionProvider extends ChangeNotifier {
         'po_id': poId,
         'item_id': itemId,
         'supervisor_user_id': supervisorUserId,
-        'assigned_cartons': assignedCartons,
+        'assigned_cartons': ?assignedCartons,
+        'assigned_packets': ?assignedPackets,
         if (notes != null && notes.isNotEmpty) 'notes': notes,
         if (targetDate != null) 'target_date': targetDate.toUtc().toIso8601String(),
       };
@@ -230,6 +232,7 @@ class ProductionProvider extends ChangeNotifier {
     required String assignmentId,
     String? supervisorUserId,
     int? assignedCartons,
+    int? assignedPackets,
     String? notes,
     DateTime? targetDate,
   }) async {
@@ -238,6 +241,7 @@ class ProductionProvider extends ChangeNotifier {
       final body = <String, dynamic>{
         'supervisor_user_id': ?supervisorUserId,
         'assigned_cartons': ?assignedCartons,
+        'assigned_packets': ?assignedPackets,
         'notes': ?notes,
         if (targetDate != null) 'target_date': targetDate.toUtc().toIso8601String(),
       };

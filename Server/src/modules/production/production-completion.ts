@@ -2,9 +2,13 @@ import { CartonGroup, PurchaseOrderItem, cartonGroupPackets, productionCartonGro
 import { ProductionAssignment } from '../../database/schemas/production-assignment.schema';
 
 type AssignmentProgress = Pick<ProductionAssignment,
-  'status' | 'assigned_cartons' | 'completed_cartons' | 'production_done'>;
+  'status' | 'assigned_cartons' | 'completed_cartons' | 'assigned_packets' | 'completed_packets' | 'production_done'>;
 
 export function isAssignmentProductionDone(assignment: AssignmentProgress): boolean {
+  if (assignment.assigned_cartons === 0) {
+    return assignment.assigned_packets > 0 &&
+      assignment.completed_packets === assignment.assigned_packets && assignment.production_done === true;
+  }
   return assignment.assigned_cartons > 0 &&
     assignment.completed_cartons >= assignment.assigned_cartons &&
     (assignment.production_done === true ||

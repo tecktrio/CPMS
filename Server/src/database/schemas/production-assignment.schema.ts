@@ -71,7 +71,7 @@ export class ProductionAssignment {
   @Prop({ type: String, required: true })
   supervisor_name: string;
 
-  @Prop({ type: Number, required: true, min: 1 })
+  @Prop({ type: Number, required: true, min: 0 })
   assigned_cartons: number;
 
   @Prop({ type: Number, min: 0 })

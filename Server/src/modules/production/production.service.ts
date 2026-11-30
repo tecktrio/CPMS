@@ -18,6 +18,7 @@ import {
   releasedOrderStatuses,
   PurchaseOrderActivity,
   productionCartonsForItem,
+  productionCartonGroups,
   cartonGroupPackets,
   stockPacketsForItem,
 } from '../../database/schemas/purchase-order.schema';
@@ -75,6 +76,11 @@ export class ProductionService {
 
     const supervisor = await this.staff.requireMember(tenantId, 'Supervisor', dto.supervisor_user_id);
 
+    const byPacket = dto.assigned_packets != null;
+    if (byPacket === (dto.assigned_cartons != null)) {
+      throw new BadRequestException('Provide either assigned packets or assigned cartons.');
+    }
+    const assignedCartons = dto.assigned_cartons ?? 0;
     // Enforce max cartons = remaining balance on this PO item
     const existingForItem = await this.assignmentModel.find({
       tenant_id: tenantId,
@@ -87,24 +93,29 @@ export class ProductionService {
       0,
     );
     const remainingBalance = Math.max(0, productionCartonsForItem(item) - alreadyAssigned);
-    if (dto.assigned_cartons > remainingBalance) {
+    if (assignedCartons > remainingBalance) {
       throw new BadRequestException(
-        `Assigned cartons (${dto.assigned_cartons}) cannot exceed remaining balance (${remainingBalance} ctns) for "${item.item_name}"`,
+        `Assigned cartons (${assignedCartons}) cannot exceed remaining balance (${remainingBalance} ctns) for "${item.item_name}"`,
       );
     }
 
     const packetTargets = assignmentPacketTargets(item, existingForItem);
     const remainingPackets = productionPacketTarget(item) -
       [...packetTargets.values()].reduce((sum, target) => sum + target, 0);
-    const cartonGroups = item.carton_splits?.length
-      ? assignMixedCartons(item, existingForItem, dto.assigned_cartons)
+    const cartonGroups = !byPacket && item.carton_splits?.length
+      ? assignMixedCartons(item, existingForItem, assignedCartons)
       : undefined;
-    if (cartonGroups && cartonGroups.reduce((sum, group) => sum + group.cartons, 0) !== dto.assigned_cartons) {
+    if (cartonGroups && cartonGroups.reduce((sum, group) => sum + group.cartons, 0) !== assignedCartons) {
       throw new ConflictException('The carton allocation has changed. Refresh and try again.');
     }
-    const assignedPackets = cartonGroups ? cartonGroupPackets(cartonGroups) : Math.max(0, Math.min(
-      dto.assigned_cartons * item.packet_per_carton, remainingPackets,
-    ));
+    const assignedPackets = dto.assigned_packets ?? (cartonGroups ? cartonGroupPackets(cartonGroups) : Math.max(0, Math.min(
+      assignedCartons * item.packet_per_carton, remainingPackets,
+    )));
+
+    if ((byPacket && (!Number.isInteger(assignedPackets) || assignedPackets < 1)) ||
+        assignedPackets > remainingPackets) {
+      throw new BadRequestException(`Assign up to ${remainingPackets} available packets.`);
+    }
 
     const newAssignment = new this.assignmentModel({
       assignment_id: uuidv4(),
@@ -116,7 +127,7 @@ export class ProductionService {
       item_name: item.item_name,
       supervisor_user_id: supervisor.user_id,
       supervisor_name: supervisor.name,
-      assigned_cartons: dto.assigned_cartons,
+      assigned_cartons: assignedCartons,
       assigned_packets: assignedPackets,
       assigned_carton_groups: cartonGroups,
       completed_cartons: 0,
@@ -132,7 +143,7 @@ export class ProductionService {
     // Recalculate PO total assigned cartons
     await this.recalculatePoTotals(tenantId, po.po_id, {
       user_id: assignedByUserId, department: 'Production Manager', action: 'Assigned supervisor',
-      detail: `${item.item_name}: ${dto.assigned_cartons} cartons assigned to ${supervisor.name}`,
+      detail: `${item.item_name}: ${assignedPackets} packets assigned to ${supervisor.name}`,
       at: new Date(),
     });
 
@@ -231,14 +242,14 @@ export class ProductionService {
       }
       completedPackets = packetTarget - dto.remaining_packets;
       previousPackets = completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton);
-      completedCartons = dto.remaining_packets === 0
+      completedCartons = assignment.assigned_cartons === 0 ? 0 : dto.remaining_packets === 0
         ? assignment.assigned_cartons
         : assignment.assigned_carton_groups?.length
           ? completedMixedCartons(assignment.assigned_carton_groups, completedPackets)
           : Math.floor(completedPackets / item.packet_per_carton);
     } else if (!await this.poModel.exists(orderFilter)) {
       throw new NotFoundException('Active purchase order item not found');
-    } else if (assignment.completed_packets != null) {
+    } else if (assignment.assigned_cartons === 0 || assignment.completed_packets != null) {
       throw new BadRequestException('Update this assignment using remaining packets.');
     }
 
@@ -331,12 +342,12 @@ export class ProductionService {
     const dueDate = dto.target_date === undefined ? assignment.target_date : new Date(dto.target_date);
     if ((dto.target_date !== undefined && !dto.target_date) ||
         ((dto.target_date !== undefined || dto.supervisor_user_id !== undefined ||
-          dto.assigned_cartons !== undefined) && (!dueDate || Number.isNaN(dueDate.getTime())))) {
+          dto.assigned_cartons !== undefined || dto.assigned_packets !== undefined) && (!dueDate || Number.isNaN(dueDate.getTime())))) {
       throw new BadRequestException('A valid due date is required for an assignment');
     }
 
     if (dto.supervisor_user_id && dto.supervisor_user_id !== assignment.supervisor_user_id) {
-      if (assignment.completed_cartons > 0) {
+      if (assignment.completed_cartons > 0 || assignment.completed_packets > 0 || assignment.production_done) {
         throw new BadRequestException('An assignment with recorded production cannot be reassigned.');
       }
       const supervisor = await this.staff.requireMember(tenantId, 'Supervisor', dto.supervisor_user_id);
@@ -349,7 +360,36 @@ export class ProductionService {
       throw new BadRequestException('Production is already marked done for this assignment');
     }
 
+    if (dto.assigned_packets != null) {
+      if (dto.assigned_cartons != null) {
+        throw new BadRequestException('Provide either assigned packets or assigned cartons.');
+      }
+      const po = await this.poModel.findOne({ tenant_id: tenantId, po_id: assignment.po_id });
+      const item = po?.items.find((line) => line.item_id === assignment.item_id);
+      if (!item) throw new NotFoundException('Active purchase order item not found');
+      const active = await this.assignmentModel.find({
+        tenant_id: tenantId, po_id: assignment.po_id, item_id: assignment.item_id,
+        status: { $ne: 'CANCELLED' },
+      });
+      const targets = assignmentPacketTargets(item, active);
+      const current = targets.get(assignmentId) ?? 0;
+      const available = productionPacketTarget(item) -
+        [...targets.values()].reduce((sum, target) => sum + target, 0) + current;
+      if (!Number.isInteger(dto.assigned_packets) || dto.assigned_packets < 1 || dto.assigned_packets > available) {
+        throw new BadRequestException(`Assign up to ${available} available packets.`);
+      }
+      if (dto.assigned_packets !== current || assignment.assigned_cartons === 0) {
+        if (assignment.completed_cartons > 0 || assignment.completed_packets > 0 || assignment.production_done) {
+          throw new BadRequestException('An assignment with recorded production cannot be resized.');
+        }
+        assignment.assigned_cartons = 0;
+        assignment.assigned_carton_groups = undefined;
+        assignment.assigned_packets = dto.assigned_packets;
+      }
+    }
+
     if (dto.assigned_cartons !== undefined) {
+      if (assignment.assigned_cartons === 0) throw new BadRequestException('Resize this assignment in packets.');
       if (dto.assigned_cartons < assignment.completed_cartons) {
         throw new BadRequestException(
           `Assigned cartons (${dto.assigned_cartons}) cannot be less than already completed cartons (${assignment.completed_cartons})`,
@@ -395,7 +435,8 @@ export class ProductionService {
           dto.assigned_cartons * item.packet_per_carton, remainingPackets,
         ));
         const currentTarget = targets.get(assignment.assignment_id) ?? 0;
-        if (nextTarget < completedAssignmentPackets(assignment, currentTarget, item.packet_per_carton) ||
+        if (nextTarget > remainingPackets ||
+            nextTarget < completedAssignmentPackets(assignment, currentTarget, item.packet_per_carton) ||
             (assignment.production_done && nextTarget !== currentTarget)) {
           throw new BadRequestException('The updated packet target would conflict with recorded production.');
         }
@@ -431,7 +472,7 @@ export class ProductionService {
     await assignment.save();
     await this.recalculatePoTotals(tenantId, assignment.po_id, {
       user_id: actor, department: 'Production Manager', action: 'Updated production assignment',
-      detail: `${assignment.item_name}: ${assignment.assigned_cartons} cartons assigned to ${assignment.supervisor_name}`,
+      detail: `${assignment.item_name}: ${assignment.assigned_packets ?? 0} packets assigned to ${assignment.supervisor_name}`,
       at: new Date(),
     });
 
@@ -449,7 +490,7 @@ export class ProductionService {
       throw new NotFoundException('Production assignment not found');
     }
 
-    if (assignment.completed_cartons > 0) {
+    if (assignment.completed_cartons > 0 || assignment.completed_packets > 0 || assignment.production_done) {
       throw new BadRequestException('An assignment with recorded production cannot be cancelled.');
     }
     assignment.status = 'CANCELLED';
@@ -500,16 +541,27 @@ export class ProductionService {
       assignmentsByItem.set(a.item_id, itemAssignments);
     }
 
-    po.total_assigned_cartons = totalAssigned;
-    po.total_completed_cartons = totalCompleted;
-
     for (const it of po.items) {
       it.completed_cartons = itemCompletions.get(it.item_id) || 0;
-      const finishedAssignments = isItemProductionDone(assignmentsByItem.get(it.item_id) ?? []);
+      const assignments = assignmentsByItem.get(it.item_id) ?? [];
+      const finishedAssignments = isItemProductionDone(assignments);
       const target = productionCartonsForItem(it);
       it.production_done = stockPacketsForItem(it) > 0
         ? target === 0 || (finishedAssignments && it.completed_cartons >= target)
         : finishedAssignments;
+      if (assignments.some((assignment) => assignment.assigned_cartons === 0)) {
+        const targets = assignmentPacketTargets(it, assignments);
+        const completedPackets = assignments.reduce((sum, assignment) => sum +
+          completedAssignmentPackets(assignment, targets.get(assignment.assignment_id) ?? 0, it.packet_per_carton), 0);
+        const groups = productionCartonGroups(it);
+        const assignedPackets = [...targets.values()].reduce((sum, packets) => sum + packets, 0);
+        const legacyAssigned = assignments.reduce((sum, assignment) => sum + assignment.assigned_cartons, 0);
+        const legacyCompleted = it.completed_cartons;
+        it.completed_cartons = completedMixedCartons(groups, completedPackets);
+        totalCompleted += it.completed_cartons - legacyCompleted;
+        totalAssigned += completedMixedCartons(groups, assignedPackets) - legacyAssigned;
+        it.production_done = finishedAssignments && completedPackets >= productionPacketTarget(it);
+      }
       if (['PENDING', 'IN_PRODUCTION', 'PRODUCED'].includes(it.item_status)) {
         if (it.production_done) it.item_status = 'PRODUCED';
         else if (it.completed_cartons === 0 &&
@@ -519,6 +571,9 @@ export class ProductionService {
         else it.item_status = 'IN_PRODUCTION';
       }
     }
+
+    po.total_assigned_cartons = totalAssigned;
+    po.total_completed_cartons = totalCompleted;
 
     if ((totalCompleted > 0 || activeAssignments.some((assignment) => assignment.completed_packets > 0)) && po.status === PurchaseOrderStatus.CONFIRMED) {
       po.status = PurchaseOrderStatus.IN_PRODUCTION;
