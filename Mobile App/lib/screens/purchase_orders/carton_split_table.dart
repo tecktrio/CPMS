@@ -113,19 +113,19 @@ class _CartonSplitTableState extends State<CartonSplitTable> {
     bool editable,
     ValueChanged<int> changed,
   ) {
-    if (!editable) return Text('$value');
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 4, 8, 4),
       child: TextFormField(
         key: ValueKey(label),
         initialValue: '$value',
+        readOnly: !editable,
         decoration: const InputDecoration(
           border: OutlineInputBorder(),
           isDense: true,
         ),
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onChanged: (text) => changed(int.tryParse(text) ?? 0),
+        onChanged: editable ? (text) => changed(int.tryParse(text) ?? 0) : null,
       ),
     );
   }

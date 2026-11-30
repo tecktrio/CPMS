@@ -24,6 +24,62 @@ class _StockClient extends ApiClient {
 }
 
 void main() {
+  testWidgets('Editing a PO uses the add form and keeps existing values', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = _StockClient()..rooms.complete([]);
+    var closed = false;
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => TenantProvider(apiClient: api)),
+        ChangeNotifierProvider(create: (_) => InventoryProvider(apiClient: api)),
+        ChangeNotifierProvider(create: (_) => PurchaseOrderProvider(apiClient: api)),
+      ],
+      child: MaterialApp(
+        home: CreatePurchaseOrderScreen(
+          existingPo: PurchaseOrderModel.fromJson({
+            'po_id': 'po-123',
+            'status': 'CONFIRMED',
+            'po_number': 'PO-123',
+            'customer_name': 'Existing customer',
+            'items': [
+              {
+                'item_id': 'test-id', 'item_name': 'Existing item', 'cartons': 2, 'packet_per_carton': 10,
+                'carton_splits': [{'cartons': 2, 'packets_per_carton': 10}],
+              },
+            ],
+          }),
+          onClose: () => closed = true,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Purchase Order'), findsOneWidget);
+    expect(find.text('PO-123'), findsOneWidget);
+    expect(find.text('Existing customer'), findsOneWidget);
+    expect(find.text('ORDER ITEMS & CARTONS'), findsOneWidget);
+    expect(find.text('Existing item'), findsOneWidget);
+    expect(find.text('REQUIRED'), findsOneWidget);
+    expect(find.text('Save Changes'), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    expect(closed, isTrue);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit Item'));
+    await tester.pumpAndSettle();
+    final packets = find.byKey(const ValueKey('Packets per carton'));
+    final cartons = find.byKey(const ValueKey('Cartons in group'));
+    await tester.enterText(packets, '12');
+    await tester.pump();
+    await tester.enterText(cartons, '3');
+    await tester.pumpAndSettle();
+    expect(find.text('36 Packets'), findsOneWidget);
+  });
+
   testWidgets('PO search shows live stock by room after the read completes', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1200, 1000);

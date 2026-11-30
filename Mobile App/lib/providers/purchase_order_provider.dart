@@ -228,6 +228,9 @@ class PurchaseOrderModel {
   final int totalPackedCartons;
   final int totalShippedCartons;
   final String status;
+  final bool wasMovedToDraft;
+
+  bool get canEditCartonSplits => const {'DRAFT', 'CONFIRMED', 'IN_PRODUCTION'}.contains(status);
   final String notes;
   final DateTime? createdAt;
 
@@ -255,6 +258,7 @@ class PurchaseOrderModel {
     this.totalPackedCartons = 0,
     this.totalShippedCartons = 0,
     this.status = 'DRAFT',
+    this.wasMovedToDraft = false,
     this.notes = '',
     this.createdAt,
   });
@@ -327,6 +331,9 @@ class PurchaseOrderModel {
       totalQcPassedItems: (json['total_qc_passed_items'] as num?)?.toInt() ?? 0,
       totalPackedCartons: (json['total_packed_cartons'] as num?)?.toInt() ?? 0,
       totalShippedCartons: (json['total_shipped_cartons'] as num?)?.toInt() ?? 0,
+      wasMovedToDraft: (json['activity'] as List? ?? const []).any(
+        (entry) => entry is Map && entry['action'] == 'Moved to draft',
+      ),
       status: json['status'] ?? 'DRAFT',
       notes: json['notes'] ?? '',
       createdAt: created,

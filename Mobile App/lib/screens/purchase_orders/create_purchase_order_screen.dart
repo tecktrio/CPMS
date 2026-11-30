@@ -1,7 +1,5 @@
 import 'carton_split_table.dart';
 import 'purchase_order_stock_picker.dart';
-import '../../widgets/cpms_page_title.dart';
-import 'purchase_order_panels.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -681,8 +679,16 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
       text: editItem != null ? editItem.cartons.toString() : '20',
     );
     final originalSplits = editItem?.cartonSplits ?? const <PurchaseOrderCartonGroup>[];
-    var groups = originalSplits.isEmpty ? originalSplits : editItem!.cartonGroups;
-    final canSplit = widget.existingPo == null || widget.existingPo!.status == 'DRAFT';
+    final initialGroups = originalSplits.isEmpty ? originalSplits : editItem!.cartonGroups;
+    var groups = initialGroups;
+    final po = widget.existingPo;
+    final canSplit = (po?.canEditCartonSplits ?? true) &&
+        (editItem == null ||
+            (editItem.completedCartons == 0 &&
+                !editItem.qcPassed && editItem.qaCheckedAt == null &&
+                editItem.packedCartons == 0 && editItem.shippedCartons == 0 &&
+                (editItem.stockAllocations.isEmpty ||
+                    (po?.status == 'DRAFT' && po?.wasMovedToDraft != true))));
     String itemSearchQuery = '';
     final searchCtrl = TextEditingController();
 
@@ -1068,6 +1074,11 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     splits: groups,
                     onChanged: canSplit ? (value) => setModalState(() => groups = value) : null,
                   ),
+                  if (groups.isNotEmpty && !canSplit)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text('Carton quantities are locked for closed orders and items with work recorded or reserved stock.'),
+                    ),
                   const SizedBox(height: 14),
 
                   // Calculated Packets & Quantity Banner
@@ -1135,10 +1146,12 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           return;
                         }
 
-                        final p = canSplit || groups.isEmpty
-                            ? _packetsPerCarton(packetCtrl, groups)
-                            : editItem!.packetPerCarton;
-                        final splits = canSplit ? groups : originalSplits;
+                        final preserveSplit = originalSplits.isNotEmpty &&
+                            identical(groups, initialGroups);
+                        final p = preserveSplit
+                            ? editItem!.packetPerCarton
+                            : _packetsPerCarton(packetCtrl, groups);
+                        final splits = preserveSplit ? originalSplits : groups;
                         final c = _cartonTotal(cartonCtrl, groups);
                         final qpp = selectedCatalogItem!.quantity;
                         if (p <= 0 || c <= 0 || !_validSplit(groups)) {
@@ -1600,7 +1613,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             key: ObjectKey(_quickSelectedItem),
                             defaultPackets: ppc,
                             splits: _quickCartonSplits,
-                            onChanged: widget.existingPo == null || widget.existingPo!.status == 'DRAFT'
+                            onChanged: widget.existingPo?.canEditCartonSplits ?? true
                                 ? (value) => setState(() => _quickCartonSplits = value)
                                 : null,
                           ),
@@ -1789,197 +1802,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     ),
   );
 
-  Widget _editItemCards() => LayoutBuilder(
-    builder: (context, constraints) {
-      const spacing = 16.0;
-      final columns = constraints.maxWidth >= 680 ? 2 : 1;
-      final cardWidth =
-          (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      return Wrap(
-        spacing: spacing,
-        runSpacing: spacing,
-        children: [
-          for (final (index, item) in _orderItems.indexed)
-            SizedBox(
-              width: cardWidth,
-              child: _editItemCard(item, index),
-            ),
-        ],
-      );
-    },
-  );
-
-  Widget _editItemCard(PurchaseOrderItemModel item, int index) {
-    final description = item.specification.isNotEmpty
-        ? item.specification
-        : PurchaseOrderExportService.formatQtyPerPacketShort(
-            item.quantityPerPacket,
-            item.unit,
-          );
-    void edit() => _showAddItemModal(editItem: item, editIndex: index);
-
-    return purchaseOrderPanel(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: edit,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.itemName,
-                        style: const TextStyle(
-                          color: Color(0xff0f172a),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (description.isNotEmpty)
-                        Text(
-                          '$description per packet'.toUpperCase(),
-                          style: const TextStyle(
-                            color: Color(0xff657990),
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Edit Item',
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                color: const Color(0xff91a3bc),
-                onPressed: edit,
-              ),
-              IconButton(
-                tooltip: 'Remove Item',
-                icon: const Icon(Icons.delete_outline, size: 18),
-                color: const Color(0xffdc2626),
-                onPressed: () => setState(() => _orderItems.removeAt(index)),
-              ),
-            ],
-          ),
-          if (item.cartonSplits.isNotEmpty)
-            Text('Carton split: ${item.cartonBreakdown}'),
-          const SizedBox(height: 8),
-          const Divider(color: Color(0xffedf1f5)),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: purchaseOrderItemMetric('PKT / CTN BOX', item.packetPerCarton)),
-              Expanded(child: purchaseOrderItemMetric('CTNS', item.cartons)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: purchaseOrderItemMetric('REQUIRED (PKTS)', item.totalPackets)),
-              Expanded(child: purchaseOrderItemMetric('FROM STOCK (PKTS)', item.stockPackets)),
-              Expanded(child: purchaseOrderItemMetric('REMAINING (PKTS)', item.productionPackets)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _registerEditItem() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const CreateItemScreen()),
-    );
-    if (mounted) setState(() {});
-  }
-
-  InputDecoration _editDecoration({IconData? icon, String? hint}) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: Color(0xffc8d4e3)),
-    );
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: icon == null ? null : Icon(icon, size: 18),
-      prefixIconColor: const Color(0xff91a3bc),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      isDense: true,
-      border: border,
-      enabledBorder: border,
-    );
-  }
-
-  Widget _editField(
-    String label,
-    Widget control, {
-    bool required = false,
-    Widget? action,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                text: label,
-                children: [
-                  if (required)
-                    const TextSpan(
-                      text: ' *',
-                      style: TextStyle(color: Color(0xffe11d48)),
-                    ),
-                ],
-              ),
-              style: const TextStyle(
-                color: Color(0xff60738f),
-                fontSize: 12,
-                letterSpacing: .65,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (action != null) action,
-        ],
-      ),
-      const SizedBox(height: 8),
-      control,
-    ],
-  );
-
-  Widget _editPicker(
-    String value,
-    IconData icon,
-    VoidCallback onTap, {
-    IconData? trailing,
-  }) {
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xff0f172a),
-        side: const BorderSide(color: Color(0xffc8d4e3)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        minimumSize: const Size(0, 46),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: const Color(0xff91a3bc)),
-          const SizedBox(width: 12),
-          Expanded(child: Text(value, overflow: TextOverflow.ellipsis)),
-          if (trailing != null)
-            Icon(trailing, size: 18, color: const Color(0xff91a3bc)),
-        ],
-      ),
-    );
-  }
-
   void _closeEditor() {
     final onClose = widget.onClose;
     if (onClose != null) {
@@ -1989,239 +1811,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     }
   }
 
-  Widget _editOrderPage(BuildContext context, bool isAdmin, double width) {
-    final wide = width >= 760;
-    final dateFormat = DateFormat('dd/MM/yyyy');
-    final orderFields = [
-      _editField(
-        'PURCHASE ORDER NUMBER',
-        TextFormField(
-          controller: _poNumberCtrl,
-          textCapitalization: TextCapitalization.characters,
-          decoration: _editDecoration(icon: Icons.tag),
-          validator: (value) => value == null || value.trim().isEmpty
-              ? 'PO Number is required'
-              : null,
-        ),
-        required: true,
-      ),
-      _editField(
-        'CUSTOMER / CONSIGNEE',
-        _editPicker(
-          _selectedCustomer?.customerName ?? 'Select customer',
-          Icons.business_outlined,
-          _showCustomerPickerModal,
-          trailing: Icons.swap_horiz,
-        ),
-        required: true,
-        action: InkWell(
-          onTap: () => ManageCustomersModal.show(
-            context,
-            selectedCustomerId: _selectedCustomer?.customerId,
-            onCustomerSelected: (customer) {
-              setState(() => _selectedCustomer = customer);
-            },
-          ),
-          child: const Text(
-            'Manage Customer',
-            style: TextStyle(
-              color: Color(0xff334155),
-              decoration: TextDecoration.underline,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-      _editField(
-        'PO DATE',
-        _editPicker(
-          dateFormat.format(_poDate),
-          Icons.calendar_today_outlined,
-          _selectPoDate,
-        ),
-        required: true,
-      ),
-      _editField(
-        'SHIPPING DATE',
-        _editPicker(
-          _expectedShippingDate == null
-              ? 'Select date'
-              : dateFormat.format(_expectedShippingDate!),
-          Icons.local_shipping_outlined,
-          _selectShippingDate,
-        ),
-      ),
-    ];
-    final register = OutlinedButton.icon(
-      onPressed: _registerEditItem,
-      icon: const Icon(Icons.add, size: 18),
-      label: const Text('Register Item'),
-      style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xff0f172a),
-        minimumSize: const Size(0, 42),
-        side: const BorderSide(color: Color(0xffc8d4e3)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
-    final save = FilledButton(
-      onPressed: _isSaving ? null : _submit,
-      style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xff0f172a),
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-      child: _isSaving
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Text('Save Changes'),
-    );
-
-    return Scaffold(
-      backgroundColor: const Color(0xfff5f7f9),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        primary: widget.onClose == null,
-        toolbarHeight: 60,
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: _isSaving ? null : _closeEditor,
-          icon: const Icon(Icons.arrow_back, color: Color(0xff60738f)),
-        ),
-        title: const CpmsPageTitle(
-          'Edit Purchase Order',
-          icon: Icons.description_outlined,
-          accent: Color(0xff059669),
-        ),
-        actions: [
-          if (wide) ...[
-            TextButton(
-              onPressed: _isSaving ? null : _closeEditor,
-              child: const Text('Cancel and Return'),
-            ),
-            const SizedBox(width: 14),
-          ],
-          save,
-          SizedBox(width: wide ? 28 : 12),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xffdbe4ef)),
-        ),
-      ),
-      body: SafeArea(
-        top: false,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: wide ? 30 : 16,
-              vertical: wide ? 32 : 18,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                purchaseOrderPanel(
-                  padding: EdgeInsets.all(wide ? 28 : 16),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const gap = 20.0;
-                      final columns = constraints.maxWidth >= 620 ? 2 : 1;
-                      final width =
-                          (constraints.maxWidth - gap * (columns - 1)) / columns;
-                      return Wrap(
-                        spacing: gap,
-                        runSpacing: 22,
-                        children: [
-                          for (final field in orderFields)
-                            SizedBox(width: width, child: field),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 32),
-                const Text(
-                  'ITEMS & CARTON SPECIFICATION',
-                  style: TextStyle(
-                    color: Color(0xff405169),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .65,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_orderItems.length} Products • $_totalCartons Total Cartons',
-                  style: const TextStyle(color: Color(0xff60738f)),
-                ),
-                const SizedBox(height: 16),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: _buildInlineItemSearchBar()),
-                      const SizedBox(width: 12),
-                      register,
-                    ],
-                  )
-                else ...[
-                  _buildInlineItemSearchBar(),
-                  Align(alignment: Alignment.centerRight, child: register),
-                ],
-                const SizedBox(height: 20),
-                if (_orderItems.isEmpty)
-                  const Text('No items added yet')
-                else
-                  _editItemCards(),
-                const SizedBox(height: 28),
-                if (isAdmin) ...[
-                  _editField(
-                    'ORDER STATUS',
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildStatusOption('DRAFT', 'Draft'),
-                        _buildStatusOption('CONFIRMED', 'Confirmed'),
-                        _buildStatusOption('IN_PRODUCTION', 'In Production'),
-                        _buildStatusOption('SHIPPED', 'Shipped'),
-                        _buildStatusOption('DELIVERED', 'Delivered'),
-                        _buildStatusOption('CANCELLED', 'Cancelled'),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                _editField(
-                  'NOTES & PACKAGING INSTRUCTIONS (OPTIONAL)',
-                  TextFormField(
-                    controller: _notesCtrl,
-                    maxLines: 2,
-                    decoration: _editDecoration(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isAdmin = context.watch<TenantProvider>().isTenantAdmin;
-    if (widget.existingPo != null) {
-      return LayoutBuilder(
-        builder: (context, constraints) =>
-            _editOrderPage(context, isAdmin, constraints.maxWidth),
-      );
-    }
+    final isEditing = widget.existingPo != null;
     final dateFormat = DateFormat('dd/MM/yyyy');
 
     final screenWidth = MediaQuery.of(context).size.width;
@@ -2234,12 +1827,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        primary: widget.onClose == null,
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isSaving ? null : _closeEditor,
         ),
         title: Text(
-          'Create Purchase Order',
+          isEditing ? 'Edit Purchase Order' : 'Create Purchase Order',
           style: const TextStyle(
             color: Colors.black,
             fontSize: 20,
@@ -2907,7 +2502,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
             children: [
               Row(
                 children: [
-                  if (isAdmin) ...[
+                  if (isAdmin && !isEditing) ...[
                     // Secondary Outline: Save as Draft
                     Expanded(
                       flex: 4,
@@ -2960,7 +2555,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 ),
                               )
                             : Text(
-                                isAdmin ? 'Create Purchase Order' : 'Save Draft',
+                                isEditing
+                                    ? 'Save Changes'
+                                    : isAdmin ? 'Create Purchase Order' : 'Save Draft',
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,

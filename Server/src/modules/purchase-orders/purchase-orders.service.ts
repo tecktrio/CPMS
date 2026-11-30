@@ -447,7 +447,7 @@ export class PurchaseOrdersService {
     if (dto.notes !== undefined) po.notes = dto.notes.trim();
 
     if (dto.items !== undefined) {
-      po.items = dto.items.map((it) => {
+      po.items = await Promise.all(dto.items.map(async (it) => {
         const perCarton = Number(it.packet_per_carton) || 0;
         const cartons = Number(it.cartons) || 0;
         const qtyPerPacket =
@@ -463,9 +463,22 @@ export class PurchaseOrdersService {
           JSON.stringify(previousSplits.map((group) => [group.cartons, group.packets_per_carton]));
         const released = previousStatus !== PurchaseOrderStatus.DRAFT ||
           po.activity.some((event) => event.action === movedToDraftAction);
-        if (released && (splits.length || previousSplits.length) &&
+        if ((splits.length || previousSplits.length) &&
             (splitChanged || existingItem?.cartons !== cartons || existingItem?.packet_per_carton !== perCarton)) {
-          throw new BadRequestException('Mixed carton quantities cannot change after the order has been released.');
+          const closed = ![PurchaseOrderStatus.DRAFT, PurchaseOrderStatus.CONFIRMED,
+            PurchaseOrderStatus.IN_PRODUCTION].includes(previousStatus);
+          const hasProgress = existingItem && (existingItem.completed_cartons > 0 ||
+            existingItem.production_done || existingItem.qa_checked_at || existingItem.qc_passed ||
+            existingItem.packed_cartons > 0 || existingItem.shipped_cartons > 0 ||
+            existingItem.packed_packets_by_carton?.some((count) => count > 0));
+          if (closed || hasProgress) {
+            throw new BadRequestException('Split quantities cannot change after work on this item has been recorded or the order is closed.');
+          }
+          if (released && existingItem && await this.assignmentModel.exists({
+            tenant_id: tenantId, po_id: poId, item_id: it.item_id, status: { $ne: 'CANCELLED' },
+          })) {
+            throw new BadRequestException('Unassign the supervisors on this item before changing its split quantities.');
+          }
         }
         const totalPackets = this.orderedPackets({ cartons, packet_per_carton: perCarton, carton_splits: splits }, it.total_packets);
         const stock = it.stock_allocations ?? existingItem?.stock_allocations ?? [];
@@ -475,7 +488,7 @@ export class PurchaseOrdersService {
             (stock.length > 0 || existingItem?.stock_allocations?.length) &&
             (JSON.stringify(stock.map(({ store_room_id, packets }) => [store_room_id, packets])) !==
               JSON.stringify((existingItem?.stock_allocations ?? []).map(({ store_room_id, packets }) => [store_room_id, packets])) ||
-              existingItem?.packet_per_carton !== perCarton || existingItem?.cartons !== cartons)) {
+              existingItem?.packet_per_carton !== perCarton || existingItem?.cartons !== cartons || splitChanged)) {
           throw new BadRequestException('Store room allocations and quantities are fixed after an order is released.');
         }
 
@@ -508,7 +521,7 @@ export class PurchaseOrdersService {
           shipped_cartons: existingItem?.shipped_cartons || 0,
           item_status: existingItem?.item_status || 'PENDING',
         };
-      });
+      }));
 
       if ((previousStatus !== PurchaseOrderStatus.DRAFT ||
           po.activity.some((event) => event.action === movedToDraftAction)) &&

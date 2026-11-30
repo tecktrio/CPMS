@@ -145,3 +145,30 @@ test('split groups cannot exceed the quantity of cartons ordered', async () => {
     items: [{ ...ordered, carton_splits: [{ cartons: 11, packets_per_carton: 8 }] }],
   }, 'user'), BadRequestException);
 });
+
+test('confirmed split quantities can change before supervisors are assigned', async () => {
+  const original = {
+    ...ordered, cartons: 2, stock_allocations: [],
+    carton_splits: [{ cartons: 2, packets_per_carton: 10 }],
+  };
+  const po = {
+    status: PurchaseOrderStatus.CONFIRMED, items: [original], activity: [], async save() {},
+  };
+  let assigned = false;
+  const service = new PurchaseOrdersService(null, { findOne: async () => po } as never, null, {
+    async exists(filter) {
+      assert.equal(filter.item_id, original.item_id);
+      return assigned;
+    },
+  } as never, null);
+  const revised = {
+    ...original, cartons: 3, packet_per_carton: 12,
+    carton_splits: [{ cartons: 3, packets_per_carton: 12 }],
+  };
+  const result = await service.updatePurchaseOrder('tenant', 'po', { items: [revised] }, 'user');
+  assert.equal(result.items[0].total_packets, 36);
+  assigned = true;
+  await assert.rejects(service.updatePurchaseOrder('tenant', 'po', { items: [original] }, 'user'),
+    /Unassign the supervisors/);
+  assert.equal(result.items[0].total_packets, 36);
+});

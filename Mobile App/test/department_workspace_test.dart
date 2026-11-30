@@ -810,35 +810,19 @@ void main() {
           tester.getTopRight(first).dx,
           lessThanOrEqualTo(tester.getTopLeft(editor).dx),
         );
-        final editToolbar = find.descendant(
-          of: editor,
-          matching: find.byType(AppBar),
-        );
-        expect(
-          find.descendant(of: editToolbar, matching: find.text('Save Changes')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: editToolbar,
-            matching: find.text('Cancel and Return'),
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Register Item'), findsOneWidget);
-        final editItem = find.byTooltip('Edit Item');
+        expect(find.text('Save Changes'), findsOneWidget);
+        expect(find.text('Edit Purchase Order'), findsOneWidget);
+        final orderTable = find.text('SL.');
         await tester.scrollUntilVisible(
-          editItem,
+          orderTable,
           150,
           scrollable: find.descendant(
             of: editor,
             matching: find.byType(Scrollable),
           ).first,
         );
-        expect(find.byTooltip('Remove Item'), findsOneWidget);
         expect(find.text('PKT / CTN BOX'), findsOneWidget);
-        expect(find.text('SL.'), findsNothing);
-        await tester.tap(find.text('Cancel and Return'));
+        await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();
         expect(editor, findsNothing);
         expect(action, findsOneWidget);
