@@ -824,7 +824,10 @@ class InventoryProvider extends ChangeNotifier {
       final data = await apiClient.get(ApiConstants.storeRooms)
           .timeout(const Duration(seconds: 12));
       if (!isCurrent()) return;
-      _storeRooms = (data as List).map((item) => StoreRoomModel.fromJson(item)).toList();
+      _storeRooms = (data as List)
+          .map((item) => StoreRoomModel.fromJson(item))
+          .where((room) => room.isActive)
+          .toList();
       _hasLoadedStoreRooms = true;
       _errorMessage = null;
     } catch (error) {

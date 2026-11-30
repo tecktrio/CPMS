@@ -119,6 +119,7 @@ export class ItemsService {
 
         const rooms = await this.storeRoomModel.find({
           tenant_id: tenantId,
+          is_active: { $ne: false },
           'items.item_id': item.item_id,
         });
 
@@ -191,6 +192,7 @@ export class ItemsService {
 
     const rooms = await this.storeRoomModel.find({
       tenant_id: tenantId,
+      is_active: { $ne: false },
       'items.item_id': itemId,
     });
 

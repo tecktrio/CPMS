@@ -66,7 +66,7 @@ export class StoreRoomsController {
   )
   @ApiOperation({
     summary: 'List all store rooms',
-    description: 'Returns live stock by store room for users with store room access or purchase order editing permissions.',
+    description: 'Returns live stock by active store room for users with store room access or purchase order editing permissions.',
   })
   @ApiResponse({ status: 200, description: 'List of cold rooms with capacity stats' })
   @ApiResponse({ status: 403, description: 'Forbidden - Missing required permission' })
@@ -196,10 +196,10 @@ export class StoreRoomsController {
   @RequirePermissions('permission.storeroom.delete')
   @ApiOperation({
     summary: 'Deactivate store room',
-    description: 'Deactivates room. Blocks if active inventory batches are currently stored inside. Requires permission.storeroom.delete.',
+    description: 'Deactivates the room and removes it from active lists. Blocks if stock or active inventory batches are present.',
   })
   @ApiResponse({ status: 200, description: 'Store room deactivated' })
-  @ApiResponse({ status: 400, description: 'Active batches present inside room' })
+  @ApiResponse({ status: 400, description: 'Stock or active batches present inside room' })
   @ApiResponse({ status: 403, description: 'Forbidden - Missing required permission' })
   async remove(
     @CurrentTenant() tenantId: string,

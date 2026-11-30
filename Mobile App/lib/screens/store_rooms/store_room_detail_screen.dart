@@ -663,7 +663,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
           ),
         ),
         content: Text(
-          'Are you sure you want to permanently delete "${room.roomName}"? Note: A store room cannot be deleted if active stock or batches are present.',
+          'Remove "${room.roomName}" from the store room list? It must have no remaining stock or active batches.',
           style: const TextStyle(fontSize: 14, color: Color(0xFF64748B), height: 1.4),
         ),
         actions: [

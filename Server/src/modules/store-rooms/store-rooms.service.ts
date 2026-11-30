@@ -114,7 +114,7 @@ export class StoreRoomsService {
 
   async findAll(tenantId: string) {
     const rooms = await this.storeRoomModel
-      .find({ tenant_id: tenantId })
+      .find({ tenant_id: tenantId, is_active: { $ne: false } })
       .sort({ room_code: 1 });
 
     // Calculate current allocated quantity for each cold room
@@ -186,6 +186,7 @@ export class StoreRoomsService {
     const room = await this.storeRoomModel.findOne({
       tenant_id: tenantId,
       store_room_id: storeRoomId,
+      is_active: { $ne: false },
     });
 
     if (!room) {
@@ -541,6 +542,14 @@ export class StoreRoomsService {
 
     if (!room) {
       throw new NotFoundException('Store room not found');
+    }
+
+    if (room.is_active === false) {
+      return { message: 'Store room already deactivated', store_room_id: storeRoomId };
+    }
+
+    if (room.items.some((item) => item.quantity > 0)) {
+      throw new BadRequestException('Move or clear the remaining stock before deleting this store room.');
     }
 
     // Verify no active batches stored before deleting

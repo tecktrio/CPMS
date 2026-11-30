@@ -55,3 +55,35 @@ test('division names are stored as entered and renaming preserves item assignmen
   assert.equal(room.items[0].division, 'uk');
   assert.equal(room.items[0].division_id, 'a');
 });
+
+test('a deleted store room disappears from active results', async () => {
+  const room = {
+    store_room_id: 'room',
+    is_active: true,
+    items: [],
+    async save() {},
+  };
+  const service = new StoreRoomsService({
+    async findOne() { return room; },
+    find(filter) {
+      assert.deepEqual(filter, { tenant_id: 'tenant', is_active: { $ne: false } });
+      return { sort: async () => room.is_active ? [room] : [] };
+    },
+  } as never, {
+    countDocuments: async () => 0,
+  } as never);
+
+  await service.remove('tenant', 'room');
+  assert.equal(room.is_active, false);
+  assert.deepEqual(await service.findAll('tenant'), []);
+});
+
+test('a stocked room stays active if deletion is rejected', async () => {
+  const room = { is_active: true, items: [{ quantity: 11 }] };
+  const service = new StoreRoomsService({
+    findOne: async () => room,
+  } as never, null);
+
+  await assert.rejects(service.remove('tenant', 'room'), /Move or clear the remaining stock/);
+  assert.equal(room.is_active, true);
+});
