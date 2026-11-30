@@ -198,6 +198,9 @@ export class OrderWorkService {
             ...line, cartons: item.cartons, qa_user_id: item.qa_user_id,
             completed_cartons: item.completed_cartons,
             packed_cartons: item.packed_cartons,
+            packed_packets: item.carton_splits?.length
+              ? packedPacketCounts(item).reduce((sum, count) => sum + count, 0)
+              : (item.packed_cartons ?? 0) * (item.packet_per_carton ?? 0),
             shipped_cartons: item.shipped_cartons,
             packing_assignment: item.packing_assignment,
             export_assignment: item.export_assignment,

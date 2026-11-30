@@ -1357,9 +1357,11 @@ void main() {
     await tester.tap(find.text('PO-124'));
     await tester.pumpAndSettle();
     expect(find.text('6 / 100 pkts'), findsOneWidget);
+    expect(find.text('4 / 100 pkts'), findsOneWidget);
     await tester.tap(find.text('Private line'));
     await tester.pumpAndSettle();
     expect(find.text('6%'), findsOneWidget);
+    expect(find.text('4%'), findsOneWidget);
   });
 
   testWidgets('Split packing saves packets per carton during production', (tester) async {
@@ -1802,6 +1804,11 @@ class _WorkClient extends ApiClient {
                   'status': 'PENDING',
                 },
               ],
+            if (planningCompletedPackets != null &&
+                endpoint == '/order-work?department=PRODUCTION_MANAGER') ...{
+              'packed_cartons': 0,
+              'packed_packets': 4,
+            },
             if (includeSecondOrder &&
                 endpoint == '/order-work?department=PRODUCTION_MANAGER') ...{
               'qa_user_id': 'qa-1',

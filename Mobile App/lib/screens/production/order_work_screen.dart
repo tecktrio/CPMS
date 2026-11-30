@@ -1110,8 +1110,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       _PlanningProgress('QA INSPECTION', checked, items.length),
       _PlanningProgress(
         'PACKING',
-        items.fold(0, (sum, item) => sum + _count(item, 'packed_cartons')),
-        cartons,
+        items.fold(0, (sum, item) => sum + _count(item, 'packed_packets')),
+        items.fold(0, (sum, item) => sum + _count(item, 'total_packets')),
+        unit: 'pkts',
       ),
       _PlanningProgress(
         'EXPORT',
@@ -1324,7 +1325,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         suppliedFromStock ? orderedPackets : target,
       ),
       _PlanningProgress('QA', item['checked_at'] != null ? 1 : 0, 1),
-      _PlanningProgress('PACKING', _count(item, 'packed_cartons'), total),
+      _PlanningProgress('PACKING', _count(item, 'packed_packets'), orderedPackets),
       _PlanningProgress('EXPORT', _count(item, 'shipped_cartons'), total),
     ];
     return Wrap(
