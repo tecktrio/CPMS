@@ -25,7 +25,10 @@ import {
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
-import { RequirePermissions } from '../../common/decorators/require-permissions.decorator';
+import {
+  RequireAnyPermissions,
+  RequirePermissions,
+} from '../../common/decorators/require-permissions.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -78,7 +81,7 @@ export class ProductionController {
   }
 
   @Get('assignments/po/:poId')
-  @RequirePermissions('permission.production.read')
+  @RequireAnyPermissions('permission.production.read', 'permission.po.read')
   @ApiOperation({ summary: 'Get assignments for a specific PO' })
   async getAssignmentsByPo(
     @CurrentTenant() tenantId: string,

@@ -49,6 +49,17 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant PurchaseOrderDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.poId != widget.poId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<ProductionProvider>().loadAssignmentsByPo(widget.poId);
+      });
+    }
+  }
+
   bool _deleting = false;
   bool _movingToDraft = false;
 
@@ -980,7 +991,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       ('${po.totalCartons}', 'Total Cartons', Icons.inventory_2_outlined),
     ];
     final production = context.watch<ProductionProvider>();
-    final assignments = production.poAssignments;
+    final assignments = production.poAssignments
+        .where((a) => a.poId == po.poId)
+        .toList();
     return RefreshIndicator(
       onRefresh: () async {
         await Future.wait([
