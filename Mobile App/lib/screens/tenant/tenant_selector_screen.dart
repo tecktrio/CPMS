@@ -1,3 +1,5 @@
+import '../../core/theme/app_theme.dart';
+import '../../widgets/cpms_loading_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -55,7 +57,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Organization found! Loading workspace...'),
-          backgroundColor: Color(0xFF04482D),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
       setState(() => _isSelecting = true);
@@ -124,7 +126,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: const Color(0xFF04482D),
+          color: AppTheme.brandGreen,
           onRefresh: _handleRefresh,
           child: Center(
             child: SingleChildScrollView(
@@ -151,40 +153,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                           ],
                         ),
                         child: _isSelecting
-                            ? const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 40),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SizedBox(
-                                      width: 38,
-                                      height: 38,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 3,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0F172A)),
-                                      ),
-                                    ),
-                                    SizedBox(height: 20),
-                                    Text(
-                                      'Loading workspace modules...',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                    SizedBox(height: 6),
-                                    Text(
-                                      'Setting up permissions and operational modules',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
+                            ? const CpmsLoadingView(message: 'Setting up your workspace')
                             : (availableTenants.isNotEmpty
                                 ? _buildTenantList(availableTenants, tenantProvider)
                                 : _buildNoOrganizationView(user)),
@@ -235,7 +204,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 SnackBar(
                   content: Text('Username @$userName copied to clipboard'),
                   duration: const Duration(seconds: 2),
-                  backgroundColor: const Color(0xFF04482D),
+                  backgroundColor: AppTheme.brandGreen,
                 ),
               );
             },
@@ -307,7 +276,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 18, color: Color(0xFF0F766E)),
+              Icon(Icons.info_outline, size: 18, color: AppTheme.brandGreen),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -330,7 +299,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 50,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
+              backgroundColor: AppTheme.brandGreen,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -430,7 +399,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
               subtitle: t.isAdmin
-                  ? const Text('Administrator', style: TextStyle(fontSize: 11, color: Color(0xFF04482D), fontWeight: FontWeight.w600))
+                  ? const Text('Administrator', style: TextStyle(fontSize: 11, color: AppTheme.brandGreen, fontWeight: FontWeight.w600))
                   : null,
               trailing: const Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
               onTap: () async {
@@ -451,7 +420,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 44,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.black,
+              foregroundColor: AppTheme.brandGreen,
               side: const BorderSide(color: Color(0xFFCBD5E1)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

@@ -327,7 +327,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Item deleted successfully'),
-                      backgroundColor: Color(0xFF0F766E),
+                      backgroundColor: AppTheme.brandGreen,
                     ),
                   );
                   if (widget.embedded) {
@@ -1385,7 +1385,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F766E),
+                  color: AppTheme.brandGreen,
                 ),
               ),
             ],

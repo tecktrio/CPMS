@@ -149,10 +149,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F766E).withValues(alpha: 0.1),
+                        color: AppTheme.brandGreen.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.add_box, color: Color(0xFF0F766E)),
+                      child: const Icon(Icons.add_box, color: AppTheme.brandGreen),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -217,7 +217,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F766E),
+                                color: AppTheme.brandGreen,
                               ),
                             ),
                           ),
@@ -309,7 +309,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F766E),
+                                color: AppTheme.brandGreen,
                               ),
                             ),
                           ),

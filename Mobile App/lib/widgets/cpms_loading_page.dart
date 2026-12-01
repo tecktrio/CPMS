@@ -1,7 +1,32 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'cpms_shimmer.dart';
+
+/// Shared loading state for pages, panes, and forms.
+class CpmsLoadingView extends StatelessWidget {
+  const CpmsLoadingView({super.key, this.message});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(semanticsLabel: 'Loading'),
+          const SizedBox(height: 12),
+          Text('Hold on', style: Theme.of(context).textTheme.titleMedium),
+          if (message != null) ...[
+            const SizedBox(height: 4),
+            Text(message!, textAlign: TextAlign.center),
+          ],
+        ],
+      ),
+    ),
+  );
+}
 
 Future<T> runWithLoadingPage<T>(
   BuildContext context, {
@@ -12,18 +37,7 @@ Future<T> runWithLoadingPage<T>(
   final route = MaterialPageRoute<void>(
     builder: (_) => PopScope(
       canPop: false,
-      child: Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: 240, child: CpmsShimmer(child: CpmsShimmerBox(height: 14, borderRadius: 7))),
-              const SizedBox(height: 20),
-              Text(message, textAlign: TextAlign.center),
-            ],
-          ),
-        ),
-      ),
+      child: Scaffold(body: CpmsLoadingView(message: message)),
     ),
   );
 

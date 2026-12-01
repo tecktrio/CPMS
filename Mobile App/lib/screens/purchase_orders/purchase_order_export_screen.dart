@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
@@ -42,7 +43,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Downloaded "$filename" successfully!'),
-              backgroundColor: Colors.black,
+              backgroundColor: AppTheme.brandGreen,
             ),
           );
         }
@@ -59,7 +60,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Downloaded "$filename" successfully!'),
-              backgroundColor: Colors.black,
+              backgroundColor: AppTheme.brandGreen,
             ),
           );
         }
@@ -395,7 +396,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           height: 50,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.black,
+                              foregroundColor: AppTheme.brandGreen,
                               side: const BorderSide(color: Color(0xFFCBD5E1)),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),
@@ -420,7 +421,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           height: 50,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.black,
+                              backgroundColor: AppTheme.brandGreen,
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -460,7 +461,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                     height: 50,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: AppTheme.brandGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(

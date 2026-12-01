@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -182,7 +183,7 @@ class ProductionStatusDialogs {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 17, color: Color(0xFF0F766E)),
+                                icon: const Icon(Icons.edit_outlined, size: 17, color: AppTheme.brandGreen),
                                 tooltip: 'Reassign / Edit Qty',
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -318,7 +319,7 @@ class ProductionStatusDialogs {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: remainingToAssign > 0
-                            ? const Color(0xFF0F766E)
+                            ? AppTheme.brandGreen
                             : const Color(0xFFDC2626),
                       ),
                     ),
@@ -759,7 +760,7 @@ class ProductionStatusDialogs {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppTheme.brandGreen,
                 foregroundColor: Colors.white,
               ),
               onPressed: editedDate == null ? null : () async {
@@ -822,7 +823,7 @@ class ProductionStatusDialogs {
           title: Row(
             children: [
               const Icon(Icons.verified_outlined,
-                  size: 20, color: Color(0xFF0F766E)),
+                  size: 20, color: AppTheme.brandGreen),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -968,7 +969,7 @@ class ProductionStatusDialogs {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F766E),
+                backgroundColor: AppTheme.brandGreen,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6)),
@@ -994,7 +995,7 @@ class ProductionStatusDialogs {
                       SnackBar(
                         content:
                             Text('QC report submitted: marked as $qcStatus.'),
-                        backgroundColor: const Color(0xFF0F766E),
+                        backgroundColor: AppTheme.brandGreen,
                       ),
                     );
                   }
@@ -1085,7 +1086,7 @@ class ProductionStatusDialogs {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF4338CA),
+              backgroundColor: AppTheme.brandGreen,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6)),
@@ -1224,7 +1225,7 @@ class ProductionStatusDialogs {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1D4ED8),
+                backgroundColor: AppTheme.brandGreen,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6)),
@@ -1307,7 +1308,7 @@ class ProductionStatusDialogs {
         'description': 'Received and signed by consignee',
         'icon': Icons.done_all,
         'bg': const Color(0xFFF0FDFA),
-        'color': const Color(0xFF0F766E),
+        'color': AppTheme.brandGreen,
       },
       {
         'code': 'CANCELLED',

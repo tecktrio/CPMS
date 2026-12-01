@@ -1,9 +1,10 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 
 class EditDepartmentScreen extends StatefulWidget {
   final DepartmentModel? existingDepartment;
@@ -125,7 +126,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
       Navigator.pop(context, true);
@@ -304,7 +305,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide:
-                        const BorderSide(color: Colors.black, width: 1.5),
+                        const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                   ),
                   prefixIcon: const Icon(
                     Icons.apartment,
@@ -376,7 +377,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide:
-                        const BorderSide(color: Colors.black, width: 1.5),
+                        const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                   ),
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 40),
@@ -439,7 +440,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
 
               // 5. Collapsible Module Permission Accordions
               if (deptProvider.isLoading && permissionsByModule.isEmpty)
-                const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
+                const CpmsLoadingView()
               else
                 ...permissionsByModule.entries.map((entry) {
                   final moduleName = entry.key;
@@ -604,7 +605,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
+                    backgroundColor: AppTheme.brandGreen,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

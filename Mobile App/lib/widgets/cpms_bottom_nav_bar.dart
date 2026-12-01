@@ -38,8 +38,11 @@ class CpmsBottomNavBar extends StatelessWidget {
     final showAlerts =
         tenant.hasPermission(AppPermissions.storeroomRead) &&
         tenant.hasPermission(AppPermissions.itemRead);
-    final accent = workspace?.color ?? const Color(0xFF0F172A);
-    final hasAlerts = inventory.items.any((i) => i.isBelowReorderThreshold);
+    const accent = AppTheme.brandGreen;
+    // Low-stock alerts belong to Store Room. Browsing other departments does
+    // not make their alerts part of the active department's badge.
+    final hasAlerts = workspace == DepartmentWorkspace.storeRoom &&
+        inventory.items.any((item) => item.isBelowReorderThreshold);
 
     if (workspace == DepartmentWorkspace.administrator) {
       return ColoredBox(

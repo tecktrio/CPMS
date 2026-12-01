@@ -8,7 +8,7 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/order_split_view.dart';
 import '../../services/data_export_service.dart';
@@ -329,7 +329,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                     ]);
                   },
                   child: inventory.isLoading
-                      ? const CpmsShimmerList(itemCount: 7)
+                      ? const CpmsLoadingView()
                       : filteredItems.isEmpty
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
@@ -616,7 +616,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   ]);
                 },
                 child: inventory.isLoading && allItems.isEmpty
-                    ? const CpmsShimmerList(itemCount: 7)
+                    ? const CpmsLoadingView()
                     : categoryItems.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -885,7 +885,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   color: AppTheme.adminItemsTint,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF99F6E4),
+                    color: AppTheme.brandGreenBorder,
                   ),
                 ),
                 child: const Row(
@@ -894,7 +894,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                     Icon(
                       Icons.settings_outlined,
                       size: 14,
-                      color: Color(0xFF0F766E),
+                      color: AppTheme.brandGreen,
                     ),
                     SizedBox(width: 4),
                     Text(
@@ -902,7 +902,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F766E),
+                        color: AppTheme.brandGreen,
                       ),
                     ),
                   ],

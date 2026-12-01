@@ -1,7 +1,10 @@
+import '../purchase_orders/carton_breakdown_table.dart';
+import '../purchase_orders/purchase_order_panels.dart';
+import '../../models/production_assignment_model.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 
 
 import '../../widgets/cpms_page_title.dart';
@@ -107,7 +110,7 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
               ),
             )
           : _detail == null
-          ? const CpmsShimmerDetail()
+          ? const CpmsLoadingView()
           : _AccountOrder(detail: _detail!),
     );
   }
@@ -179,17 +182,36 @@ class _AccountOrder extends StatelessWidget {
               Card(
                 child: ListTile(
                   title: Text(item.itemName),
-                  subtitle: Text(
-                    [
-                      item.specification,
-                      if (item.cartonSplits.isEmpty)
-                        '${item.cartons} cartons · ${item.packetPerCarton} packets per carton · ${item.totalPackets} packets'
-                      else
-                        '${item.cartons} cartons · ${item.totalPackets} packets · Carton split: ${item.cartonBreakdown}',
-                      '${item.quantityPerPacket} ${item.unit} per packet',
-                      '${item.completedCartons} produced · ${item.packedCartons} packed · ${item.shippedCartons} shipped',
-                      workStatus(item.itemStatus),
-                    ].where((part) => part.trim().isNotEmpty).join('\n'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        [
+                          item.specification,
+                          if (item.cartonSplits.isEmpty)
+                            '${item.cartons} cartons · ${item.packetPerCarton} packets per carton · ${item.totalPackets} packets'
+                          else
+                            '${item.cartons} cartons · ${item.totalPackets} packets',
+                          '${item.quantityPerPacket} ${item.unit} per packet',
+                          '${item.completedCartons} produced · ${item.packedCartons} packed · ${item.shippedCartons} shipped',
+                          workStatus(item.itemStatus),
+                        ].where((part) => part.trim().isNotEmpty).join('\n'),
+                      ),
+                      if (item.cartonSplits.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        CartonBreakdownTable(groups: item.cartonGroups),
+                      ],
+                      const SizedBox(height: 8),
+                      purchaseOrderPipeline(
+                        buildPurchaseOrderItemStages(
+                          item,
+                          assignments
+                              .map(ProductionAssignmentModel.fromJson)
+                              .toList(),
+                        ),
+                        compact: true,
+                      ),
+                    ],
                   ),
                 ),
               ),

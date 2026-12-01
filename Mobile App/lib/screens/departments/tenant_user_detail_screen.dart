@@ -8,7 +8,7 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_title.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 
 String tenantUserDisplayName(TenantUserModel user) {
   if (user.fullName.trim().isNotEmpty) return user.fullName.trim();
@@ -193,7 +193,7 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
               ),
             ),
       body: _removing
-          ? const CpmsShimmerDetail()
+          ? const CpmsLoadingView()
           : user == null
           ? const Center(
               child: Text('This user is no longer in the organization.'),

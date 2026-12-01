@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/tenant_provider.dart';
@@ -37,7 +38,7 @@ class DepartmentsHubScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFF0FDFA),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF99F6E4)),
+              border: Border.all(color: AppTheme.brandGreenBorder),
             ),
             child: const Row(
               children: [
@@ -90,7 +91,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'Choose a department, then add a staff member by username or email.',
               permissionId: AppPermissions.userAdd,
               icon: Icons.person_add_outlined,
-              color: const Color(0xFF0284C7),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,
@@ -106,7 +107,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'View members of this organization, department assignments, and access privileges.',
               permissionId: AppPermissions.userRead,
               icon: Icons.people_outline,
-              color: const Color(0xFF8B5CF6),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,

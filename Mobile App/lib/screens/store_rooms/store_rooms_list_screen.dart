@@ -7,7 +7,7 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/order_split_view.dart';
 import 'create_store_room_screen.dart';
@@ -77,6 +77,10 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       },
     );
 
+    final itemsById = <String, ItemModel>{
+      for (final item in inventory.items) item.itemId: item,
+    };
+
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
@@ -118,7 +122,13 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth >= OrderSplitView.minimumWidth) {
-            return _buildSplitView(context, inventory, canCreate, createRoom);
+            return _buildSplitView(
+              context,
+              inventory,
+              canCreate,
+              createRoom,
+              itemsById,
+            );
           }
           return Center(
             child: ConstrainedBox(
@@ -324,13 +334,13 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               ),
               Expanded(
                 child: RefreshIndicator(
-            color: Colors.black,
+            color: AppTheme.brandGreen,
             onRefresh: () async {
               await inventory.loadStoreRooms();
               await inventory.loadItems();
             },
             child: inventory.isLoading && inventory.storeRooms.isEmpty
-                ? const CpmsShimmerList(itemCount: 6)
+                ? const CpmsLoadingView()
                 : inventory.storeRooms.isEmpty
                     ? Center(
                         child: SingleChildScrollView(
@@ -391,6 +401,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                 return _buildDriveRowStoreRoom(
                                   context,
                                   inventory.storeRooms[index],
+                                  itemsById: itemsById,
                                   isWide: isWide,
                                 );
                               },
@@ -414,6 +425,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     InventoryProvider inventory,
     bool canCreate,
     Widget createRoom,
+    Map<String, ItemModel> itemsById,
   ) {
     final query = _searchQuery.toLowerCase();
     final filteredRooms = inventory.storeRooms.where((room) {
@@ -457,7 +469,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           const Divider(height: 1),
           Expanded(
             child: inventory.isLoading && inventory.storeRooms.isEmpty
-                ? const CpmsShimmerList(itemCount: 6)
+                ? const CpmsLoadingView()
                 : RefreshIndicator(
                     color: accent,
                     onRefresh: () async {
@@ -485,13 +497,19 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               final room = filteredRooms[index];
                               final selected =
                                   room.storeRoomId == selectedRoom?.storeRoomId;
+                              final previewText = _formatContentPreviewText(
+                                room,
+                                itemsById,
+                                maxItems: 2,
+                              );
                               return ListTile(
+                                isThreeLine: true,
                                 selected: selected,
                                 selectedColor: accent,
                                 selectedTileColor:
                                     accent.withValues(alpha: 0.10),
                                 leading: Icon(
-                                  Icons.warehouse_outlined,
+                                  Icons.folder_outlined,
                                   color: selected ? accent : null,
                                 ),
                                 title: Text(
@@ -503,8 +521,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  '${room.temperatureLabel ?? 'Standard'} · ${room.divisions.length} divisions · ${room.items.length} items',
-                                  maxLines: 1,
+                                  '${room.temperatureLabel ?? 'Standard'} · ${room.divisions.length} divisions · ${room.items.length} items\n$previewText',
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 onTap: () => setState(() {
@@ -630,9 +648,128 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     );
   }
 
+  List<({String label, double quantity, String unit})> _aggregateRoomItems(
+    StoreRoomModel room,
+    Map<String, ItemModel> itemsById,
+  ) {
+    final totals = <String, double>{};
+    final order = <String>[];
+    for (final entry in room.items) {
+      if (entry.itemId.isEmpty) continue;
+      if (!totals.containsKey(entry.itemId)) {
+        order.add(entry.itemId);
+      }
+      totals[entry.itemId] = (totals[entry.itemId] ?? 0) + entry.quantity;
+    }
+    return order.map((id) {
+      final item = itemsById[id];
+      final name = (item != null && item.itemName.isNotEmpty)
+          ? item.itemName
+          : id;
+      final unit = item?.measurementUnit ?? '';
+      return (label: name, quantity: totals[id] ?? 0, unit: unit);
+    }).toList();
+  }
+
+  String _formatQty(double qty) {
+    return qty == qty.truncateToDouble()
+        ? qty.toInt().toString()
+        : qty.toStringAsFixed(1);
+  }
+
+  String _formatContentPreviewText(
+    StoreRoomModel room,
+    Map<String, ItemModel> itemsById, {
+    int maxItems = 3,
+  }) {
+    final entries = _aggregateRoomItems(room, itemsById);
+    if (entries.isEmpty) {
+      if (room.divisions.isNotEmpty) {
+        final divs = room.divisions.take(2).join(', ');
+        final extra = room.divisions.length > 2
+            ? ' +${room.divisions.length - 2}'
+            : '';
+        return 'Empty · Divisions: $divs$extra';
+      }
+      return 'Empty folder';
+    }
+    final shown = entries.take(maxItems).map((e) {
+      final unitSuffix = e.unit.isNotEmpty ? ' ${e.unit}' : '';
+      return '${e.label} (${_formatQty(e.quantity)}$unitSuffix)';
+    }).join(', ');
+    final remaining = entries.length - maxItems;
+    return remaining > 0 ? '$shown +$remaining more' : shown;
+  }
+
+  Widget _buildFolderContentPreview(
+    StoreRoomModel room,
+    Map<String, ItemModel> itemsById,
+  ) {
+    final entries = _aggregateRoomItems(room, itemsById);
+    if (entries.isEmpty) {
+      return Text(
+        _formatContentPreviewText(room, itemsById),
+        style: const TextStyle(
+          fontSize: 11,
+          fontStyle: FontStyle.italic,
+          color: Color(0xFF94A3B8),
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    const maxChips = 3;
+    final visible = entries.take(maxChips).toList();
+    final remaining = entries.length - visible.length;
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        for (final entry in visible)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Text(
+              '${entry.label} · ${_formatQty(entry.quantity)}${entry.unit.isNotEmpty ? ' ${entry.unit}' : ''}',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF334155),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        if (remaining > 0)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppTheme.adminStorageTint,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '+$remaining more',
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.adminStorage,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildDriveRowStoreRoom(
     BuildContext context,
     StoreRoomModel room, {
+    required Map<String, ItemModel> itemsById,
     required bool isWide,
   }) {
     final uniqueItemCount =
@@ -707,6 +844,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
+                          const SizedBox(height: 5),
+                          _buildFolderContentPreview(room, itemsById),
                         ],
                       ),
                     ),

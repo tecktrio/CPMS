@@ -9,7 +9,10 @@ class ProductionAssignmentModel {
   final String supervisorUserId;
   final String supervisorName;
   final int assignedCartons;
+  final int? assignedPackets;
   final int completedCartons;
+  final int? completedPackets;
+  final bool productionDone;
   final String status;
   final String assignedByUserId;
   final String notes;
@@ -28,7 +31,10 @@ class ProductionAssignmentModel {
     required this.supervisorUserId,
     required this.supervisorName,
     required this.assignedCartons,
+    this.assignedPackets,
     required this.completedCartons,
+    this.completedPackets,
+    this.productionDone = false,
     required this.status,
     required this.assignedByUserId,
     this.notes = '',
@@ -49,7 +55,10 @@ class ProductionAssignmentModel {
       supervisorUserId: json['supervisor_user_id'] ?? '',
       supervisorName: json['supervisor_name'] ?? '',
       assignedCartons: (json['assigned_cartons'] as num?)?.toInt() ?? 0,
+      assignedPackets: (json['assigned_packets'] as num?)?.toInt(),
       completedCartons: (json['completed_cartons'] as num?)?.toInt() ?? 0,
+      completedPackets: (json['completed_packets'] as num?)?.toInt(),
+      productionDone: json['production_done'] == true,
       status: json['status'] ?? 'PENDING',
       assignedByUserId: json['assigned_by_user_id'] ?? '',
       notes: json['notes'] ?? '',
@@ -63,6 +72,14 @@ class ProductionAssignmentModel {
           ? DateTime.tryParse(json['created_at'].toString())
           : null,
     );
+  }
+
+  int effectiveCompletedPackets(int packetPerCarton) {
+    final completed = completedPackets ?? (completedCartons * packetPerCarton);
+    if (assignedPackets != null) {
+      return completed.clamp(0, assignedPackets!);
+    }
+    return completed < 0 ? 0 : completed;
   }
 
   Map<String, dynamic> toJson() => {

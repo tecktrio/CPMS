@@ -3,6 +3,7 @@ import 'cpms_page_route.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import '../core/theme/app_theme.dart';
 import '../utils/file_downloader/file_downloader.dart';
 
 class ExportOptionsDialog {
@@ -83,7 +84,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: Colors.black,
+                          backgroundColor: AppTheme.brandGreen,
                         ),
                       );
                     }
@@ -108,7 +109,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: Colors.black,
+                          backgroundColor: AppTheme.brandGreen,
                         ),
                       );
                     }

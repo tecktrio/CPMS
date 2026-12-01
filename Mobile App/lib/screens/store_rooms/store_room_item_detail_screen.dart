@@ -88,7 +88,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
                       borderSide:
-                          const BorderSide(color: Colors.black, width: 1.5),
+                          const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                     ),
                   ),
                   onChanged: (_) => setDlgState(() {}),
@@ -198,7 +198,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
                     borderSide:
-                        const BorderSide(color: Colors.black, width: 1.5),
+                        const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                   ),
                 ),
                 validator: (value) {
@@ -648,7 +648,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF2563EB),
+                                      color: AppTheme.brandGreen,
                                     ),
                                   ),
                                 ),
@@ -805,7 +805,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.black,
+                                        color: AppTheme.brandGreen,
                                         decoration: TextDecoration.underline,
                                       ),
                                     ),
@@ -944,7 +944,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF14532D),
+                                        color: AppTheme.brandGreen,
                                         decoration: TextDecoration.underline,
                                       ),
                                     ),
@@ -982,7 +982,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                               width: double.infinity,
                               child: OutlinedButton(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.black,
+                                  foregroundColor: AppTheme.brandGreen,
                                   side: const BorderSide(
                                       color: AppTheme.workspaceBorder),
                                   shape: RoundedRectangleBorder(
@@ -1153,7 +1153,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                         width: double.infinity,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.black,
+                            foregroundColor: AppTheme.brandGreen,
                             side: const BorderSide(color: AppTheme.workspaceBorder),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(6),

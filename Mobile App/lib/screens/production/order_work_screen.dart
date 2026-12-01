@@ -1,3 +1,5 @@
+import '../../core/theme/app_theme.dart';
+import '../purchase_orders/carton_breakdown_table.dart';
 import 'dart:async';
 
 import '../../widgets/cpms_page_route.dart';
@@ -6,7 +8,6 @@ import '../../widgets/po_search_controls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../widgets/cpms_shimmer.dart';
 
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_loading_page.dart';
@@ -36,8 +37,8 @@ List<WorkRecord> workRecords(Object? value) =>
 
 String workText(WorkRecord record, String key) => record[key]?.toString() ?? '';
 
-String _cartonBreakdown(WorkRecord item, [String key = 'carton_groups']) =>
-    PurchaseOrderCartonGroup.describe(PurchaseOrderCartonGroup.fromList(item[key]));
+Widget _cartonTable(WorkRecord item, [String key = 'carton_groups']) =>
+    CartonBreakdownTable(groups: PurchaseOrderCartonGroup.fromList(item[key]));
 
 int _count(WorkRecord record, String key) =>
     (record[key] as num?)?.toInt() ?? 0;
@@ -724,7 +725,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         body: LayoutBuilder(
           builder: (context, constraints) {
             final split =
-                widget.embedded &&
+                (_planning || widget.embedded) &&
                 constraints.maxWidth >= OrderSplitView.minimumWidth;
             return Center(
               child: ConstrainedBox(
@@ -753,10 +754,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           }
                           final orders = _orders;
                           if (orders == null) {
-                            return const CpmsShimmerList(
-                              itemCount: 7,
-                              showLeading: false,
-                            );
+                            return const CpmsLoadingView();
                           }
                           final matching =
                               orders
@@ -1208,7 +1206,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       style: const TextStyle(color: Color(0xff566a85)),
                     ),
                     if (item['carton_groups'] != null)
-                      Text('Carton split: ${_cartonBreakdown(item)}'),
+                      _cartonTable(item),
                     const SizedBox(height: 10),
                     const Divider(color: Color(0xffedf1f5)),
                     _planningPipeline(item),
@@ -1522,7 +1520,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             const SizedBox(height: 6),
             Text("${_count(item, 'total_packets')} ordered packets"),
             if (item['carton_groups'] != null)
-              Text('Carton split: ${_cartonBreakdown(item)}'),
+              _cartonTable(item),
             if (overview) ...[
               const SizedBox(height: 14),
               const Divider(color: Color(0xffedf1f5)),
@@ -2002,8 +2000,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       Text(
         '${(fraction * 100).round()}% ready · $packed of $total cartons packed',
       ),
-      for (final item in workRecords(order['carton_breakdown']))
-        Text("${workText(item, 'item_name')} carton split: ${_cartonBreakdown(item)}"),
+      for (final item in workRecords(order['carton_breakdown'])) ...[
+        const SizedBox(height: 8),
+        Text(workText(item, 'item_name')),
+        _cartonTable(item),
+      ],
       for (final item in workRecords(order['assigned_items']))
         _exportItem(order, item),
     ];
@@ -2080,7 +2081,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         if (item['carton_groups'] != null)
-          Text('Carton split: ${_cartonBreakdown(item)}'),
+          _cartonTable(item),
         if (_count(item, 'stock_packets') > 0)
           Text(
             "${_count(item, 'production_packets')} packets to produce · "
@@ -2096,8 +2097,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             completed: _completedPackets(assignment),
             done: assignment['production_done'] == true,
           ),
-          if (item['carton_groups'] != null && assignment['assigned_carton_groups'] != null)
-            Text("Production allocation: ${_cartonBreakdown(assignment, 'assigned_carton_groups')}"),
+          if (item['carton_groups'] != null && assignment['assigned_carton_groups'] != null) ...[
+            const SizedBox(height: 8),
+            const Text('Production allocation'),
+            _cartonTable(assignment, 'assigned_carton_groups'),
+          ],
           if (workText(assignment, 'notes').isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(workText(assignment, 'notes')),
@@ -2928,7 +2932,7 @@ Widget _departmentItemAction(String label, VoidCallback? onPressed) =>
       icon: const Icon(Icons.check, size: 17),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xff145034),
+        backgroundColor: AppTheme.brandGreen,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
@@ -2986,14 +2990,22 @@ class _DepartmentItemCard extends StatelessWidget {
                 workText(item, 'item_name'),
                 style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
               ),
-              subtitle: Text(
-                [
-                  'Assigned to you',
-                  if (quantityLabel != null) quantityLabel!,
-                  if (item['carton_groups'] != null) 'Carton split: ${_cartonBreakdown(item)}',
-                  if (due.isNotEmpty) 'Due $due',
-                ].join(' · '),
-                style: const TextStyle(color: muted, fontSize: 12),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      'Assigned to you',
+                      if (quantityLabel != null) quantityLabel!,
+                      if (due.isNotEmpty) 'Due $due',
+                    ].join(' · '),
+                    style: const TextStyle(color: muted, fontSize: 12),
+                  ),
+                  if (item['carton_groups'] != null) ...[
+                    const SizedBox(height: 6),
+                    _cartonTable(item),
+                  ],
+                ],
               ),
             ),
           ),

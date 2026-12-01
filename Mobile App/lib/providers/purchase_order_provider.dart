@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
+import '../models/production_assignment_model.dart';
 
 class CustomerModel {
   final String customerId;
@@ -114,6 +115,7 @@ class PurchaseOrderItemModel {
   final bool qcPassed;
   final DateTime? qaCheckedAt;
   final int packedCartons;
+  final List<int> packedPacketsByCarton;
   final int shippedCartons;
   final String itemStatus;
 
@@ -132,6 +134,7 @@ class PurchaseOrderItemModel {
     this.qcPassed = false,
     this.qaCheckedAt,
     this.packedCartons = 0,
+    this.packedPacketsByCarton = const [],
     this.shippedCartons = 0,
     this.itemStatus = 'PENDING',
   }) : totalPackets = totalPackets ?? PurchaseOrderCartonGroup.totalPackets(
@@ -145,7 +148,55 @@ class PurchaseOrderItemModel {
 
   double get totalQuantity => totalPackets * quantityPerPacket;
   int get stockPackets => stockAllocations.fold(0, (sum, entry) => sum + entry.packets);
-  int get productionPackets => totalPackets - stockPackets;
+  int get productionPackets => (totalPackets - stockPackets).clamp(0, totalPackets);
+  bool get isSuppliedFromStock => totalPackets > 0 && productionPackets == 0;
+  bool get isQaDone => qaCheckedAt != null || qcPassed;
+
+  int get packedPackets {
+    if (packedPacketsByCarton.isNotEmpty) {
+      return packedPacketsByCarton
+          .fold<int>(0, (sum, count) => sum + count)
+          .clamp(0, totalPackets);
+    }
+    final capacities = cartonGroups
+        .expand((group) => List<int>.filled(group.cartons, group.packetsPerCarton))
+        .toList();
+    if (capacities.isNotEmpty) {
+      var sum = 0;
+      for (var i = 0; i < packedCartons && i < capacities.length; i++) {
+        sum += capacities[i];
+      }
+      return sum.clamp(0, totalPackets);
+    }
+    return (packedCartons * packetPerCarton).clamp(0, totalPackets);
+  }
+
+  int completedProductionPackets(List<ProductionAssignmentModel> assignments) {
+    if (isSuppliedFromStock) return totalPackets;
+    final matching = assignments.where(
+      (a) =>
+          a.status.toUpperCase() != 'CANCELLED' &&
+          (a.poItemId == itemId || a.itemId == itemId),
+    );
+    if (matching.isNotEmpty) {
+      final sum = matching.fold<int>(
+        0,
+        (acc, a) => acc + a.effectiveCompletedPackets(packetPerCarton),
+      );
+      return sum.clamp(0, productionPackets);
+    }
+    final capacities = cartonGroups
+        .expand((group) => List<int>.filled(group.cartons, group.packetsPerCarton))
+        .toList();
+    if (capacities.isNotEmpty) {
+      var sum = 0;
+      for (var i = 0; i < completedCartons && i < capacities.length; i++) {
+        sum += capacities[i];
+      }
+      return sum.clamp(0, productionPackets);
+    }
+    return (completedCartons * packetPerCarton).clamp(0, productionPackets);
+  }
 
   Map<String, dynamic> toJson() => {
         'item_id': itemId,
@@ -202,6 +253,9 @@ class PurchaseOrderItemModel {
       qcPassed: json['qc_passed'] == true,
       qaCheckedAt: DateTime.tryParse(json['qa_checked_at']?.toString() ?? ''),
       packedCartons: (json['packed_cartons'] as num?)?.toInt() ?? 0,
+      packedPacketsByCarton: (json['packed_packets_by_carton'] as List? ?? const [])
+          .map((e) => (e as num).toInt())
+          .toList(),
       shippedCartons: (json['shipped_cartons'] as num?)?.toInt() ?? 0,
       itemStatus: json['item_status'] ?? 'PENDING',
     );

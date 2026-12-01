@@ -24,15 +24,15 @@ class AppTheme {
   static const Color workspaceBorder = Color(0xFFDFE8E2);
 
   static const Color adminCanvas = Color(0xFFF2F6F5);
-  static const Color adminInk = Color(0xFF163E37);
-  static const Color adminTint = Color(0xFFDAE8E2);
-  static const Color adminPeople = Color(0xFF6844B3);
-  static const Color adminPeopleTint = Color(0xFFEFE9F8);
+  static const Color adminInk = brandGreen;
+  static const Color adminTint = brandGreenBg;
+  static const Color adminPeople = brandGreen;
+  static const Color adminPeopleTint = brandGreenBg;
 
-  static const Color adminStorage = Color(0xFF057B67);
-  static const Color adminStorageTint = Color(0xFFE3F3EE);
-  static const Color adminItems = Color(0xFF2264AA);
-  static const Color adminItemsTint = Color(0xFFE7F0FA);
+  static const Color adminStorage = brandGreen;
+  static const Color adminStorageTint = brandGreenBg;
+  static const Color adminItems = brandGreen;
+  static const Color adminItemsTint = brandGreenBg;
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -44,9 +44,11 @@ class AppTheme {
         },
       ),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: darkGreen,
-        primary: darkGreen,
+        seedColor: brandGreen,
+        primary: brandGreen,
+        onPrimary: Colors.white,
         secondary: brandGreen,
+        onSecondary: Colors.white,
         surface: Colors.white,
         error: dangerRed,
       ),
@@ -74,10 +76,52 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: brandGreen,
+          foregroundColor: Colors.white,
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: brandGreen,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: brandGreen,
+        selectionColor: brandGreenBorder,
+        selectionHandleColor: brandGreen,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: brandGreen,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return brandGreen;
+          return null;
+        }),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return null;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return brandGreen;
+          return null;
+        }),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return brandGreen;
+          return null;
+        }),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: brandGreen,
+        indicatorColor: brandGreen,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -97,7 +141,7 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: darkGreen,
+        backgroundColor: brandGreen,
         foregroundColor: Colors.white,
         elevation: 2,
         shape: StadiumBorder(), // Oval / Pill shaped
@@ -130,7 +174,7 @@ class AppTheme {
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: Color(0xFF0F172A), width: 1.5),
+          borderSide: BorderSide(color: brandGreen, width: 1.5),
         ),
         errorBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(8)),
@@ -139,7 +183,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: darkGreen,
+          backgroundColor: brandGreen,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
@@ -152,8 +196,8 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: darkGreen,
-          side: const BorderSide(color: darkGreen, width: 1.5),
+          foregroundColor: brandGreen,
+          side: const BorderSide(color: brandGreen, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: const StadiumBorder(), // Fully oval / stadium pill shape
           textStyle: const TextStyle(fontWeight: FontWeight.w700),

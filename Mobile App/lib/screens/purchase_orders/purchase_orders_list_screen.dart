@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../core/theme/app_theme.dart';
+import '../../widgets/cpms_loading_page.dart';
 
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/po_search_controls.dart';
@@ -97,7 +98,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
       case 'SHIPPED':
         return const Color(0xFF1D4ED8);
       case 'DELIVERED':
-        return const Color(0xFF0F766E);
+        return AppTheme.brandGreen;
       case 'CANCELLED':
         return const Color(0xFFDC2626);
       case 'DRAFT':
@@ -447,7 +448,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   // Orders List / Grid
               Expanded(
                 child: poProvider.isLoading && allOrders.isEmpty
-                    ? const CpmsShimmerList(itemCount: 7)
+                    ? const CpmsLoadingView()
                     : RefreshIndicator(
                         onRefresh: _refreshData,
                         color: Colors.black,
@@ -600,7 +601,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           ),
           Expanded(
             child: loading
-                ? const CpmsShimmerList(itemCount: 7, showLeading: false)
+                ? const CpmsLoadingView()
                 : RefreshIndicator(
                     onRefresh: _refreshData,
                     child: ListView.builder(

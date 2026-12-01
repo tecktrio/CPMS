@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -124,7 +125,7 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF14532D),
+                        backgroundColor: AppTheme.brandGreen,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () async {

@@ -1,5 +1,6 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -98,7 +99,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
       Navigator.pop(context);
@@ -146,7 +147,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDFA),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF99F6E4)),
+                  border: Border.all(color: AppTheme.brandGreenBorder),
                 ),
                 child: Row(
                   children: [
@@ -208,11 +209,11 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                     decoration: BoxDecoration(
                       color: const Color(0xFFF0FDFA),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF99F6E4)),
+                      border: Border.all(color: AppTheme.brandGreenBorder),
                     ),
                     child: Text(
                       '${_selectedPermissions.length} Selected',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandGreen),
                     ),
                   ),
                 ],
@@ -220,7 +221,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
               const SizedBox(height: 12),
 
               if (deptProvider.isLoading)
-                const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
+                const CpmsLoadingView()
               else
                 ListView.builder(
                   shrinkWrap: true,
@@ -253,7 +254,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                             title: Text(p.displayName, style: const TextStyle(fontSize: 13)),
                             subtitle: Text(p.permissionId, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                             value: isChecked,
-                            activeColor: const Color(0xFF0F766E),
+                            activeColor: AppTheme.brandGreen,
                             onChanged: (val) {
                               setState(() {
                                 if (val == true) {
@@ -298,7 +299,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F766E),
+                    backgroundColor: AppTheme.brandGreen,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),

@@ -254,7 +254,13 @@ void main() {
     await tester.ensureVisible(open);
     await tester.tap(open);
     await tester.pumpAndSettle();
-    expect(find.byType(OrderWorkScreen), findsOneWidget);
+    expect(find.byType(OrderWorkScreen), findsNothing);
+    await tester.tap(find.text('Manage Production Line'));
+    await tester.pumpAndSettle();
+    final planning = find.byType(OrderWorkScreen);
+    expect(planning, findsOneWidget);
+    Navigator.of(tester.element(planning)).pop();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Manage purchase orders'));
     await tester.pumpAndSettle();
@@ -1354,9 +1360,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('PO-124'));
+    expect(find.text('Select a purchase order to view its details.'), findsOneWidget);
+    final order = find.text('PO-124');
+    await tester.tap(order);
     await tester.pumpAndSettle();
-    expect(find.text('6 / 100 pkts'), findsOneWidget);
+    final productionProgress = find.text('6 / 100 pkts');
+    expect(productionProgress, findsOneWidget);
+    expect(tester.getTopRight(order).dx, lessThan(tester.getTopLeft(productionProgress).dx));
     expect(find.text('4 / 100 pkts'), findsOneWidget);
     await tester.tap(find.text('Private line'));
     await tester.pumpAndSettle();

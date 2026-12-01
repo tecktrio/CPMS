@@ -11,7 +11,7 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/order_split_view.dart';
 import '../../services/data_export_service.dart';
@@ -287,7 +287,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                   if (!showingUsers)
                     if ((tenant.isLoadingDepartments || deptProvider.isLoading) &&
                         departments.isEmpty)
-                      const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                      const CpmsLoadingView()
                     else if (tenant.departmentsError != null ||
                         (filteredDepartments.isEmpty && !showUnassigned))
                       Text(
@@ -351,7 +351,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                     ],
 
                     if (deptProvider.isLoading && allUsers.isEmpty)
-                      const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                      const CpmsLoadingView()
                     else if (allUsers.isEmpty)
                       SizedBox(
                         height: MediaQuery.of(context).size.height * 0.45,
@@ -588,7 +588,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                   userSearchBar,
                   const SizedBox(height: 16),
                   if (deptProvider.isLoading && allUsers.isEmpty)
-                    const CpmsShimmerList(itemCount: 5, padding: EdgeInsets.zero)
+                    const CpmsLoadingView()
                   else if (allUsers.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 48),
@@ -683,7 +683,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
               onRefresh: _loadData,
               child: (tenant.isLoadingDepartments || deptProvider.isLoading) &&
                       departments.isEmpty
-                  ? const CpmsShimmerList(itemCount: 6, showLeading: false)
+                  ? const CpmsLoadingView()
                   : (tenant.departmentsError != null ||
                       (filteredDepartments.isEmpty && !showUnassigned))
                   ? ListView(

@@ -1,3 +1,5 @@
+import '../../core/theme/app_theme.dart';
+import 'carton_breakdown_table.dart';
 import 'purchase_order_panels.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -277,7 +279,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       case 'IN_PRODUCTION':
         return const Color(0xFFFDE68A);
       case 'SHIPPED':
-        return const Color(0xFFBFDBFE);
+        return AppTheme.brandGreenBorder;
       case 'DELIVERED':
         return const Color(0xFFA7F3D0);
       case 'CANCELLED':
@@ -295,7 +297,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       case 'IN_PRODUCTION':
         return const Color(0xFFD97706);
       case 'SHIPPED':
-        return const Color(0xFF2563EB);
+        return AppTheme.brandGreen;
       case 'DELIVERED':
         return const Color(0xFF059669);
       case 'CANCELLED':
@@ -382,7 +384,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       icon: const Icon(Icons.file_upload_outlined, size: 16),
       label: const Text('Export', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
       style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppTheme.brandGreen,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -836,7 +838,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                                             ),
                                           if (item.cartonSplits.isNotEmpty) ...[
                                             const SizedBox(height: 8),
-                                            _CartonBreakdownTable(item: item),
+                                            CartonBreakdownTable(groups: item.cartonGroups),
                                           ],
                                         ],
                                       ),
@@ -977,8 +979,15 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       ('${po.items.length}', 'Total Items', Icons.description_outlined),
       ('${po.totalCartons}', 'Total Cartons', Icons.inventory_2_outlined),
     ];
+    final production = context.watch<ProductionProvider>();
+    final assignments = production.poAssignments;
     return RefreshIndicator(
-      onRefresh: provider.loadPurchaseOrders,
+      onRefresh: () async {
+        await Future.wait([
+          provider.loadPurchaseOrders(),
+          production.loadAssignmentsByPo(po.poId),
+        ]);
+      },
       child: ListView(
         key: PageStorageKey(('sales-po', po.poId)),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -1057,22 +1066,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           const SizedBox(height: 20),
           purchaseOrderPanel(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: purchaseOrderPipeline([
-              PurchaseOrderStage(
-                'PRODUCTION',
-                po.totalCompletedCartons,
-                po.totalCartons,
-              ),
-              PurchaseOrderStage(
-                'QA',
-                po.items
-                    .where((item) => item.qaCheckedAt != null || item.qcPassed)
-                    .length,
-                po.items.length,
-              ),
-              PurchaseOrderStage('PACKING', po.totalPackedCartons, po.totalCartons),
-              PurchaseOrderStage('EXPORT', po.totalShippedCartons, po.totalCartons),
-            ]),
+            child: purchaseOrderPipeline(
+              buildPurchaseOrderSummaryStages(po, assignments),
+            ),
           ),
           const SizedBox(height: 28),
           const Text(
@@ -1253,7 +1249,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         title: '3. Packing',
                         progressText: '${po.totalPackedCartons}/${po.totalCartons} ctns',
                         ratio: packedRatio,
-                        badgeColor: const Color(0xFF2563EB),
+                        badgeColor: AppTheme.brandGreen,
                         badgeBg: const Color(0xFFEFF6FF),
                         badgeBorder: const Color(0xFFDBEAFE),
                       ),
@@ -1264,7 +1260,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         title: '4. Shipping',
                         progressText: '${po.totalShippedCartons}/${po.totalCartons} ctns',
                         ratio: shippedRatio,
-                        badgeColor: const Color(0xFF2563EB),
+                        badgeColor: AppTheme.brandGreen,
                         badgeBg: const Color(0xFFEFF6FF),
                         badgeBorder: const Color(0xFFDBEAFE),
                       ),
@@ -1307,7 +1303,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                             title: '3. Packing',
                             progressText: '${po.totalPackedCartons}/${po.totalCartons} ctns',
                             ratio: packedRatio,
-                            badgeColor: const Color(0xFF2563EB),
+                            badgeColor: AppTheme.brandGreen,
                             badgeBg: const Color(0xFFEFF6FF),
                             badgeBorder: const Color(0xFFDBEAFE),
                           ),
@@ -1318,7 +1314,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                             title: '4. Shipping',
                             progressText: '${po.totalShippedCartons}/${po.totalCartons} ctns',
                             ratio: shippedRatio,
-                            badgeColor: const Color(0xFF2563EB),
+                            badgeColor: AppTheme.brandGreen,
                             badgeBg: const Color(0xFFEFF6FF),
                             badgeBorder: const Color(0xFFDBEAFE),
                           ),
@@ -1417,6 +1413,7 @@ class _SalesItemCardState extends State<_SalesItemCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
+    final assignments = context.watch<ProductionProvider>().poAssignments;
     final quantity = NumberFormat('0.##').format(item.quantityPerPacket);
     return purchaseOrderPanel(
       padding: const EdgeInsets.all(15),
@@ -1466,7 +1463,7 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           purchaseOrderItemMetric('PACKETS', item.totalPackets),
           if (item.cartonSplits.isNotEmpty) ...[
             const SizedBox(height: 8),
-            _CartonBreakdownTable(item: item),
+            CartonBreakdownTable(groups: item.cartonGroups),
           ],
           if (_expanded && item.specification.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -1475,57 +1472,12 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const SizedBox(height: 8),
           const Divider(color: Color(0xffedf1f5)),
           const SizedBox(height: 4),
-          purchaseOrderPipeline([
-            PurchaseOrderStage('PRODUCTION', item.completedCartons, item.cartons),
-            PurchaseOrderStage(
-              'QA',
-              item.qaCheckedAt != null || item.qcPassed ? 1 : 0,
-              1,
-            ),
-            PurchaseOrderStage('PACKING', item.packedCartons, item.cartons),
-            PurchaseOrderStage('EXPORT', item.shippedCartons, item.cartons),
-          ], compact: true),
+          purchaseOrderPipeline(
+            buildPurchaseOrderItemStages(item, assignments),
+            compact: true,
+          ),
         ],
       ),
     );
   }
-}
-
-class _CartonBreakdownTable extends StatelessWidget {
-  const _CartonBreakdownTable({required this.item});
-
-  final PurchaseOrderItemModel item;
-
-  @override
-  Widget build(BuildContext context) {
-    final dividerColor = Theme.of(context).dividerColor;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 220),
-        child: Table(
-          columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth()},
-          border: TableBorder.all(color: dividerColor, borderRadius: BorderRadius.circular(4)),
-          children: [
-            TableRow(
-              decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
-              children: [_cell('Packets / carton', header: true), _cell('Cartons', header: true)],
-            ),
-            for (final group in item.cartonGroups)
-              TableRow(
-                children: [_cell('${group.packetsPerCarton}'), _cell('${group.cartons}')],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _cell(String text, {bool header = false}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 11, fontWeight: header ? FontWeight.w700 : FontWeight.w500),
-    ),
-  );
 }

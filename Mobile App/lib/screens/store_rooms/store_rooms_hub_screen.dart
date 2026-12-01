@@ -41,11 +41,11 @@ class StoreRoomsHubScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFF0FDFA),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF99F6E4)),
+              border: Border.all(color: AppTheme.brandGreenBorder),
             ),
             child: const Row(
               children: [
-                Icon(Icons.ac_unit, color: Color(0xFF0284C7), size: 28),
+                Icon(Icons.ac_unit, color: AppTheme.brandGreen, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -53,11 +53,11 @@ class StoreRoomsHubScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Cold Storage Operations',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0284C7)),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.brandGreen),
                       ),
                       Text(
                         'Choose an operation page based on your allocated permissions.',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF0284C7)),
+                        style: TextStyle(fontSize: 12, color: AppTheme.brandGreen),
                       ),
                     ],
                   ),
@@ -74,7 +74,7 @@ class StoreRoomsHubScreen extends StatelessWidget {
               description: 'Configure new cold rooms with temperature ranges and storage capacities.',
               permissionId: AppPermissions.storeroomCreate,
               icon: Icons.add_business_outlined,
-              color: const Color(0xFF0284C7),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,
@@ -90,7 +90,7 @@ class StoreRoomsHubScreen extends StatelessWidget {
               description: 'View active store rooms, configured divisions, and stored items.',
               permissionId: AppPermissions.storeroomRead,
               icon: Icons.meeting_room_outlined,
-              color: const Color(0xFF0F766E),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,

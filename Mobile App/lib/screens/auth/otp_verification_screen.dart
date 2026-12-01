@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../dashboard/dashboard_screen.dart';
@@ -167,7 +168,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('A new 6-digit code has been sent to your email.'),
-          backgroundColor: Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
     } catch (e) {
@@ -290,14 +291,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
                                       borderSide: BorderSide(
-                                        color: hasValue ? Colors.black : const Color(0xFFE2E8F0),
+                                        color: hasValue ? AppTheme.brandGreen : const Color(0xFFE2E8F0),
                                         width: hasValue ? 1.5 : 1.0,
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(8),
                                       borderSide: const BorderSide(
-                                        color: Colors.black,
+                                        color: AppTheme.brandGreen,
                                         width: 2.0,
                                       ),
                                     ),
@@ -345,7 +346,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: Colors.black,
+                                  color: AppTheme.brandGreen,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Row(
@@ -377,7 +378,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         height: 54,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isComplete ? Colors.black : const Color(0xFFE2E8F0),
+                            backgroundColor: isComplete ? AppTheme.brandGreen : const Color(0xFFE2E8F0),
                             foregroundColor: isComplete ? Colors.white : const Color(0xFF94A3B8),
                             elevation: 0,
                             shape: RoundedRectangleBorder(

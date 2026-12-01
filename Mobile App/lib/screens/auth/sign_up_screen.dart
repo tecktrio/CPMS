@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
@@ -44,7 +45,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Registration successful! OTP sent to your email.'),
-          backgroundColor: Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
 
@@ -94,7 +95,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.black, width: 1.5),
+        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -368,7 +369,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           height: 52,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.black,
+                              backgroundColor: AppTheme.brandGreen,
                               foregroundColor: Colors.white,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -430,7 +431,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     child: const Text(
                                       'Sign In',
                                       style: TextStyle(
-                                        color: Colors.black,
+                                        color: AppTheme.brandGreen,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 13,
                                         decoration: TextDecoration.underline,

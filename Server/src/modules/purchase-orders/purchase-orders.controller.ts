@@ -106,7 +106,12 @@ export class PurchaseOrdersController {
   }
 
   @Delete('customers/:id')
-  @RequirePermissions('permission.po.delete')
+  @RequireAnyPermissions(
+    'permission.po.create',
+    'permission.po.update',
+    'permission.po.delete',
+    'permission.po.delete_draft',
+  )
   @ApiOperation({ summary: 'Delete customer' })
   @ApiResponse({ status: 200, description: 'Customer deleted' })
   async deleteCustomer(

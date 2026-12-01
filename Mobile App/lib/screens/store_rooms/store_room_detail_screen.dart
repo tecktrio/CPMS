@@ -80,7 +80,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(4),
-                  borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                  borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                 ),
                 prefixIcon: const Icon(Icons.grid_view_outlined, size: 20),
               ),
@@ -119,7 +119,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Added division "$newDiv" successfully'
                         : (inventory.errorMessage ?? 'Failed to add division')),
-                    backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
                   ),
                 );
               }
@@ -181,7 +181,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(4),
-                  borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                  borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                 ),
                 prefixIcon: const Icon(Icons.grid_view_outlined, size: 20),
               ),
@@ -193,16 +193,16 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                  border: Border.all(color: AppTheme.brandGreenBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 16, color: Color(0xFF2563EB)),
+                    const Icon(Icons.info_outline, size: 16, color: AppTheme.brandGreen),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$itemsInDiv allocated items will be safely moved to the updated division.',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1E40AF)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandGreen),
                       ),
                     ),
                   ],
@@ -264,7 +264,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             content: Text(ok
                                 ? 'Division updated to "$updatedName"'
                                 : (inventory.errorMessage ?? 'Failed to update division')),
-                            backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                            backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
                           ),
                         );
                       }
@@ -418,7 +418,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(4),
-                                borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                               ),
                             ),
                             validator: (v) =>
@@ -452,7 +452,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(4),
-                                borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                               ),
                             ),
                           ),
@@ -630,7 +630,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                   ? 'Store room updated successfully'
                                   : (inventory.errorMessage ?? 'Update failed')),
                               backgroundColor:
-                                  ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                                  ok ? AppTheme.brandGreen : Colors.red.shade700,
                             ),
                           );
                         }
@@ -689,7 +689,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Store room deleted successfully'
                         : (inventory.errorMessage ?? 'Delete failed')),
-                    backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -823,7 +823,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Removed "${item.itemName}" from ${room.roomName}'
                         : (inventory.errorMessage ?? 'Failed to remove item')),
-                    backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
                   ),
                 );
               }
@@ -1743,7 +1743,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                             'register new item',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.black,
+                              color: AppTheme.brandGreen,
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
                             ),
@@ -1831,7 +1831,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Colors.black,
+                            color: AppTheme.brandGreen,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -2005,7 +2005,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                         ),
                         trailing: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isAlreadyInRoom ? const Color(0xFFF1F5F9) : Colors.black,
+                            backgroundColor: isAlreadyInRoom ? const Color(0xFFF1F5F9) : AppTheme.brandGreen,
                             foregroundColor: isAlreadyInRoom ? const Color(0xFF475569) : Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
@@ -2180,7 +2180,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
@@ -2193,7 +2193,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: isCustom ? FontWeight.w800 : FontWeight.w600,
-                            color: isCustom ? const Color(0xFF0F766E) : Colors.black,
+                            color: isCustom ? AppTheme.brandGreen : Colors.black,
                           ),
                         ),
                       );
@@ -2223,7 +2223,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(4),
-                          borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                          borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                         ),
                         prefixIcon: const Icon(Icons.edit_note, size: 20, color: Color(0xFF64748B)),
                       ),
@@ -2338,7 +2338,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           content: Text(ok
                               ? 'Saved "${item.itemName}" in ${widget.room.roomName} ($targetDiv, $qty ${item.measurementUnit})'
                               : (inventory.errorMessage ?? 'Failed to assign item')),
-                          backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                          backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
                         ),
                       );
                     },

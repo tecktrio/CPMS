@@ -79,7 +79,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Item image updated successfully!'),
-              backgroundColor: Color(0xFF0F766E),
+              backgroundColor: AppTheme.brandGreen,
             ),
           );
         } else {
@@ -156,7 +156,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ? 'Item deleted successfully'
                         : (inventory.errorMessage ?? 'Delete failed')),
                     backgroundColor:
-                        ok ? const Color(0xFF0F766E) : Colors.red.shade700,
+                        ok ? AppTheme.brandGreen : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -640,14 +640,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   color: const Color(0xFFF0FDFA),
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                      color: const Color(0xFF99F6E4)),
+                                      color: AppTheme.brandGreenBorder),
                                 ),
                                 child: Text(
                                   '${currentItem.ingredients.length} ${currentItem.ingredients.length == 1 ? 'Raw Material' : 'Raw Materials'}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F766E),
+                                    color: AppTheme.brandGreen,
                                   ),
                                 ),
                               ),
@@ -771,7 +771,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     child: const Icon(
                                       Icons.eco_outlined,
                                       size: 18,
-                                      color: Color(0xFF0F766E),
+                                      color: AppTheme.brandGreen,
                                     ),
                                   ),
                                   const SizedBox(width: 12),

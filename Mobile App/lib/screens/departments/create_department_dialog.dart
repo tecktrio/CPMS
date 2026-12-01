@@ -1,5 +1,6 @@
+import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -99,7 +100,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
     } else {
@@ -205,7 +206,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F766E),
+                        color: AppTheme.brandGreen,
                       ),
                     ),
                   ],
@@ -215,7 +216,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 // Permissions Modules Checkboxes
                 Expanded(
                   child: deptProvider.isLoading && modules.isEmpty
-                      ? const CpmsShimmerList(itemCount: 4, showLeading: false, padding: EdgeInsets.zero)
+                      ? const CpmsLoadingView()
                       : Container(
                           decoration: BoxDecoration(
                             border: Border.all(color: const Color(0xFFE2E8F0)),
@@ -235,7 +236,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
-                                    color: Color(0xFF0F766E),
+                                    color: AppTheme.brandGreen,
                                   ),
                                 ),
                                 children: perms.map((p) {
@@ -243,7 +244,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                                   return CheckboxListTile(
                                     dense: true,
                                     value: isChecked,
-                                    activeColor: const Color(0xFF0F766E),
+                                    activeColor: AppTheme.brandGreen,
                                     title: Text(
                                       p.displayName,
                                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -301,7 +302,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                     const SizedBox(width: 12),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F766E),
+                        backgroundColor: AppTheme.brandGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),

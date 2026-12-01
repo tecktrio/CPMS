@@ -41,11 +41,11 @@ class ItemsHubScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFF0FDFA),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF99F6E4)),
+              border: Border.all(color: AppTheme.brandGreenBorder),
             ),
             child: const Row(
               children: [
-                Icon(Icons.inventory_2_outlined, color: Color(0xFF0F766E), size: 28),
+                Icon(Icons.inventory_2_outlined, color: AppTheme.brandGreen, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -53,11 +53,11 @@ class ItemsHubScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Items & Materials Operations',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F766E)),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.brandGreen),
                       ),
                       Text(
                         'Choose an operation page based on your allocated permissions.',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF0F766E)),
+                        style: TextStyle(fontSize: 12, color: AppTheme.brandGreen),
                       ),
                     ],
                   ),
@@ -74,7 +74,7 @@ class ItemsHubScreen extends StatelessWidget {
               description: 'Create raw materials, finished goods, and packaging item masters.',
               permissionId: AppPermissions.itemCreate,
               icon: Icons.add_box_outlined,
-              color: const Color(0xFF0F766E),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,
@@ -90,7 +90,7 @@ class ItemsHubScreen extends StatelessWidget {
               description: 'Search items, view live on-hand quantities, and monitor reorder levels.',
               permissionId: AppPermissions.itemRead,
               icon: Icons.format_list_bulleted,
-              color: const Color(0xFF0284C7),
+              color: AppTheme.brandGreen,
               onTap: () {
                 Navigator.push(
                   context,

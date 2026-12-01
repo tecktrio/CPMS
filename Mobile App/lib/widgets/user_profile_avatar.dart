@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/api_constants.dart';
+import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/tenant_provider.dart';
 import '../providers/inventory_provider.dart';
@@ -161,7 +162,7 @@ class UserProfileAvatar extends StatelessWidget {
                             children: [
                               CircleAvatar(
                                 radius: 30,
-                                backgroundColor: const Color(0xFF0F766E).withValues(alpha: 0.15),
+                                backgroundColor: AppTheme.brandGreen.withValues(alpha: 0.15),
                                 backgroundImage: modalAvatarUrl != null
                                     ? NetworkImage(modalAvatarUrl)
                                     : null,
@@ -171,7 +172,7 @@ class UserProfileAvatar extends StatelessWidget {
                                             ? currentUser.fullName[0].toUpperCase()
                                             : 'U',
                                         style: const TextStyle(
-                                          color: Color(0xFF0F766E),
+                                          color: AppTheme.brandGreen,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 24,
                                         ),
@@ -184,7 +185,7 @@ class UserProfileAvatar extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0F766E),
+                                    color: AppTheme.brandGreen,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white, width: 2),
                                   ),
@@ -224,19 +225,17 @@ class UserProfileAvatar extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: isAdmin
-                                          ? const Color(0xFF0F766E).withValues(alpha: 0.1)
-                                          : const Color(0xFF16A34A).withValues(alpha: 0.1),
+                                      color: AppTheme.brandGreen.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       isAdmin
                                           ? '👑 Organization Admin'
                                           : (deptCount == 1 ? '🏛️ $singleDeptName' : '🏛️ $deptCount Departments'),
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: isAdmin ? const Color(0xFF0F766E) : const Color(0xFF16A34A),
+                                        color: AppTheme.brandGreen,
                                       ),
                                     ),
                                   ),
@@ -247,7 +246,7 @@ class UserProfileAvatar extends StatelessWidget {
                                       'Edit Photo',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFF0F766E),
+                                        color: AppTheme.brandGreen,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -268,7 +267,7 @@ class UserProfileAvatar extends StatelessWidget {
                 // Organization info
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.business_outlined, color: Color(0xFF0F766E)),
+                  leading: const Icon(Icons.business_outlined, color: AppTheme.brandGreen),
                   title: const Text('Active Organization', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
                   subtitle: Text(
                     activeTenant?.companyName ?? 'Cyan CPMS',
@@ -281,7 +280,7 @@ class UserProfileAvatar extends StatelessWidget {
                 // Check for Updates
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_alt_outlined, color: Color(0xFF0F766E)),
+                  leading: const Icon(Icons.system_update_alt_outlined, color: AppTheme.brandGreen),
                   title: const Text(
                     'Check for Updates',
                     style: TextStyle(

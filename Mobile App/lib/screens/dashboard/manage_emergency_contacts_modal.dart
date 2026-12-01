@@ -1,3 +1,5 @@
+import '../../core/theme/app_theme.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +47,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF064E3B),
+                backgroundColor: AppTheme.brandGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -95,9 +97,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           // Contacts List
           Expanded(
             child: provider.isLoading && contacts.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF064E3B)),
-                  )
+                ? const CpmsLoadingView()
                 : contacts.isEmpty
                     ? Center(
                         child: Column(
@@ -204,7 +204,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                   icon: const Icon(
                                     Icons.edit_outlined,
                                     size: 19,
-                                    color: Color(0xFF0F766E),
+                                    color: AppTheme.brandGreen,
                                   ),
                                   tooltip: 'Edit Contact',
                                   onPressed: () => _openContactDialog(
@@ -270,7 +270,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
       case 'general':
       case 'phone':
         return {
-          'icon': const Color(0xFF0F766E),
+          'icon': AppTheme.brandGreen,
           'bg': const Color(0xFFF0FDFA),
           'border': const Color(0xFFCCFBF1),
         };
@@ -330,7 +330,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                           : 'Failed to delete emergency contact',
                     ),
                     backgroundColor:
-                        success ? const Color(0xFF0F766E) : Colors.red,
+                        success ? AppTheme.brandGreen : Colors.red,
                   ),
                 );
               }
@@ -420,7 +420,7 @@ class _EmergencyContactFormDialogState
                 ? 'Emergency contact updated successfully!'
                 : 'Emergency contact added successfully!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
     } else {
@@ -517,7 +517,7 @@ class _EmergencyContactFormDialogState
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF064E3B),
+            backgroundColor: AppTheme.brandGreen,
             foregroundColor: Colors.white,
           ),
           onPressed: _isSaving ? null : _submit,

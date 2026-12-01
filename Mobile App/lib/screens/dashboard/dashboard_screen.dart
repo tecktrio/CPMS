@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'dart:async';
 
 import '../../widgets/cpms_page_route.dart';
@@ -14,6 +15,7 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/purchase_order_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../providers/emergency_contacts_provider.dart';
+import 'department_alerts_page.dart';
 import 'department_workspace.dart';
 import 'manage_emergency_contacts_modal.dart';
 import 'signage_embed_banner.dart';
@@ -23,11 +25,10 @@ import '../items/items_list_screen.dart';
 import '../purchase_orders/purchase_orders_list_screen.dart';
 import '../production/production_hub_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
-import '../store_rooms/store_room_detail_screen.dart';
 import '../../utils/app_update_helper.dart';
 import '../../widgets/cpms_bottom_nav_bar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/app_footer.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -50,9 +51,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   final TextEditingController _searchController = TextEditingController();
   String _universalSearchQuery = '';
   String _selectedSearchModule = 'ALL'; // 'ALL', 'ITEMS', 'STORE_ROOMS'
-
-  // Alerts View State
-  String _selectedAlertFilter = 'ALL'; // 'ALL', 'CRITICAL', 'RESOLVED'
 
   // Settings View State
   final _firstNameFocus = FocusNode();
@@ -172,7 +170,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Profile picture updated successfully!'),
-              backgroundColor: Color(0xFF0D9488),
+              backgroundColor: AppTheme.brandGreen,
             ),
           );
         } else {
@@ -246,7 +244,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 child: Container(
                                   padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0F766E),
+                                    color: AppTheme.brandGreen,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white, width: 2),
                                   ),
@@ -268,7 +266,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F766E),
+                              color: AppTheme.brandGreen,
                             ),
                           ),
                         ),
@@ -365,9 +363,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Items &\nProducts',
         subtitle: 'Catalog & Stock Management',
         icon: Icons.view_in_ar_rounded,
-        iconColor: const Color(0xFF16A34A),
-        bgColor: const Color(0xFFF0FDF4),
-        borderColor: const Color(0xFFDCFCE7),
+        iconColor: AppTheme.brandGreen,
+        bgColor: AppTheme.brandGreenBg,
+        borderColor: AppTheme.brandGreenBorder,
         isPermitted: hasItemAccess,
         onTap: () {
           Navigator.push(
@@ -380,9 +378,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Store\nRooms',
         subtitle: 'Storage & Sections',
         icon: Icons.home_outlined,
-        iconColor: const Color(0xFF2563EB),
-        bgColor: const Color(0xFFEFF6FF),
-        borderColor: const Color(0xFFDBEAFE),
+        iconColor: AppTheme.brandGreen,
+        bgColor: AppTheme.brandGreenBg,
+        borderColor: AppTheme.brandGreenBorder,
         isPermitted: hasStoreRoomAccess,
         onTap: () {
           Navigator.push(
@@ -395,9 +393,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Purchase\nOrders',
         subtitle: 'Orders & Shipment Planning',
         icon: Icons.receipt_long_outlined,
-        iconColor: const Color(0xFF7C3AED),
-        bgColor: const Color(0xFFFAF5FF),
-        borderColor: const Color(0xFFF3E8FF),
+        iconColor: AppTheme.brandGreen,
+        bgColor: AppTheme.brandGreenBg,
+        borderColor: AppTheme.brandGreenBorder,
         isPermitted: hasPoAccess,
         onTap: () {
           Navigator.push(
@@ -411,9 +409,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Production\nLines',
         subtitle: 'Supervisors & Line Completion',
         icon: Icons.output_rounded,
-        iconColor: const Color(0xFFD97706),
-        bgColor: const Color(0xFFFFFBEB),
-        borderColor: const Color(0xFFFEF3C7),
+        iconColor: AppTheme.brandGreen,
+        bgColor: AppTheme.brandGreenBg,
+        borderColor: AppTheme.brandGreenBorder,
         isPermitted: hasProductionAccess,
         onTap: () {
           Navigator.push(
@@ -427,9 +425,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Users &\nDepts',
         subtitle: 'Staff, Structure & RBAC',
         icon: Icons.people_outline_rounded,
-        iconColor: const Color(0xFF0D9488),
-        bgColor: const Color(0xFFF0FDFA),
-        borderColor: const Color(0xFFCCFBF1),
+        iconColor: AppTheme.brandGreen,
+        bgColor: AppTheme.brandGreenBg,
+        borderColor: AppTheme.brandGreenBorder,
         isPermitted: hasDeptAccess || hasUserAccess,
         onTap: () {
           Navigator.push(
@@ -443,44 +441,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     final allowedModules = modules.where((m) => m.isPermitted).toList();
 
-    // Guard: Block displaying the dashboard until operational permissions & modules are fully loaded
     if ((!tenant.hasLoadedPermissions || tenant.isLoading) && !isAdmin && allowedModules.isEmpty) {
-      return Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const SizedBox(
-                width: 38,
-                height: 38,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0F172A)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Loading workspace modules...',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0F172A),
-                  letterSpacing: -0.2,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Setting up permissions for ${activeTenant?.companyName ?? "organization"}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return const Scaffold(body: CpmsLoadingView());
     }
 
     final tenantDisplayName = activeTenant != null && activeTenant.companyName.isNotEmpty
@@ -520,7 +482,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   return SafeArea(
                     child: Column(
                       children: [
-                        if (activeNavIndex == 0 || activeNavIndex == 1)
+                        if (activeNavIndex == 0)
                           Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 1100),
@@ -612,6 +574,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   userAvatarUrl: userAvatarUrl,
                                   onProfileTap: () => _showProfileModal(context),
                                 )
+                              : activeNavIndex == 1
+                              ? DepartmentAlertsPage(
+                                  key: ValueKey((currentTenant.activeTenant?.tenantId, workspace)),
+                                  workspace: workspace,
+                                  inventory: inventory,
+                                  canOpenItems: currentTenant.hasPermission(AppPermissions.itemRead),
+                                  canOpenStoreRooms: currentTenant.hasPermission(AppPermissions.storeroomRead),
+                                  onRefresh: _loadInitialData,
+                                )
                               : _buildCurrentTabBody(
                                   activeNavIndex: activeNavIndex,
                                   isWide: isWide,
@@ -667,12 +638,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         inventory: inventory,
         deptProvider: deptProvider,
       );
-    } else if (effectiveNavIndex == 1) {
-      return _buildAlertsView(
-        isWide: isWide,
-        horizontalPadding: horizontalPadding,
-        inventory: inventory,
-      );
     } else if (effectiveNavIndex == 3) {
       return _buildSettingsView(
         horizontalPadding: horizontalPadding,
@@ -681,6 +646,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
 
     // Default: Modules Operations Tab (Tab 2)
+    if ((tenant.isLoading || !tenant.hasLoadedPermissions) && allowedModules.isEmpty) {
+      return const CpmsLoadingView();
+    }
     return RefreshIndicator(
       color: const Color(0xFF047857),
       onRefresh: _loadInitialData,
@@ -720,26 +688,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               SizedBox(height: isWide ? 28 : 16),
 
               // 2. Apps Launcher Row/Wrap (Responsive: 5 on wide/tablet, 3-4 on mobile)
-              if ((tenant.isLoading || !tenant.hasLoadedPermissions) && allowedModules.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: const CpmsShimmer(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        CpmsShimmerBox(height: 16, width: 200),
-                        SizedBox(height: 12),
-                        CpmsShimmerBox(height: 64, borderRadius: 10),
-                      ],
-                    ),
-                  ),
-                )
-              else if (allowedModules.isEmpty)
+              if (allowedModules.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -768,7 +717,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         icon: const Icon(Icons.refresh_rounded, size: 16),
                         label: const Text('Refresh Permissions', style: TextStyle(fontSize: 12)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF0F172A),
+                          foregroundColor: AppTheme.brandGreen,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           side: const BorderSide(color: Color(0xFFCBD5E1)),
                         ),
@@ -1038,10 +987,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.black : Colors.white,
+          color: isSelected ? AppTheme.brandGreen : Colors.white,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: isSelected ? Colors.black : const Color(0xFFE5E7EB),
+            color: isSelected ? AppTheme.brandGreen : const Color(0xFFE5E7EB),
           ),
         ),
         child: Row(
@@ -1199,417 +1148,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildAlertFilterPill({required String id, required String label}) {
-    final isSelected = _selectedAlertFilter == id;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedAlertFilter = id;
-        });
-      },
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.black : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // ALERTS VIEW
-  // ==========================================
-  Widget _buildAlertsView({
-    required bool isWide,
-    required double horizontalPadding,
-    required InventoryProvider inventory,
-  }) {
-    final alertItems = inventory.items.where((i) => i.isBelowReorderThreshold).toList();
-    final criticalCount = alertItems.length;
-
-    List<ItemModel> displayedItems = [];
-    if (_selectedAlertFilter == 'ALL' || _selectedAlertFilter == 'CRITICAL') {
-      displayedItems = alertItems;
-    }
-
-    return RefreshIndicator(
-      color: Colors.black,
-      onRefresh: _loadInitialData,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: isWide ? 28 : 24,
-            ),
-            children: [
-            // Header Row: Alerts + [ • 2 Critical ]
-            Row(
-              children: [
-                const Text(
-                  'Alerts',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.black,
-                    letterSpacing: -0.6,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFD97706),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$criticalCount Critical',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFB45309),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'System notifications, threshold triggers, and operational events requiring attention.',
-              style: TextStyle(
-                fontSize: 13,
-                color: Color(0xFF6B7280),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Filter Pills Row
-            Row(
-              children: [
-                _buildAlertFilterPill(
-                  id: 'ALL',
-                  label: 'All Alerts ($criticalCount)',
-                ),
-                const SizedBox(width: 8),
-                _buildAlertFilterPill(
-                  id: 'CRITICAL',
-                  label: 'Critical ($criticalCount)',
-                ),
-                const SizedBox(width: 8),
-                _buildAlertFilterPill(
-                  id: 'RESOLVED',
-                  label: 'Resolved (0)',
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-
-            // Alerts List
-            if (_selectedAlertFilter == 'RESOLVED')
-              Container(
-                padding: const EdgeInsets.all(32),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: const Column(
-                  children: [
-                    Icon(Icons.done_all_rounded, size: 40, color: Color(0xFF10B981)),
-                    SizedBox(height: 10),
-                    Text(
-                      'No resolved alerts to display',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Past resolved events will appear here once archived.',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              )
-            else if (displayedItems.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(32),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: const Column(
-                  children: [
-                    Icon(Icons.check_circle_outline, size: 48, color: Color(0xFF10B981)),
-                    SizedBox(height: 12),
-                    Text(
-                      'All stock levels are optimal!',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'No inventory items have dropped below their reorder threshold.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...displayedItems.map((item) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ItemDetailScreen(item: item),
-                        ),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Top Row: Amber Warning Icon + Details + Chevron
-                          Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFFBEB),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFFDE68A)),
-                                ),
-                                child: const Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: Color(0xFFB45309),
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            item.itemName,
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w800,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(4),
-                                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                                          ),
-                                          child: Text(
-                                            item.specification,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: Color(0xFF0F766E),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    RichText(
-                                      text: TextSpan(
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: Color(0xFF64748B),
-                                        ),
-                                        children: [
-                                          TextSpan(
-                                            text: item.specification.isNotEmpty
-                                                ? item.specification
-                                                : item.itemType.replaceAll('_', ' '),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                          const TextSpan(text: '  •  Stock: '),
-                                          TextSpan(
-                                            text:
-                                                item.totalAvailableStock.toStringAsFixed(0),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right,
-                                size: 20,
-                                color: Color(0xFF94A3B8),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                          const SizedBox(height: 12),
-
-                          // Bottom Row: Auto-flagged info + Shortfall alert
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Min: ${item.minimumStockCount.toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Text(
-                                'Shortfall: ${item.reorderShortfallQuantity.toStringAsFixed(0)}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFFDC2626),
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Direct Link to Fixing Page (Store Room Details)
-                          SizedBox(
-                            width: double.infinity,
-                            height: 38,
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.black,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                              onPressed: () {
-                                StoreRoomModel? targetRoom;
-                                final containing = inventory.storeRooms.where(
-                                  (r) => r.items.any((it) => it.itemId == item.itemId),
-                                );
-                                if (containing.isNotEmpty) {
-                                  targetRoom = containing.first;
-                                } else if (item.storeRoomId != null &&
-                                    item.storeRoomId!.isNotEmpty) {
-                                  final match = inventory.storeRooms.where(
-                                    (r) => r.storeRoomId == item.storeRoomId,
-                                  );
-                                  if (match.isNotEmpty) targetRoom = match.first;
-                                } else if (inventory.storeRooms.isNotEmpty) {
-                                  targetRoom = inventory.storeRooms.first;
-                                }
-
-                                if (targetRoom != null) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => StoreRoomDetailScreen(
-                                        room: targetRoom!,
-                                      ),
-                                    ),
-                                  );
-                                } else {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const StoreRoomsListScreen(),
-                                    ),
-                                  );
-                                }
-                              },
-                              icon: const Icon(Icons.meeting_room_outlined, size: 14),
-                              label: const Text(
-                                'Fix Alert (Store Room)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            const AppFooter(topPadding: 16, bottomPadding: 24),
-          ],
-        ),
-      ),
-    ),
-    );
-  }
-
-  // ==========================================
   // SETTINGS VIEW
   // ==========================================
   void _initSettingsFields(AuthUser? user) {
@@ -1666,7 +1204,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(wide ? 8 : 4),
-          borderSide: const BorderSide(color: Colors.black, width: 1.5),
+          borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
         ),
       ),
     );
@@ -1927,7 +1465,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ? 'Profile picture removed and deleted from S3.'
                         : 'Failed to remove profile picture.',
                   ),
-                  backgroundColor: ok ? const Color(0xFF0F766E) : Colors.red,
+                  backgroundColor: ok ? AppTheme.brandGreen : Colors.red,
                 ),
               );
             }
@@ -2042,7 +1580,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF2563EB),
+                  color: AppTheme.brandGreen,
                 ),
               ),
             ),
@@ -2158,7 +1696,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               height: wide ? 44 : 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
+                  backgroundColor: AppTheme.brandGreen,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -2203,7 +1741,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                           'Update failed'),
                               ),
                               backgroundColor: ok
-                                  ? const Color(0xFF0F766E)
+                                  ? AppTheme.brandGreen
                                   : Colors.red.shade700,
                             ),
                           );
@@ -2269,7 +1807,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       height: 44,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.black,
+          backgroundColor: AppTheme.brandGreen,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -2905,7 +2443,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         // Contact Cards List
         if (emergencyProvider.isLoading && contacts.isEmpty)
-          const CpmsShimmerList(itemCount: 3, padding: EdgeInsets.zero)
+          const CpmsLoadingView()
         else if (contacts.isEmpty)
           Container(
             padding: const EdgeInsets.all(16),
@@ -2975,7 +2513,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 'general':
       case 'phone':
         icon = Icons.support_agent_rounded;
-        iconColor = const Color(0xFF0F766E);
+        iconColor = AppTheme.brandGreen;
         bgColor = const Color(0xFFF0FDFA);
         break;
       case 'security':

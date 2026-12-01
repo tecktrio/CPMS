@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/production_assignment_model.dart';
+import '../../providers/purchase_order_provider.dart';
 
 Widget purchaseOrderPanel({
   required Widget child,
@@ -24,6 +27,50 @@ class PurchaseOrderStage {
   int get percent => total > 0 ? (value * 100 ~/ total).clamp(0, 100) : 0;
 }
 
+List<PurchaseOrderStage> buildPurchaseOrderItemStages(
+  PurchaseOrderItemModel item,
+  List<ProductionAssignmentModel> assignments,
+) {
+  final target = item.isSuppliedFromStock ? item.totalPackets : item.productionPackets;
+  final completed = item.completedProductionPackets(assignments);
+  return [
+    PurchaseOrderStage(
+      item.isSuppliedFromStock ? 'FROM STOCK' : 'PRODUCTION',
+      completed,
+      target,
+    ),
+    PurchaseOrderStage('QA', item.isQaDone ? 1 : 0, 1),
+    PurchaseOrderStage('PACKING', item.packedPackets, item.totalPackets),
+    PurchaseOrderStage('EXPORT', item.shippedCartons, item.cartons),
+  ];
+}
+
+List<PurchaseOrderStage> buildPurchaseOrderSummaryStages(
+  PurchaseOrderModel po,
+  List<ProductionAssignmentModel> assignments,
+) {
+  final allFromStock = po.items.isNotEmpty && po.items.every((i) => i.isSuppliedFromStock);
+  final prodTarget = po.items.fold<int>(
+    0,
+    (sum, item) => sum + (item.isSuppliedFromStock ? item.totalPackets : item.productionPackets),
+  );
+  final prodCompleted = po.items.fold<int>(
+    0,
+    (sum, item) => sum + item.completedProductionPackets(assignments),
+  );
+  final qaDone = po.items.where((item) => item.isQaDone).length;
+  final packedPackets = po.items.fold<int>(0, (sum, item) => sum + item.packedPackets);
+  final totalPackets = po.items.fold<int>(0, (sum, item) => sum + item.totalPackets);
+  final shippedCartons = po.items.fold<int>(0, (sum, item) => sum + item.shippedCartons);
+  final totalCartons = po.items.fold<int>(0, (sum, item) => sum + item.cartons);
+  return [
+    PurchaseOrderStage(allFromStock ? 'FROM STOCK' : 'PRODUCTION', prodCompleted, prodTarget),
+    PurchaseOrderStage('QA', qaDone, po.items.length),
+    PurchaseOrderStage('PACKING', packedPackets, totalPackets),
+    PurchaseOrderStage('EXPORT', shippedCartons, totalCartons),
+  ];
+}
+
 Widget purchaseOrderPipeline(
   List<PurchaseOrderStage> stages, {
   bool compact = false,
@@ -37,7 +84,7 @@ Widget purchaseOrderPipeline(
       Builder(
         builder: (context) {
           final color = stage.done
-              ? const Color(0xff087558)
+              ? AppTheme.brandGreen
               : stage.percent > 0
               ? const Color(0xff963f11)
               : const Color(0xff8295af);

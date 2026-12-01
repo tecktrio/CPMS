@@ -107,7 +107,7 @@ class _UpdateUserDepartmentsScreenState
                 ? 'Staff user $displayName department reassigned successfully!'
                 : 'Staff user $displayName added to department successfully!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
       if (widget.embedded) {
@@ -270,7 +270,7 @@ class _UpdateUserDepartmentsScreenState
                     children: [
                       CircleAvatar(
                         radius: 20,
-                        backgroundColor: const Color(0xFF0F766E),
+                        backgroundColor: AppTheme.brandGreen,
                         child: Text(
                           (widget.existingUser!.fullName.isNotEmpty
                                   ? widget.existingUser!.fullName[0]

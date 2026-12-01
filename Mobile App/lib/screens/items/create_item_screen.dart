@@ -242,7 +242,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: Colors.black, width: 1.5),
+        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(4),
@@ -486,7 +486,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(4),
-                    borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                    borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                   ),
                 ),
               ),
@@ -513,7 +513,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                               Icon(
                                 Icons.settings_outlined,
                                 size: 14,
-                                color: Color(0xFF0F766E),
+                                color: AppTheme.brandGreen,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -521,7 +521,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F766E),
+                                  color: AppTheme.brandGreen,
                                 ),
                               ),
                             ],
@@ -581,7 +581,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                       ),
                     ),
                     items: categoryOptions
@@ -633,7 +633,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                               Icon(
                                 Icons.settings_outlined,
                                 size: 14,
-                                color: Color(0xFF0F766E),
+                                color: AppTheme.brandGreen,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -641,7 +641,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0F766E),
+                                  color: AppTheme.brandGreen,
                                 ),
                               ),
                             ],
@@ -712,7 +712,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(4),
                             borderSide:
-                                const BorderSide(color: Colors.black, width: 1.5),
+                                const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                           ),
                         ),
                         items: materialOptions
@@ -998,14 +998,14 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFF0FDFA),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFF99F6E4)),
+                              border: Border.all(color: AppTheme.brandGreenBorder),
                             ),
                             child: Text(
                               '${_selectedIngredientIds.length} Selected',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F766E),
+                                color: AppTheme.brandGreen,
                               ),
                             ),
                           ),
@@ -1179,7 +1179,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                               ),
                                               focusedBorder: OutlineInputBorder(
                                                 borderRadius: BorderRadius.circular(4),
-                                                borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
                                               ),
                                             ),
                                           ),

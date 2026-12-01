@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import 'available_staff_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -77,7 +78,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                 ? 'Staff department assignments updated!'
                 : 'User $displayName added to organization departments!',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
     } else {
@@ -114,12 +115,12 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F766E).withValues(alpha: 0.1),
+                        color: AppTheme.brandGreen.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         isEditing ? Icons.manage_accounts : Icons.person_add,
-                        color: const Color(0xFF0F766E),
+                        color: AppTheme.brandGreen,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -155,7 +156,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                       children: [
                         CircleAvatar(
                           radius: 16,
-                          backgroundColor: const Color(0xFF0F766E),
+                          backgroundColor: AppTheme.brandGreen,
                           child: Text(
                             (widget.existingUser!.fullName.isNotEmpty
                                     ? widget.existingUser!.fullName[0]
@@ -221,7 +222,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F766E),
+                        color: AppTheme.brandGreen,
                       ),
                     ),
                   ],
@@ -270,7 +271,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                               style: TextStyle(
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 13,
-                                                color: isChecked ? const Color(0xFF0F766E) : Colors.black,
+                                                color: isChecked ? AppTheme.brandGreen : Colors.black,
                                               ),
                                             ),
                                             Text(
@@ -286,10 +287,10 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                         width: 18,
                                         height: 18,
                                         decoration: BoxDecoration(
-                                          color: isChecked ? const Color(0xFF0F766E) : Colors.white,
+                                          color: isChecked ? AppTheme.brandGreen : Colors.white,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: isChecked ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
+                                            color: isChecked ? AppTheme.brandGreen : const Color(0xFFCBD5E1),
                                             width: 1.5,
                                           ),
                                         ),
@@ -319,7 +320,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                     const SizedBox(width: 12),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0F766E),
+                        backgroundColor: AppTheme.brandGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),

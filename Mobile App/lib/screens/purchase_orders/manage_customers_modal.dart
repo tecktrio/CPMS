@@ -1,6 +1,7 @@
+import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_shimmer.dart';
+import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/cpms_form_page.dart';
 import 'package:provider/provider.dart';
 import '../../providers/purchase_order_provider.dart';
@@ -163,7 +164,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
+                  backgroundColor: AppTheme.brandGreen,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4)),
@@ -202,7 +203,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                               content: Text(isEditing
                                   ? 'Updated customer "${result.customerName}"'
                                   : 'Added customer "${result.customerName}"'),
-                              backgroundColor: Colors.black,
+                              backgroundColor: AppTheme.brandGreen,
                             ),
                           );
                         } else {
@@ -280,7 +281,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Deleted "${customer.customerName}"'),
-          backgroundColor: Colors.black,
+          backgroundColor: AppTheme.brandGreen,
         ),
       );
     } else {
@@ -335,7 +336,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
               label: const Text('Add New',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: AppTheme.brandGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding:
@@ -400,7 +401,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
           // Customers list
           Expanded(
             child: _isBusy
-                ? const CpmsShimmerList(itemCount: 5)
+                ? const CpmsLoadingView()
                 : filtered.isEmpty
                     ? Center(
                         child: Column(
@@ -423,7 +424,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                               icon: const Icon(Icons.add, size: 16),
                               label: const Text('Add Customer'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.black,
+                                backgroundColor: AppTheme.brandGreen,
                                 foregroundColor: Colors.white,
                               ),
                             ),
@@ -502,7 +503,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.edit_outlined,
-                                        size: 19, color: Color(0xFF0F766E)),
+                                        size: 19, color: AppTheme.brandGreen),
                                     tooltip: 'Edit Customer',
                                     onPressed: () =>
                                         _showCreateOrEditDialog(customer: c),

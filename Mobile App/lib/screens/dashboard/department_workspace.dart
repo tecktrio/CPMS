@@ -18,50 +18,43 @@ enum DepartmentWorkspace {
     'Administration',
     'Organization overview',
     Icons.admin_panel_settings_outlined,
-    0xFF163E37,
   ),
-  sales('Sales', 'Customer orders', Icons.storefront_outlined, 0xFF234A80),
+  sales('Sales', 'Customer orders', Icons.storefront_outlined),
   storeRoom(
     'Store Room',
     'Stock and storage',
     Icons.warehouse_outlined,
-    0xFF285C49,
   ),
   productionManager(
     'Production',
-    'Production planning',
+    'Manage Production Line',
     Icons.account_tree_outlined,
-    0xFF684218,
   ),
   supervisor(
     'Supervision',
     'Production floor',
     Icons.assignment_outlined,
-    0xFF804322,
   ),
   quality(
     'Quality',
     'Quality inspections',
     Icons.fact_check_outlined,
-    0xFF534287,
   ),
-  packing('Packing', 'Packing station', Icons.inventory_2_outlined, 0xFF125E68),
-  export('Export', 'Dispatch desk', Icons.local_shipping_outlined, 0xFF354771),
+  packing('Packing', 'Packing station', Icons.inventory_2_outlined),
+  export('Export', 'Dispatch desk', Icons.local_shipping_outlined),
   accounts(
     'Accounts',
     'Order reconciliation',
     Icons.calculate_outlined,
-    0xFF385969,
   );
 
-  const DepartmentWorkspace(this.label, this.title, this.icon, this.colorValue);
+  const DepartmentWorkspace(this.label, this.title, this.icon);
 
   final String label;
   final String title;
   final IconData icon;
-  final int colorValue;
 
-  Color get color => Color(colorValue);
+  Color get color => AppTheme.brandGreen;
 
   static DepartmentWorkspace? resolve(TenantProvider tenant) {
     if (tenant.isTenantAdmin) return administrator;
@@ -131,7 +124,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
 
     Widget workspaceBody;
     if (widget.workspace == DepartmentWorkspace.administrator) {
-      workspaceBody = _buildAdministration(context, tenant, [
+      workspaceBody = _buildModulePicker(context, tenant, [
         if (tenant.hasPermission(AppPermissions.userRead))
           (
             'Manage users and departments',
@@ -144,6 +137,25 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           const StoreRoomsListScreen(),
         ),
         ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+      ]);
+    } else if (widget.workspace == DepartmentWorkspace.productionManager) {
+      workspaceBody = _buildModulePicker(context, tenant, [
+        if (tenant.hasPermission(AppPermissions.productionRead))
+          (
+            widget.workspace.title,
+            widget.workspace.icon,
+            const OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
+          ),
+        if (tenant.hasPermission(AppPermissions.poRead))
+          (
+            'Manage purchase orders',
+            Icons.receipt_long_outlined,
+            const PurchaseOrdersListScreen(),
+          ),
+        if (tenant.hasPermission(AppPermissions.itemRead))
+          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+        if (tenant.hasPermission(AppPermissions.storeroomRead))
+          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
       ]);
     } else {
       final permission = switch (widget.workspace) {
@@ -184,20 +196,13 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     }
 
     final managementActions = [
-      if ((widget.workspace == DepartmentWorkspace.export ||
-              widget.workspace == DepartmentWorkspace.productionManager) &&
+      if (widget.workspace == DepartmentWorkspace.export &&
           tenant.hasPermission(AppPermissions.poRead))
         (
           'Manage purchase orders',
           Icons.receipt_long_outlined,
           const PurchaseOrdersListScreen(),
         ),
-      if (widget.workspace == DepartmentWorkspace.productionManager) ...[
-        if (tenant.hasPermission(AppPermissions.itemRead))
-          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
-        if (tenant.hasPermission(AppPermissions.storeroomRead))
-          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
-      ],
     ];
 
     final workspaceShell = Column(
@@ -426,7 +431,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     );
   }
 
-  Widget _buildAdministration(
+  Widget _buildModulePicker(
     BuildContext context,
     TenantProvider tenant,
     List<(String, IconData, Widget)> actions,
@@ -435,7 +440,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     final name = widget.userName?.trim();
     final organization = tenant.activeTenant?.companyName.trim();
     final initial = name == null || name.isEmpty
-        ? 'A'
+        ? widget.workspace.label.characters.first
         : name.characters.first.toUpperCase();
 
     return ColoredBox(
@@ -471,7 +476,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  name == null || name.isEmpty ? 'Administration' : 'Hi, $name',
+                  name == null || name.isEmpty ? widget.workspace.label : 'Hi, $name',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -498,7 +503,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                         for (final (title, icon, screen) in actions)
                           SizedBox(
                             width: width,
-                            child: _AdministrationTile(
+                            child: _WorkspaceModuleTile(
                               title: title,
                               icon: icon,
                               screen: screen,
@@ -508,8 +513,12 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                     );
                   },
                 ),
-                const SizedBox(height: 16),
-                const _BannerManagementCard(),
+                if (actions.isEmpty)
+                  const Text('No workflow access is available for this department.'),
+                if (widget.workspace == DepartmentWorkspace.administrator) ...[
+                  const SizedBox(height: 16),
+                  const _BannerManagementCard(),
+                ],
               ],
             ),
           ),
@@ -519,8 +528,8 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
   }
 }
 
-class _AdministrationTile extends StatelessWidget {
-  const _AdministrationTile({
+class _WorkspaceModuleTile extends StatelessWidget {
+  const _WorkspaceModuleTile({
     required this.title,
     required this.icon,
     required this.screen,
@@ -540,6 +549,14 @@ class _AdministrationTile extends StatelessWidget {
       StoreRoomsListScreen() => (
         AppTheme.adminStorage,
         'Manage rooms and stock',
+      ),
+      OrderWorkScreen() => (
+        DepartmentWorkspace.productionManager.color,
+        'Plan production and assign supervisors',
+      ),
+      PurchaseOrdersListScreen() => (
+        DepartmentWorkspace.sales.color,
+        'Create and edit purchase orders',
       ),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };

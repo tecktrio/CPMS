@@ -1,3 +1,4 @@
+import '../../widgets/cpms_loading_page.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -103,14 +104,7 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                         ),
                         const SizedBox(height: 24),
-                        SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: AppTheme.darkGreen.withValues(alpha: 0.75),
-                          ),
-                        ),
+                        const CpmsLoadingView(),
                       ],
                     ),
                   ),
