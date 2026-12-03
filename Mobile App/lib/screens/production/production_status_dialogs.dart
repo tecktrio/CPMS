@@ -122,8 +122,8 @@ class ProductionStatusDialogs {
                         _summaryChip('Assigned: $totalAssigned ctns', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8)),
                         _summaryChip(
                           remainingToAssign > 0 ? 'Remaining: $remainingToAssign ctns' : 'Fully Assigned',
-                          remainingToAssign > 0 ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
-                          remainingToAssign > 0 ? const Color(0xFFB45309) : const Color(0xFF15803D),
+                          remainingToAssign > 0 ? const Color(0xFFFFFBEB) : AppTheme.brandGreenBg,
+                          remainingToAssign > 0 ? const Color(0xFFB45309) : AppTheme.brandGreen,
                         ),
                       ],
                     ),
@@ -391,21 +391,21 @@ class ProductionStatusDialogs {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: AppTheme.brandGreenBg,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(color: AppTheme.brandGreenBorder),
                     ),
                     child: const Row(
                       children: [
                         Icon(Icons.check_circle_outline,
-                            size: 16, color: Color(0xFF15803D)),
+                            size: 16, color: AppTheme.brandGreen),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '0 cartons left to assign. Edit or unassign an existing supervisor above to free cartons.',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF15803D),
+                              color: AppTheme.brandGreen,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -495,7 +495,7 @@ class ProductionStatusDialogs {
                             SnackBar(
                               content: Text(
                                   'Successfully assigned $qty cartons to supervisor.'),
-                              backgroundColor: const Color(0xFF15803D),
+                              backgroundColor: AppTheme.brandGreen,
                             ),
                           );
                         }
@@ -790,7 +790,7 @@ class ProductionStatusDialogs {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Assignment updated successfully.'),
-                        backgroundColor: Color(0xFF15803D),
+                        backgroundColor: AppTheme.brandGreen,
                       ),
                     );
                   }
@@ -869,7 +869,7 @@ class ProductionStatusDialogs {
                         value: 'PASSED',
                         child: Text('PASSED (Approved)',
                             style: TextStyle(
-                                color: Color(0xFF15803D),
+                                color: AppTheme.brandGreen,
                                 fontWeight: FontWeight.w700))),
                     DropdownMenuItem(
                         value: 'CONDITIONAL_PASS',
@@ -1283,8 +1283,8 @@ class ProductionStatusDialogs {
         'label': 'Confirmed',
         'description': 'Order confirmed and queued for production',
         'icon': Icons.check_circle_outline,
-        'bg': const Color(0xFFECFDF5),
-        'color': const Color(0xFF047857),
+        'bg': const Color(0xFFE2F5EB),
+        'color': const Color(0xFF045940),
       },
       {
         'code': 'IN_PRODUCTION',
@@ -1307,7 +1307,7 @@ class ProductionStatusDialogs {
         'label': 'Delivered',
         'description': 'Received and signed by consignee',
         'icon': Icons.done_all,
-        'bg': const Color(0xFFF0FDFA),
+        'bg': const Color(0xFFE7F5EE),
         'color': AppTheme.brandGreen,
       },
       {
@@ -1455,7 +1455,7 @@ class ProductionStatusDialogs {
                               SnackBar(
                                 content: Text(
                                     'PO #${po.poNumber} status updated to $label'),
-                                backgroundColor: const Color(0xFF14532D),
+                                backgroundColor: AppTheme.brandGreenDark,
                               ),
                             );
                             onUpdated?.call();

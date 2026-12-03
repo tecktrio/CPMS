@@ -5,7 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Error as MongooseError, Model } from 'mongoose';
+import { ClientSession, Error as MongooseError, Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ProductionAssignment,
@@ -23,6 +23,7 @@ import {
   stockPacketsForItem,
 } from '../../database/schemas/purchase-order.schema';
 import { AssignmentStaffService } from './assignment-staff.service';
+import { StoreRoomsService } from '../store-rooms/store-rooms.service';
 import {
   CreateProductionAssignmentDto,
   UpdateAssignmentDto,
@@ -47,6 +48,7 @@ export class ProductionService {
     @InjectModel(PurchaseOrder.name)
     private readonly poModel: Model<PurchaseOrderDocument>,
     private readonly staff: AssignmentStaffService,
+    private readonly storeRooms: StoreRoomsService,
   ) {}
 
   async createAssignment(
@@ -193,21 +195,62 @@ export class ProductionService {
       .sort({ created_at: -1 });
   }
 
+  async surplusDestinations(tenantId: string) {
+    return this.storeRooms.productionSurplusDestinations(tenantId);
+  }
+
   async updateProgress(
     tenantId: string,
     assignmentId: string,
     requestingUserId: string,
     dto: UpdateProgressDto,
   ) {
-    const assignment = await this.assignmentModel.findOne({
+    if (dto.surplus_store_room_id != null) {
+      if (!dto.mark_done || dto.remaining_packets !== 0) {
+        throw new BadRequestException('Select a cold room when completing production with extra packets.');
+      }
+      return this.poModel.db.transaction((session) =>
+        this.saveProgress(tenantId, assignmentId, requestingUserId, dto, session),
+      );
+    }
+    return this.saveProgress(tenantId, assignmentId, requestingUserId, dto);
+  }
+
+  private async saveProgress(
+    tenantId: string,
+    assignmentId: string,
+    requestingUserId: string,
+    dto: UpdateProgressDto,
+    session?: ClientSession,
+  ) {
+    const assignmentQuery = this.assignmentModel.findOne({
       tenant_id: tenantId,
       assignment_id: assignmentId,
       supervisor_user_id: requestingUserId,
       status: { $ne: 'CANCELLED' },
     });
+    const assignment = await (session ? assignmentQuery.session(session) : assignmentQuery);
 
     if (!assignment) {
       throw new NotFoundException('Production assignment not found');
+    }
+
+    const previousSurplus = assignment.surplus_packets ?? 0;
+    const surplus = dto.surplus_packets ?? previousSurplus;
+    if (assignment.surplus_store_room_id && dto.mark_done &&
+        dto.remaining_packets === 0 && surplus === previousSurplus &&
+        dto.surplus_store_room_id === assignment.surplus_store_room_id) {
+      return assignment;
+    }
+    if (!Number.isSafeInteger(surplus) || surplus < 0 ||
+        (surplus > 0 && dto.remaining_packets !== 0)) {
+      throw new BadRequestException('Extra packets can be recorded after all assigned packets are produced.');
+    }
+    if (dto.mark_done && surplus > 0 && !session) {
+      throw new BadRequestException('Select a cold room for the extra packets before marking production done.');
+    }
+    if (session && surplus === 0) {
+      throw new BadRequestException('Select a cold room only when there are extra packets to store.');
     }
 
     const orderFilter = {
@@ -225,22 +268,31 @@ export class ProductionService {
     let previousPackets: number | undefined;
     let packetTarget: number | undefined;
     if (byPacket) {
-      const order = await this.poModel.findOne(orderFilter);
+      const orderQuery = this.poModel.findOne(orderFilter);
+      const order = await (session ? orderQuery.session(session) : orderQuery);
       const item = order?.items.find((line) => line.item_id === assignment.item_id);
       if (!item) throw new NotFoundException('Active purchase order item not found');
-      const siblings = assignment.assigned_packets == null
-        ? await this.assignmentModel.find({
-            tenant_id: tenantId, po_id: assignment.po_id, item_id: assignment.item_id,
-            status: { $ne: 'CANCELLED' },
-          })
-        : [];
+      let siblings: ProductionAssignmentDocument[] = [];
+      if (assignment.assigned_packets == null) {
+        const siblingQuery = this.assignmentModel.find({
+          tenant_id: tenantId, po_id: assignment.po_id, item_id: assignment.item_id,
+          status: { $ne: 'CANCELLED' },
+        });
+        siblings = await (session ? siblingQuery.session(session) : siblingQuery);
+      }
       packetTarget = assignment.assigned_packets ??
         assignmentPacketTargets(item, siblings).get(assignmentId) ?? 0;
+      if (dto.expected_assigned_packets != null && dto.expected_assigned_packets !== packetTarget) {
+        throw new ConflictException('The assigned packet quantity changed. Close and reopen this assignment.');
+      }
       if (!Number.isInteger(dto.remaining_packets) || dto.remaining_packets < 0 ||
           dto.remaining_packets > packetTarget || packetTarget <= 0) {
         throw new BadRequestException(`Enter 0 to ${packetTarget} remaining packets.`);
       }
       completedPackets = packetTarget - dto.remaining_packets;
+      if (!Number.isSafeInteger(completedPackets + surplus)) {
+        throw new BadRequestException('Enter a valid completed packet quantity.');
+      }
       previousPackets = completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton);
       completedCartons = assignment.assigned_cartons === 0 ? 0 : dto.remaining_packets === 0
         ? assignment.assigned_cartons
@@ -266,8 +318,10 @@ export class ProductionService {
         : 'Complete all assigned cartons before marking production done');
     }
     const previousCartons = assignment.completed_cartons;
-    const changed = byPacket ? previousPackets !== completedPackets : previousCartons !== completedCartons;
-    if (isAssignmentProductionDone(assignment) && changed) {
+    const changed = byPacket
+      ? previousPackets !== completedPackets || previousSurplus !== surplus
+      : previousCartons !== completedCartons;
+    if ((isAssignmentProductionDone(assignment) && changed) || assignment.surplus_store_room_id) {
       throw new BadRequestException('Production is already marked done for this assignment');
     }
     const markedDone = dto.mark_done === true && !assignment.production_done;
@@ -275,8 +329,10 @@ export class ProductionService {
     if (changed) {
       assignment.completed_cartons = completedCartons;
       if (byPacket) {
+        // Purchase order and packing totals use completed_packets.
         assignment.assigned_packets = packetTarget;
         assignment.completed_packets = completedPackets;
+        assignment.surplus_packets = surplus;
       }
       if ((byPacket ? completedPackets : completedCartons) === 0) {
         assignment.status = 'PENDING';
@@ -294,23 +350,41 @@ export class ProductionService {
         supervisor_name: assignment.supervisor_name,
         previous_cartons: previousCartons,
         completed_cartons: completedCartons,
-        ...(byPacket && { previous_packets: previousPackets, completed_packets: completedPackets }),
+        ...(byPacket && {
+          previous_packets: previousPackets + previousSurplus,
+          completed_packets: completedPackets + surplus,
+        }),
       });
+    }
+    let storedIn: string | undefined;
+    if (markedDone && session) {
+      const room = await this.storeRooms.addItem(
+        tenantId, dto.surplus_store_room_id, assignment.item_id,
+        undefined, surplus, undefined, undefined, session,
+      );
+      assignment.surplus_store_room_id = room.store_room_id;
+      storedIn = room.room_name;
     }
     if (markedDone) assignment.production_done = true;
     else if (changed) assignment.production_done = false;
-    if (changed || markedDone) await assignment.save();
+    if (changed || markedDone) {
+      if (session) await assignment.save({ session });
+      else await assignment.save();
+    }
 
     // Roll up to PO line item and PO totals
-    await this.recalculatePoTotals(tenantId, assignment.po_id, changed || markedDone ? {
+    const activity = changed || markedDone ? {
       user_id: requestingUserId,
       department: 'Supervisor',
       action: markedDone ? 'Marked production done' : 'Updated production progress',
       detail: byPacket
-        ? `${assignment.item_name}: ${dto.remaining_packets} of ${packetTarget} packets remaining`
+        ? `${assignment.item_name}: ${dto.remaining_packets} of ${packetTarget} packets remaining` +
+          (surplus > 0 ? ` · ${surplus} extra packets${storedIn ? ` stored in ${storedIn}` : ''}` : '')
         : `${assignment.item_name}: ${completedCartons} / ${assignment.assigned_cartons} cartons`,
       at: now,
-    } : undefined);
+    } : undefined;
+    if (session) await this.savePoTotals(tenantId, assignment.po_id, activity, session);
+    else await this.recalculatePoTotals(tenantId, assignment.po_id, activity);
 
     return assignment;
   }
@@ -437,7 +511,7 @@ export class ProductionService {
         const currentTarget = targets.get(assignment.assignment_id) ?? 0;
         if (nextTarget > remainingPackets ||
             nextTarget < completedAssignmentPackets(assignment, currentTarget, item.packet_per_carton) ||
-            (assignment.production_done && nextTarget !== currentTarget)) {
+            ((assignment.production_done || assignment.surplus_packets > 0) && nextTarget !== currentTarget)) {
           throw new BadRequestException('The updated packet target would conflict with recorded production.');
         }
         if (cartonGroups && (assignment.completed_packets > 0 || assignment.completed_cartons > 0) &&
@@ -515,15 +589,19 @@ export class ProductionService {
     }
   }
 
-  private async savePoTotals(tenantId: string, poId: string, activity?: PurchaseOrderActivity) {
-    const po = await this.poModel.findOne({ tenant_id: tenantId, po_id: poId });
+  private async savePoTotals(
+    tenantId: string, poId: string, activity?: PurchaseOrderActivity, session?: ClientSession,
+  ) {
+    const orderQuery = this.poModel.findOne({ tenant_id: tenantId, po_id: poId });
+    const po = await (session ? orderQuery.session(session) : orderQuery);
     if (!po) return;
 
-    const activeAssignments = await this.assignmentModel.find({
+    const assignmentsQuery = this.assignmentModel.find({
       tenant_id: tenantId,
       po_id: poId,
       status: { $ne: 'CANCELLED' },
     });
+    const activeAssignments = await (session ? assignmentsQuery.session(session) : assignmentsQuery);
 
     let totalAssigned = 0;
     let totalCompleted = 0;
@@ -580,7 +658,8 @@ export class ProductionService {
     }
     if (activity) po.activity.push(activity);
     po.markModified('items');
-    await po.save();
+    if (session) await po.save({ session });
+    else await po.save();
   }
 }
 

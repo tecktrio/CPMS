@@ -77,11 +77,11 @@ export class EmailService {
       text: `Your password reset code for CPMS account (${userName || 'user'}) is: ${otpCode}. This code will expire in 10 minutes.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-          <h2 style="color: #0F766E; text-align: center;">Reset Your Password</h2>
+          <h2 style="color: #104D2A; text-align: center;">Reset Your Password</h2>
           <p>${greeting}</p>
           <p>${accountNotice} Please use the verification code below to proceed:</p>
           <div style="text-align: center; margin: 25px 0;">
-            <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #0F766E; background: #f0fdfa; padding: 10px 20px; border-radius: 6px; display: inline-block; border: 1px solid #99f6e4;">${otpCode}</span>
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #104D2A; background: #e7f5eb; padding: 10px 20px; border-radius: 6px; display: inline-block; border: 1px solid #99f6e4;">${otpCode}</span>
           </div>
           <p style="color: #666; font-size: 13px;">This code will expire in 10 minutes. If you did not request a password reset, you can safely ignore this email.</p>
         </div>
@@ -127,7 +127,7 @@ export class EmailService {
       text: `Here are the usernames assigned to your email (${toEmail}):\n${usernames.join('\n')}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 8px;">
-          <h2 style="color: #0F766E; text-align: center;">Your CPMS Usernames</h2>
+          <h2 style="color: #104D2A; text-align: center;">Your CPMS Usernames</h2>
           <p>Hello,</p>
           <p>We received a request to look up the username(s) associated with this email address:</p>
           <ul style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 30px;">

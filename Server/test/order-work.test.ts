@@ -10,6 +10,7 @@ import { ItemAssignmentStage, OrderWorkService } from '../src/modules/purchase-o
 import { DepartmentsService } from '../src/modules/departments/departments.service';
 import { AssignmentStaffService } from '../src/modules/production/assignment-staff.service';
 import { ProductionService } from '../src/modules/production/production.service';
+import { StoreRoomsService } from '../src/modules/store-rooms/store-rooms.service';
 
 function query<T>(data: T) {
   return {
@@ -178,7 +179,7 @@ test('production progress cannot change another supervisor’s assignment', asyn
       assert.equal(filter.supervisor_user_id, 'other-user');
       return null;
     },
-  } as never, null, null);
+  } as never, null, null, null);
   await assert.rejects(
     service.updateProgress('tenant', 'assignment', 'other-user', { completed_cartons: 3 }),
     NotFoundException,
@@ -292,6 +293,7 @@ test('progress history records each quantity change once on the assignment', asy
     { findOne: async () => record } as never,
     { exists: async () => true, findOne: async () => null } as never,
     null,
+    null,
   );
   await service.updateProgress('tenant', 'assignment', 'my-user', { completed_cartons: 2 });
   await service.updateProgress('tenant', 'assignment', 'my-user', { completed_cartons: 2 });
@@ -320,7 +322,7 @@ test('supervisor progress records individual packets and completes a partial car
   const service = new ProductionService({
     findOne: async () => record,
     find: async () => [record],
-  } as never, { findOne: async () => po } as never, null);
+  } as never, { findOne: async () => po } as never, null, null);
 
   await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', {
     remaining_packets: 20,
@@ -340,6 +342,79 @@ test('supervisor progress records individual packets and completes a partial car
   assert.equal(record.completed_cartons, 2);
   assert.equal(record.production_done, true);
   assert.deepEqual(record.progress_history.map((entry) => entry.completed_packets), [1, 19]);
+});
+
+test('surplus becomes available as room stock once, while the PO keeps its assigned quantity', async () => {
+  const session = {};
+  const scoped = <T>(value: T) => ({
+    session(activeSession: unknown) {
+      assert.equal(activeSession, session);
+      return Promise.resolve(value);
+    },
+    then(resolve: (result: T) => unknown) {
+      return Promise.resolve(value).then(resolve);
+    },
+  });
+  const item = { ...order.items[0], cartons: 2, packet_per_carton: 10, completed_cartons: 0 };
+  const record = {
+    ...assignment, assigned_cartons: 2, assigned_packets: 20, completed_packets: 0,
+    completed_cartons: 0, production_done: false, progress_history: [],
+    surplus_packets: 0, surplus_store_room_id: undefined,
+    async save(options?: { session: unknown }) {
+      if (this.production_done) assert.equal(options?.session, session);
+    },
+  };
+  const po = {
+    ...order, items: [item], activity: [], markModified() {},
+    async save(options?: { session: unknown }) {
+      if (record.production_done) assert.equal(options?.session, session);
+    },
+  };
+  const room = {
+    store_room_id: 'cold-room', room_name: 'Cold Room', divisions: [],
+    items: [{ item_id: item.item_id, quantity: 3, division: '' }], item_ids: [item.item_id],
+    async save(options: { session: unknown }) { assert.equal(options.session, session); },
+  };
+  const rooms = new StoreRoomsService({
+    findOne(filter) {
+      assert.equal(filter.tenant_id, 'tenant');
+      assert.deepEqual(filter.is_active, { $ne: false });
+      return scoped(filter.store_room_id === room.store_room_id ? room : null);
+    },
+  } as never, null);
+  const service = new ProductionService({
+    findOne: () => scoped(record),
+    find: () => scoped([record]),
+  } as never, {
+    findOne: () => scoped(po),
+    db: { transaction: (callback) => callback(session) },
+  } as never, null, rooms);
+
+  const progress = { remaining_packets: 0, surplus_packets: 5, expected_assigned_packets: 20 };
+  await service.updateProgress('tenant', 'assignment', 'my-user', progress);
+  assert.equal(record.completed_packets, 20);
+  assert.equal(record.surplus_packets, 5);
+  assert.equal(record.production_done, false);
+  assert.equal(room.items[0].quantity, 3);
+
+  const complete = { ...progress, mark_done: true };
+  await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', complete), BadRequestException);
+  await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', {
+    ...complete, surplus_store_room_id: 'unavailable',
+  }), NotFoundException);
+  assert.equal(record.production_done, false);
+  assert.equal(room.items[0].quantity, 3);
+
+  const deposit = { ...complete, surplus_store_room_id: 'cold-room' };
+  await service.updateProgress('tenant', 'assignment', 'my-user', deposit);
+  await service.updateProgress('tenant', 'assignment', 'my-user', deposit);
+  assert.equal(record.production_done, true);
+  assert.equal(record.surplus_store_room_id, room.store_room_id);
+  assert.equal(room.items[0].quantity, 8);
+  assert.equal(record.completed_packets, 20);
+  assert.equal(record.progress_history[0].completed_packets, 25);
+  assert.equal(item.completed_cartons, 2);
+  assert.equal(po.activity.filter((entry) => entry.action === 'Marked production done').length, 1);
 });
 
 test('QA history is written in the same update as the completion timestamp', async () => {
@@ -564,7 +639,7 @@ test('production is marked done only after every assigned carton is confirmed', 
   const service = new ProductionService({
     findOne: async (filter) => filter.assignment_id === first.assignment_id ? first : second,
     find: async () => [first, second],
-  } as never, { exists: async () => true, findOne: async () => po } as never, null);
+  } as never, { exists: async () => true, findOne: async () => po } as never, null, null);
 
   await assert.rejects(service.updateProgress('tenant', 'assignment', 'my-user', {
     completed_cartons: 2, mark_done: true,
@@ -725,7 +800,7 @@ test('packet assignments share an item target and combine partial progress acros
     findOne: async () => po,
   } as never, {
     requireMember: async (_tenant: string, _role: string, user: string) => ({ user_id: user, name: user }),
-  } as never);
+  } as never, null);
   const input = { po_id: 'po', item_id: 'first', supervisor_user_id: 'my-user', target_date: '2026-12-10' };
   const first = await service.createAssignment('tenant', 'manager', { ...input, assigned_packets: 4 });
   await assert.rejects(

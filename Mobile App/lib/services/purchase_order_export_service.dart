@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../core/theme/app_theme.dart';
 import '../providers/purchase_order_provider.dart';
 
 class PurchaseOrderExportService {
@@ -102,7 +103,7 @@ class PurchaseOrderExportService {
                         horizontal: 10, vertical: 4),
                     decoration: pw.BoxDecoration(
                       color: po.status.toUpperCase() == 'CONFIRMED'
-                          ? PdfColors.green50
+                          ? PdfColor.fromInt(AppTheme.brandGreenBg.toARGB32())
                           : (po.status.toUpperCase() == 'DRAFT'
                               ? PdfColors.grey100
                               : PdfColors.blue50),
@@ -110,7 +111,7 @@ class PurchaseOrderExportService {
                           const pw.BorderRadius.all(pw.Radius.circular(2)),
                       border: pw.Border.all(
                         color: po.status.toUpperCase() == 'CONFIRMED'
-                            ? PdfColors.green700
+                            ? PdfColor.fromInt(AppTheme.brandGreen.toARGB32())
                             : PdfColors.grey400,
                         width: 0.5,
                       ),
@@ -121,7 +122,7 @@ class PurchaseOrderExportService {
                         font: fontBold,
                         fontSize: 10,
                         color: po.status.toUpperCase() == 'CONFIRMED'
-                            ? PdfColors.green900
+                            ? PdfColor.fromInt(AppTheme.brandGreenDark.toARGB32())
                             : PdfColors.black,
                       ),
                     ),

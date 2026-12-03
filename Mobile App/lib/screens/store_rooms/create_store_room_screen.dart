@@ -528,7 +528,6 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
-                            color: Colors.white,
                             strokeWidth: 2,
                           ),
                         )

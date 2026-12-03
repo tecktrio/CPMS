@@ -222,7 +222,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2),
                       )
                     : Text(isEditing ? 'Update Customer' : 'Save Customer',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -442,12 +442,12 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           return Container(
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFFF0FDF4)
+                                  ? AppTheme.brandGreenBg
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: isSelected
-                                    ? const Color(0xFF16A34A)
+                                    ? AppTheme.successGreen
                                     : const Color(0xFFE2E8F0),
                               ),
                             ),
@@ -460,7 +460,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                               },
                               leading: CircleAvatar(
                                 backgroundColor: isSelected
-                                    ? const Color(0xFF16A34A)
+                                    ? AppTheme.successGreen
                                     : Colors.black,
                                 radius: 18,
                                 child: Text(

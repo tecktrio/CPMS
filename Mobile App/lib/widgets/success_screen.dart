@@ -93,13 +93,13 @@ class _SuccessScreenState extends State<SuccessScreen>
                   width: 112,
                   height: 112,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFDCFCE7),
+                    color: Color(0xFFD1F1DC),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.check_rounded,
                     size: 72,
-                    color: Color(0xFF15803D),
+                    color: AppTheme.brandGreen,
                   ),
                 ),
               ),

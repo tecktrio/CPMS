@@ -126,6 +126,13 @@ export class ProductionController {
     );
   }
 
+  @Get('surplus-destinations')
+  @RequirePermissions('permission.production.update')
+  @ApiOperation({ summary: 'List active cold rooms for production surplus' })
+  async surplusDestinations(@CurrentTenant() tenantId: string) {
+    return this.productionService.surplusDestinations(tenantId);
+  }
+
   @Delete('assignments/:id')
   @RequirePermissions('permission.production.delete')
   @ApiOperation({ summary: 'Cancel/remove a production assignment' })

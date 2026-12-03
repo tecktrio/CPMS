@@ -340,8 +340,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                 ),
                 const SizedBox(height: 20),
                 SignageEmbedBanner(
-                  url:
-                      'https://screen.bigburry.com?mirror_name=CPMS%20app%20banner',
                   isWide: isWide,
                   visible: !_enteredWorkspace,
                 ),

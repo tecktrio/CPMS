@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import {
   StoreRoom,
@@ -343,6 +343,13 @@ export class StoreRoomsService {
     return room;
   }
 
+  async productionSurplusDestinations(tenantId: string) {
+    return this.storeRoomModel.find({ tenant_id: tenantId, is_active: { $ne: false } })
+      .select({ _id: 0, store_room_id: 1, room_name: 1 })
+      .sort({ room_name: 1, room_code: 1 })
+      .lean();
+  }
+
   async addItem(
     tenantId: string,
     storeRoomId: string,
@@ -351,11 +358,14 @@ export class StoreRoomsService {
     quantity?: number,
     minCount?: number,
     divisionId?: string,
+    session?: ClientSession,
   ) {
-    const room = await this.storeRoomModel.findOne({
+    const roomQuery = this.storeRoomModel.findOne({
       tenant_id: tenantId,
       store_room_id: storeRoomId,
+      ...(session && { is_active: { $ne: false } }),
     });
+    const room = await (session ? roomQuery.session(session) : roomQuery);
     if (!room) throw new NotFoundException('Store room not found');
 
     const divisions = normalizeDivisions(room.divisions);
@@ -396,7 +406,8 @@ export class StoreRoomsService {
     }
 
     room.item_ids = Array.from(new Set(room.items.map((it) => it.item_id)));
-    await room.save();
+    if (session) await room.save({ session });
+    else await room.save();
     return room;
   }
 

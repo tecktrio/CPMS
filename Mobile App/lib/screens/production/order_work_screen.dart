@@ -457,20 +457,33 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final production = context.read<ProductionProvider>();
     final assigned = _count(assignment, 'assigned_packets');
     if (assigned <= 0) return;
-    var completed = _completedPackets(assignment);
+    final initialSurplus = _count(assignment, 'surplus_packets');
+    var completed = _completedPackets(assignment) + initialSurplus;
     final field = TextEditingController(text: '$completed');
     var done = assignment['production_done'] == true;
     var saving = false;
     String? error;
+    String? surplusStoreRoomId;
+    Future<List<WorkRecord>>? destinations;
+    Future<List<WorkRecord>> loadDestinations() async =>
+        workRecords(await _api.get(ApiConstants.productionSurplusDestinations));
     final route = MaterialPageRoute<void>(
       builder: (_) => StatefulBuilder(
         builder: (pageContext, update) {
           void changeCompleted(int value) {
             update(() {
-              completed = value.clamp(0, assigned);
+              completed = value.clamp(0, 9007199254740991);
+              if (completed > assigned) {
+                destinations ??= loadDestinations();
+              } else {
+                surplusStoreRoomId = null;
+              }
               if (field.text != '$completed') field.text = '$completed';
             });
           }
+
+          final surplus = (completed - assigned).clamp(0, completed);
+          if (surplus > 0 && !done) destinations ??= loadDestinations();
 
           Future<void> save({required bool markDone}) async {
             update(() {
@@ -479,8 +492,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             });
             final saved = await production.updateProgress(
               assignmentId: workText(assignment, 'assignment_id'),
-              remainingPackets: assigned - completed,
+              remainingPackets: (assigned - completed).clamp(0, assigned),
               markDone: markDone,
+              surplusPackets: surplus > 0 || initialSurplus > 0 ? surplus : null,
+              surplusStoreRoomId:
+                  markDone && surplus > 0 ? surplusStoreRoomId : null,
+              expectedAssignedPackets:
+                  surplus > 0 || initialSurplus > 0 ? assigned : null,
             );
             if (saved && mounted) await _refresh();
             if (!pageContext.mounted) return;
@@ -553,7 +571,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 if (value.isEmpty) {
                                   update(() {});
                                 } else {
-                                  changeCompleted(int.tryParse(value) ?? assigned);
+                                  final quantity = int.tryParse(value);
+                                  if (quantity != null) changeCompleted(quantity);
+                                  else update(() {});
                                 }
                               },
                             ),
@@ -561,13 +581,62 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           const SizedBox(width: 8),
                           IconButton.outlined(
                             tooltip: 'Increase completed packets',
-                            onPressed: saving || done || completed >= assigned
+                            onPressed: saving || done
                                 ? null
                                 : () => changeCompleted(completed + 1),
                             icon: const Icon(Icons.add),
                           ),
                         ],
                       ),
+                      if (surplus > 0 && !done) ...[
+                        const SizedBox(height: 16),
+                        FutureBuilder<List<WorkRecord>>(
+                          future: destinations,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState != ConnectionState.done) {
+                              return const LinearProgressIndicator(
+                                semanticsLabel: 'Loading cold rooms',
+                              );
+                            }
+                            if (snapshot.hasError) {
+                              return TextButton(
+                                onPressed: () => update(() {
+                                  destinations = loadDestinations();
+                                }),
+                                child: const Text('Retry loading cold rooms'),
+                              );
+                            }
+                            final rooms = snapshot.data ?? const [];
+                            if (rooms.isEmpty) {
+                              return const Text(
+                                'No active cold rooms are available for the extra packets.',
+                              );
+                            }
+                            return DropdownButtonFormField<String>(
+                              initialValue: surplusStoreRoomId,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Cold room for extra packets',
+                              ),
+                              items: [
+                                for (final room in rooms)
+                                  DropdownMenuItem(
+                                    value: workText(room, 'store_room_id'),
+                                    child: Text(
+                                      workText(room, 'room_name'),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: saving
+                                  ? null
+                                  : (value) => update(() {
+                                      surplusStoreRoomId = value;
+                                    }),
+                            );
+                          },
+                        ),
+                      ],
                       if (saving) ...[
                         const SizedBox(height: 12),
                         const LinearProgressIndicator(),
@@ -587,12 +656,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 ),
                 if (!done)
                   OutlinedButton(
-                    onPressed: saving || field.text.isEmpty ? null : () => save(markDone: false),
+                    onPressed: saving || int.tryParse(field.text) == null
+                        ? null
+                        : () => save(markDone: false),
                     child: const Text('Save progress'),
                   ),
                 FilledButton(
                   onPressed:
-                      saving || done || field.text.isEmpty || completed != assigned
+                      saving || done || int.tryParse(field.text) == null ||
+                          completed < assigned || (surplus > 0 && surplusStoreRoomId == null)
                       ? null
                       : () => save(markDone: true),
                   child: const Text('Mark production done'),
@@ -1016,7 +1088,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final status = workStatus(order['status'] ?? '');
     final color = switch (status) {
       'confirmed' => const Color(0xff9a4700),
-      'scheduled' => const Color(0xff087558),
+      'scheduled' => const Color(0xff065841),
       _ => const Color(0xff50627a),
     };
     return _planningBadge(status, color);
@@ -1065,7 +1137,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                         : '$number Overview / ${workText(item, 'item_name')}',
                   ),
                 if (stage != null)
-                  _planningBadge(stage.pageTitle, const Color(0xff087558)),
+                  _planningBadge(stage.pageTitle, const Color(0xff065841)),
               ],
             ),
           ),
@@ -1264,7 +1336,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               borderRadius: BorderRadius.circular(4),
               backgroundColor: const Color(0xffedf2f7),
               color: metric.complete
-                  ? const Color(0xff099368)
+                  ? const Color(0xff076B4C)
                   : const Color(0xffad580e),
               value: metric.fraction,
             ),
@@ -1514,7 +1586,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                _planningBadge(stage, const Color(0xff087558)),
+                _planningBadge(stage, const Color(0xff065841)),
               ],
             ),
             const SizedBox(height: 6),
@@ -1580,7 +1652,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             _remainingPackets(item) < _productionPacketTarget(item),
       _ => item['${stage.staffKey}_assignment'] != null,
     };
-    const green = Color(0xff098462);
+    const green = Color(0xff07634A);
     const muted = Color(0xff657790);
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1620,9 +1692,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       child: OutlinedButton(
         onPressed: () => setState(() => _assignmentStage = stage),
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xffeafaf3),
+          backgroundColor: const Color(0xffE0F2E9),
           foregroundColor: green,
-          side: const BorderSide(color: Color(0xffa5ecd0)),
+          side: const BorderSide(color: Color(0xff95DBBE)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -1799,7 +1871,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       title: packing
           ? 'Packing Carton Assignments'
           : 'Exporter Carton Assignments',
-      indicator: const Color(0xff087558),
+      indicator: const Color(0xff065841),
       status: '$count of $total cartons ${label.toLowerCase()}',
       action: editable
           ? OutlinedButton(
@@ -2071,7 +2143,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   Widget _line(WorkRecord order, WorkRecord item, bool editable) {
     final assignments = workRecords(item['assignments']);
     final theme = Theme.of(context);
-    final accent = DepartmentWorkspace.supervisor.color;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2094,7 +2165,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           const SizedBox(height: 14),
           _SupervisorPacketProgress(
             assigned: _count(assignment, 'assigned_packets'),
-            completed: _completedPackets(assignment),
+            completed: _completedPackets(assignment) + _count(assignment, 'surplus_packets'),
             done: assignment['production_done'] == true,
           ),
           if (item['carton_groups'] != null && assignment['assigned_carton_groups'] != null) ...[
@@ -2127,7 +2198,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   )
                 else
                   FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(foregroundColor: accent),
                     onPressed: () => _progress(order, item, assignment),
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Update production'),
@@ -2577,8 +2647,9 @@ class _SupervisorPacketProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (assigned <= 0) return const Text('Packet count unavailable');
-    final accent = done ? const Color(0xff087558) : DepartmentWorkspace.supervisor.color;
-    final hundredths = completed * 10000 ~/ assigned;
+    final accent = done ? const Color(0xff065841) : DepartmentWorkspace.supervisor.color;
+    final surplus = (completed - assigned).clamp(0, completed);
+    final hundredths = (completed * 10000.0 / assigned).truncateToDouble();
     final percentage = hundredths == 0 && completed > 0
         ? '<0.01'
         : NumberFormat('0.##').format(hundredths / 100);
@@ -2611,13 +2682,23 @@ class _SupervisorPacketProgress extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         LinearProgressIndicator(
-          value: completed / assigned,
+          value: surplus > 0 ? assigned / completed : completed / assigned,
           minHeight: 6,
           borderRadius: BorderRadius.circular(8),
           color: accent,
-          backgroundColor: accent.withValues(alpha: 0.14),
+          backgroundColor:
+              surplus > 0 ? AppTheme.dangerRed : accent.withValues(alpha: 0.14),
+          trackGap: surplus > 0 ? 0 : null,
           semanticsLabel: countLabel,
+          semanticsValue: surplus > 0 ? '100' : null,
         ),
+        if (surplus > 0) ...[
+          const SizedBox(height: 6),
+          Text(
+            surplus == 1 ? '1 extra packet' : '$surplus extra packets',
+            style: theme.textTheme.labelMedium?.copyWith(color: AppTheme.dangerRed),
+          ),
+        ],
       ],
     );
   }
@@ -2980,11 +3061,11 @@ class _DepartmentItemCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xffe2faee),
-                  border: Border.all(color: const Color(0xffafeacc)),
+                  color: const Color(0xffD6F0E3),
+                  border: Border.all(color: const Color(0xff9EDBBC)),
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: Icon(icon, color: Color(0xff145034), size: 18),
+                child: Icon(icon, color: Color(0xff103E29), size: 18),
               ),
               title: Text(
                 workText(item, 'item_name'),
@@ -3032,7 +3113,7 @@ class _PlanningProgress {
   int get percent => complete ? 100 : (fraction * 100).floor().clamp(0, 99);
 
   Color get color => complete
-      ? const Color(0xff098462)
+      ? const Color(0xff07634A)
       : value > 0
       ? const Color(0xff89401c)
       : const Color(0xff8295af);

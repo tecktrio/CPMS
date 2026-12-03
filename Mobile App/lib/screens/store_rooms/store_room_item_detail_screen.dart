@@ -493,7 +493,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                   value: 'edit_min',
                   child: Row(
                     children: [
-                      Icon(Icons.notifications_active_outlined, size: 18, color: Color(0xFF16A34A)),
+                      Icon(Icons.notifications_active_outlined, size: 18, color: AppTheme.successGreen),
                       SizedBox(width: 10),
                       Text('Set Minimum Alert'),
                     ],
@@ -624,7 +624,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
+                                    color: const Color(0xFFD1F1DC),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -632,7 +632,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF16A34A),
+                                      color: AppTheme.successGreen,
                                     ),
                                   ),
                                 ),
@@ -714,15 +714,15 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: AppTheme.brandGreenBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(color: AppTheme.brandGreenBorder),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.check_circle_outline,
-                          color: Color(0xFF16A34A),
+                          color: AppTheme.successGreen,
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -732,7 +732,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF166534),
+                              color: Color(0xFF114E29),
                             ),
                           ),
                         ),
@@ -1140,7 +1140,7 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF14532D),
+                                    color: AppTheme.brandGreenDark,
                                   ),
                                 ),
                               ],

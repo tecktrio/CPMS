@@ -7,7 +7,7 @@ import 'signage_embed_stub.dart'
     if (dart.library.js_interop) 'signage_embed_web.dart';
 
 const String defaultSignageBannerUrl =
-    'https://screen.bigburry.com?mirror_name=CPMS%20app%20banner';
+    'https://screen.bigburry.com?mirror_id=6b0297693f459479cd863710';
 
 class SignageEmbedBanner extends StatefulWidget {
   final String url;

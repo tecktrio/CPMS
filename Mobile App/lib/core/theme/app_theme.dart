@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Brand Dark Green & Emerald palette
-  static const Color darkGreen = Color(0xFF14532D);        // Rich, elegant dark green (buttons, active states)
-  static const Color brandGreen = Color(0xFF15803D);       // Medium dark green
-  static const Color brandGreenDark = Color(0xFF14532D);   // Primary dark green
-  static const Color brandGreenLight = Color(0xFF22C55E);  // Vibrant emerald green
-  static const Color brandGreenBg = Color(0xFFF0FDF4);     // Soft pastel green background
-  static const Color brandGreenBorder = Color(0xFFBBF7D0); // Subtle green border
+  static const Color brandGreenDark = Color(0xFF0E3820);
+  static const Color brandGreen = Color(0xFF104D2A);
+  static const Color brandGreenLight = Color(0xFF168447);
+  static const Color brandGreenBg = Color(0xFFE7F5EB);
+  static const Color brandGreenBorder = Color(0xFFA9E5BC);
 
   // Legacy compatibility aliases
-  static const Color primaryTeal = Color(0xFF14532D);
-  static const Color primaryLight = Color(0xFF15803D);
-  static const Color accentGreen = Color(0xFF15803D);
-  static const Color accentCyan = Color(0xFF15803D);
+  static const Color darkGreen = brandGreenDark;
+  static const Color primaryTeal = brandGreenDark;
+  static const Color primaryLight = brandGreen;
+  static const Color accentGreen = brandGreen;
+  static const Color accentCyan = brandGreen;
   static const Color coldBlue = Color(0xFF0284C7);
-  static const Color coldSurface = Color(0xFFF0FDF4);
+  static const Color coldSurface = brandGreenBg;
   static const Color alertAmber = Color(0xFFD97706);
   static const Color dangerRed = Color(0xFFDC2626);
-  static const Color successGreen = Color(0xFF15803D);
+  static const Color successGreen = Color(0xFF126233);
 
   static const Color workspaceCanvas = Color(0xFFF5F8F6);
   static const Color workspaceBorder = Color(0xFFDFE8E2);
@@ -49,6 +48,8 @@ class AppTheme {
         onPrimary: Colors.white,
         secondary: brandGreen,
         onSecondary: Colors.white,
+        secondaryContainer: brandGreenBg,
+        onSecondaryContainer: brandGreenDark,
         surface: Colors.white,
         error: dangerRed,
       ),
@@ -76,8 +77,10 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: brandGreen,
-          foregroundColor: Colors.white,
+          // Filled and tonal buttons share this theme. Their colors come
+          // from the matching foreground and background in the color scheme.
+          disabledBackgroundColor: const Color(0xFFE2E8F0),
+          disabledForegroundColor: const Color(0xFF475569),
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -185,6 +188,8 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: brandGreen,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFFE2E8F0),
+          disabledForegroundColor: const Color(0xFF475569),
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const StadiumBorder(), // Fully oval / stadium pill shape

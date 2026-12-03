@@ -100,7 +100,7 @@ class UserProfileAvatar extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Profile picture updated successfully!'),
-              backgroundColor: Color(0xFF0D9488),
+              backgroundColor: Color(0xFF0A665E),
             ),
           );
         } else {

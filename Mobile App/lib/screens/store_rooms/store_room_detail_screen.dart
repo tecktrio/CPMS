@@ -1465,14 +1465,14 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                               width: 34,
                                               height: 34,
                                               decoration: BoxDecoration(
-                                                color: isOrange ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
+                                                color: isOrange ? const Color(0xFFFEF3C7) : const Color(0xFFD1F1DC),
                                                 borderRadius: BorderRadius.circular(8),
                                               ),
                                               alignment: Alignment.center,
                                               child: Icon(
                                                 Icons.description_outlined,
                                                 size: 18,
-                                                color: isOrange ? const Color(0xFFD97706) : const Color(0xFF16A34A),
+                                                color: isOrange ? const Color(0xFFD97706) : AppTheme.successGreen,
                                               ),
                                             ),
                                             const SizedBox(width: 12),
@@ -1929,16 +1929,16 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF0FDF4),
+                                  color: AppTheme.brandGreenBg,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                                  border: Border.all(color: AppTheme.brandGreenBorder),
                                 ),
                                 child: Text(
                                   item.specification,
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF15803D),
+                                    color: AppTheme.brandGreen,
                                   ),
                                 ),
                               ),
@@ -1962,7 +1962,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
+                                    color: const Color(0xFFD1F1DC),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: const Text(
@@ -1970,7 +1970,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF16A34A),
+                                      color: AppTheme.successGreen,
                                     ),
                                   ),
                                 )
@@ -2346,7 +2346,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(
                       'Save to ${widget.room.roomName}',

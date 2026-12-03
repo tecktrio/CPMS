@@ -650,7 +650,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       return const CpmsLoadingView();
     }
     return RefreshIndicator(
-      color: const Color(0xFF047857),
+      color: const Color(0xFF045940),
       onRefresh: _loadInitialData,
       child: Center(
         child: ConstrainedBox(
@@ -1340,7 +1340,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     _settingsProfileTag(
                       Icons.people_outline,
                       deptName,
-                      const Color(0xFF00885C),
+                      const Color(0xFF006440),
                     ),
                   ],
                 )
@@ -1377,7 +1377,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     const Icon(
                       Icons.badge_outlined,
                       size: 14,
-                      color: Color(0xFF16A34A),
+                      color: AppTheme.successGreen,
                     ),
                     const SizedBox(width: 5),
                     Expanded(
@@ -1388,7 +1388,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF16A34A),
+                          color: AppTheme.successGreen,
                         ),
                       ),
                     ),
@@ -1753,7 +1753,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
                         ),
                       )
                     : const Text(
@@ -1776,7 +1775,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         style: ElevatedButton.styleFrom(
           backgroundColor: Color(wide ? 0xFFFFEBEB : 0xFFFFE4E6),
           side: wide ? const BorderSide(color: Color(0xFFFFD2D2)) : null,
-          foregroundColor: Color(wide ? 0xFFFF3C3C : 0xFFBE123C),
+          foregroundColor: const Color(0xFFBE123C),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(wide ? 12 : 4),
@@ -2409,10 +2408,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                   vertical: isWide ? 8 : 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8FDF2),
+                  color: const Color(0xFFDCF5E7),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: const Color(0xFFBBF7D0),
+                    color: AppTheme.brandGreenBorder,
                     width: 1.2,
                   ),
                 ),
@@ -2422,7 +2421,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     Icon(
                       Icons.tune_rounded,
                       size: isWide ? 16 : 14,
-                      color: const Color(0xFF16A34A),
+                      color: AppTheme.successGreen,
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -2430,7 +2429,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       style: TextStyle(
                         fontSize: isWide ? 13 : 11.5,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF16A34A),
+                        color: AppTheme.successGreen,
                       ),
                     ),
                   ],
@@ -2502,8 +2501,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     switch (item.iconType.toLowerCase()) {
       case 'safety':
         icon = Icons.verified_user_outlined;
-        iconColor = const Color(0xFF16A34A);
-        bgColor = const Color(0xFFF0FDF4);
+        iconColor = AppTheme.successGreen;
+        bgColor = AppTheme.brandGreenBg;
         break;
       case 'medical':
         icon = Icons.medical_services_outlined;
@@ -2514,7 +2513,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 'phone':
         icon = Icons.support_agent_rounded;
         iconColor = AppTheme.brandGreen;
-        bgColor = const Color(0xFFF0FDFA);
+        bgColor = const Color(0xFFE7F5EE);
         break;
       case 'security':
       case 'warning':
@@ -2594,7 +2593,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               width: isWide ? 44 : 38,
               height: isWide ? 44 : 38,
               decoration: const BoxDecoration(
-                color: Color(0xFF14532D),
+                color: AppTheme.brandGreenDark,
                 shape: BoxShape.circle,
               ),
               child: Icon(

@@ -197,14 +197,14 @@ class _UpdateUserDepartmentsScreenState
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: const Color(0xFFD1F1DC),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.manage_accounts_outlined,
                         size: 24,
-                        color: Color(0xFF16A34A),
+                        color: AppTheme.successGreen,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -384,7 +384,7 @@ class _UpdateUserDepartmentsScreenState
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: _selectedDepartmentId != null
-                          ? const Color(0xFF064E3B)
+                          ? const Color(0xFF043A2B)
                           : Colors.black,
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -451,12 +451,12 @@ class _UpdateUserDepartmentsScreenState
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFF0FDF4)
+                          ? AppTheme.brandGreenBg
                           : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF064E3B)
+                            ? const Color(0xFF043A2B)
                             : const Color(0xFFE2E8F0),
                         width: isSelected ? 1.5 : 1.0,
                       ),
@@ -488,7 +488,7 @@ class _UpdateUserDepartmentsScreenState
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                         color: isSelected
-                                            ? const Color(0xFF064E3B)
+                                            ? const Color(0xFF043A2B)
                                             : Colors.black,
                                       ),
                                     ),
@@ -512,12 +512,12 @@ class _UpdateUserDepartmentsScreenState
                                 height: 22,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFF064E3B)
+                                      ? const Color(0xFF043A2B)
                                       : Colors.white,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFF064E3B)
+                                        ? const Color(0xFF043A2B)
                                         : const Color(0xFFCBD5E1),
                                     width: 1.5,
                                   ),
@@ -563,7 +563,6 @@ class _UpdateUserDepartmentsScreenState
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : Text(

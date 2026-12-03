@@ -637,7 +637,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF0FDFA),
+                                  color: const Color(0xFFE7F5EE),
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
                                       color: AppTheme.brandGreenBorder),

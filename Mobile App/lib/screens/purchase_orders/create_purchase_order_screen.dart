@@ -313,7 +313,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Text('Save Customer', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
@@ -811,7 +811,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDFA),
+                        color: const Color(0xFFE7F5EE),
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: AppTheme.brandGreenBorder),
                       ),
@@ -958,16 +958,16 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF0FDF4),
+                                          color: AppTheme.brandGreenBg,
                                           borderRadius: BorderRadius.circular(4),
-                                          border: Border.all(color: const Color(0xFFBBF7D0)),
+                                          border: Border.all(color: AppTheme.brandGreenBorder),
                                         ),
                                         child: Text(
                                           it.specification,
                                           style: const TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFF15803D),
+                                            color: AppTheme.brandGreen,
                                           ),
                                         ),
                                       ),
@@ -2550,7 +2550,6 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
                                   strokeWidth: 2,
                                 ),
                               )

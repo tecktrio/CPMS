@@ -407,6 +407,9 @@ export class PurchaseOrdersService {
       const next = minimums[index] + throughThisAssignment - distributed;
       distributed = throughThisAssignment;
       const entry = progress[index];
+      if (assignment.surplus_packets > 0 && next !== entry.target) {
+        throw new BadRequestException('A supervisor target with recorded surplus cannot be resized.');
+      }
       const complete = entry.completed === next;
       assignment.assigned_cartons = 0;
       assignment.assigned_carton_groups = undefined;

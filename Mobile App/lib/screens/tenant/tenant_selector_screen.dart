@@ -183,14 +183,14 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           width: 76,
           height: 76,
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
+            color: AppTheme.brandGreenBg,
             shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFBBF7D0), width: 2),
+            border: Border.all(color: AppTheme.brandGreenBorder, width: 2),
           ),
           child: const Icon(
             Icons.domain_verification_rounded,
             size: 38,
-            color: Color(0xFF16A34A),
+            color: AppTheme.successGreen,
           ),
         ),
         const SizedBox(height: 20),
@@ -313,7 +313,6 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
                     ),
                   )
                 : const Icon(Icons.refresh_rounded, size: 20),
@@ -389,10 +388,10 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: AppTheme.brandGreenBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.business_rounded, color: Color(0xFF16A34A), size: 22),
+                child: const Icon(Icons.business_rounded, color: AppTheme.successGreen, size: 22),
               ),
               title: Text(
                 t.companyName,

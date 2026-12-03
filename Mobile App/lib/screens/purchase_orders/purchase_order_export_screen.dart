@@ -375,8 +375,8 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                 _buildFormatCard(
                   format: ExportFormat.csv,
                   icon: Icons.table_chart_outlined,
-                  iconBg: const Color(0xFFECFDF5),
-                  iconColor: const Color(0xFF047857),
+                  iconBg: const Color(0xFFE2F5EB),
+                  iconColor: const Color(0xFF045940),
                   title: 'CSV Spreadsheet (.csv)',
                   subtitle:
                       'Comma-separated spreadsheet format for Excel, Google Sheets, or ERP integration.',
@@ -438,7 +438,6 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                                     width: 20,
                                     height: 20,
                                     child: CircularProgressIndicator(
-                                      color: Colors.white,
                                       strokeWidth: 2,
                                     ),
                                   )
@@ -478,7 +477,6 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
-                                color: Colors.white,
                                 strokeWidth: 2,
                               ),
                             )

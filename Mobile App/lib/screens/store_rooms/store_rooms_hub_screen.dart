@@ -39,7 +39,7 @@ class StoreRoomsHubScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FDFA),
+              color: const Color(0xFFE7F5EE),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppTheme.brandGreenBorder),
             ),

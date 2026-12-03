@@ -83,6 +83,12 @@ export class ProductionAssignment {
   @Prop({ type: Number, min: 0 })
   completed_packets?: number;
 
+  @Prop({ type: Number, min: 0 })
+  surplus_packets?: number;
+
+  @Prop({ type: String })
+  surplus_store_room_id?: string;
+
   @Prop({ type: Boolean })
   production_done?: boolean;
 

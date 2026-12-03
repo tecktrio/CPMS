@@ -477,7 +477,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: hasAnySelected
-                                        ? const Color(0xFF10B981)
+                                        ? const Color(0xFF087451)
                                         : const Color(0xFF94A3B8),
                                   ),
                                 ),
@@ -619,7 +619,6 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
                           ),
                         )
                       : Row(

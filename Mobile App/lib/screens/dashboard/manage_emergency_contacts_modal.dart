@@ -194,7 +194,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                         style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF064E3B),
+                                          color: Color(0xFF043A2B),
                                         ),
                                       ),
                                     ],
@@ -257,9 +257,9 @@ class ManageEmergencyContactsModal extends StatelessWidget {
     switch (iconType.toLowerCase()) {
       case 'safety':
         return {
-          'icon': const Color(0xFF16A34A),
-          'bg': const Color(0xFFF0FDF4),
-          'border': const Color(0xFFDCFCE7),
+          'icon': AppTheme.successGreen,
+          'bg': AppTheme.brandGreenBg,
+          'border': const Color(0xFFD1F1DC),
         };
       case 'medical':
         return {
@@ -271,8 +271,8 @@ class ManageEmergencyContactsModal extends StatelessWidget {
       case 'phone':
         return {
           'icon': AppTheme.brandGreen,
-          'bg': const Color(0xFFF0FDFA),
-          'border': const Color(0xFFCCFBF1),
+          'bg': const Color(0xFFE7F5EE),
+          'border': const Color(0xFFBCECDF),
         };
       case 'security':
       case 'warning':
@@ -313,7 +313,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
+              backgroundColor: AppTheme.dangerRed,
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -527,7 +527,6 @@ class _EmergencyContactFormDialogState
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
                   ),
                 )
               : Text(isEditing ? 'Save Changes' : 'Add Contact'),

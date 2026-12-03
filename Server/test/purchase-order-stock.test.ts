@@ -104,6 +104,7 @@ test('supervisor allocation cannot exceed the number of cartons that still need 
     { find: async () => [] } as never,
     { findOne: async () => ({ po_id: 'po', items: [ordered] }) } as never,
     { requireMember: async () => ({ user_id: 'supervisor', name: 'Supervisor' }) } as never,
+    null,
   );
   await assert.rejects(service.createAssignment('tenant', 'planner', {
     po_id: 'po',

@@ -787,7 +787,6 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                             height: 16,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              color: Colors.white,
                                             ),
                                           )
                                         : const Row(

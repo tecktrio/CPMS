@@ -1,4 +1,4 @@
-import { IsBoolean, IsDateString, IsNotEmpty, IsInt, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsDateString, IsNotEmpty, IsInt, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateProductionAssignmentDto {
@@ -51,6 +51,25 @@ export class UpdateProgressDto {
   @Min(0)
   @IsOptional()
   remaining_packets?: number;
+
+  @ApiPropertyOptional({ description: 'Packets produced above the assigned quantity', minimum: 0 })
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  @IsOptional()
+  surplus_packets?: number;
+
+  @ApiPropertyOptional({ description: 'Assigned packet target shown when the supervisor entered the surplus' })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  expected_assigned_packets?: number;
+
+  @ApiPropertyOptional({ description: 'Cold room receiving the surplus when marking production done' })
+  @IsString()
+  @IsNotEmpty()
+  @IsOptional()
+  surplus_store_room_id?: string;
 
   @IsOptional()
   @IsBoolean()

@@ -6,16 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'signage_embed_banner.dart' show defaultSignageBannerUrl;
+
 class FullScreenSignageScreen extends StatefulWidget {
   final String url;
 
   const FullScreenSignageScreen({
     super.key,
-    this.url = 'https://screen.bigburry.com?mirror_name=CPMS%20app%20banner',
+    this.url = defaultSignageBannerUrl,
   });
 
   static Future<void> open(BuildContext context, {String? url}) async {
-    final targetUrl = url ?? 'https://screen.bigburry.com?mirror_name=CPMS%20app%20banner';
+    final targetUrl = url ?? defaultSignageBannerUrl;
     if (kIsWeb) {
       final uri = Uri.parse(targetUrl);
       if (await canLaunchUrl(uri)) {
@@ -150,7 +152,7 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
               right: 0,
               child: const LinearProgressIndicator(
                 backgroundColor: Colors.transparent,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF22C55E)),
+                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.brandGreenLight),
                 minHeight: 3,
               ),
             ),

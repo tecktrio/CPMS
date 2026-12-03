@@ -905,12 +905,12 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: room.isActive
-                              ? const Color(0xFFF0FDF4)
+                              ? AppTheme.brandGreenBg
                               : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: room.isActive
-                                ? const Color(0xFFBBF7D0)
+                                ? AppTheme.brandGreenBorder
                                 : const Color(0xFFE2E8F0),
                           ),
                         ),
@@ -920,7 +920,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: room.isActive
-                                ? const Color(0xFF15803D)
+                                ? AppTheme.brandGreen
                                 : const Color(0xFF64748B),
                           ),
                         ),

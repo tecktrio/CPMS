@@ -268,13 +268,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
   Color _getStatusBg(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFFF0FDF4);
+        return AppTheme.brandGreenBg;
       case 'IN_PRODUCTION':
         return const Color(0xFFFFFBEB);
       case 'SHIPPED':
         return const Color(0xFFEFF6FF);
       case 'DELIVERED':
-        return const Color(0xFFECFDF5);
+        return const Color(0xFFE2F5EB);
       case 'CANCELLED':
         return const Color(0xFFFEF2F2);
       case 'DRAFT':
@@ -286,13 +286,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
   Color _getStatusBorder(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFFBBF7D0);
+        return AppTheme.brandGreenBorder;
       case 'IN_PRODUCTION':
         return const Color(0xFFFDE68A);
       case 'SHIPPED':
         return AppTheme.brandGreenBorder;
       case 'DELIVERED':
-        return const Color(0xFFA7F3D0);
+        return const Color(0xFF97DFB8);
       case 'CANCELLED':
         return const Color(0xFFFECACA);
       case 'DRAFT':
@@ -304,13 +304,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
   Color _getStatusTextColor(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFF16A34A);
+        return AppTheme.successGreen;
       case 'IN_PRODUCTION':
         return const Color(0xFFD97706);
       case 'SHIPPED':
         return AppTheme.brandGreen;
       case 'DELIVERED':
-        return const Color(0xFF059669);
+        return const Color(0xFF066A4D);
       case 'CANCELLED':
         return const Color(0xFFDC2626);
       case 'DRAFT':
@@ -1240,9 +1240,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         title: '1. Production',
                         progressText: '${po.totalCompletedCartons}/${po.totalCartons} ctns',
                         ratio: producedRatio,
-                        badgeColor: const Color(0xFF16A34A),
-                        badgeBg: const Color(0xFFF0FDF4),
-                        badgeBorder: const Color(0xFFDCFCE7),
+                        badgeColor: AppTheme.successGreen,
+                        badgeBg: AppTheme.brandGreenBg,
+                        badgeBorder: const Color(0xFFD1F1DC),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1251,9 +1251,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         title: '2. QC Inspection',
                         progressText: '${po.totalQcPassedItems}/${po.items.length} items',
                         ratio: qcRatio,
-                        badgeColor: const Color(0xFF16A34A),
-                        badgeBg: const Color(0xFFF0FDF4),
-                        badgeBorder: const Color(0xFFDCFCE7),
+                        badgeColor: AppTheme.successGreen,
+                        badgeBg: AppTheme.brandGreenBg,
+                        badgeBorder: const Color(0xFFD1F1DC),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1290,9 +1290,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                             title: '1. Production',
                             progressText: '${po.totalCompletedCartons}/${po.totalCartons} ctns',
                             ratio: producedRatio,
-                            badgeColor: const Color(0xFF16A34A),
-                            badgeBg: const Color(0xFFF0FDF4),
-                            badgeBorder: const Color(0xFFDCFCE7),
+                            badgeColor: AppTheme.successGreen,
+                            badgeBg: AppTheme.brandGreenBg,
+                            badgeBorder: const Color(0xFFD1F1DC),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1301,9 +1301,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                             title: '2. QC Inspection',
                             progressText: '${po.totalQcPassedItems}/${po.items.length} items',
                             ratio: qcRatio,
-                            badgeColor: const Color(0xFF16A34A),
-                            badgeBg: const Color(0xFFF0FDF4),
-                            badgeBorder: const Color(0xFFDCFCE7),
+                            badgeColor: AppTheme.successGreen,
+                            badgeBg: AppTheme.brandGreenBg,
+                            badgeBorder: const Color(0xFFD1F1DC),
                           ),
                         ),
                       ],

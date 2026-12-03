@@ -415,7 +415,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                                   child:
                                                       CircularProgressIndicator(
                                                     strokeWidth: 2,
-                                                    color: Color(0xFF14532D),
+                                                    color: AppTheme.brandGreenDark,
                                                   ),
                                                 ),
                                                 const SizedBox(width: 12),

@@ -189,6 +189,9 @@ class ProductionProvider extends ChangeNotifier {
     required String assignmentId,
     required int remainingPackets,
     bool markDone = false,
+    int? surplusPackets,
+    String? surplusStoreRoomId,
+    int? expectedAssignedPackets,
   }) async {
     try {
       final res = await apiClient.patch(
@@ -196,6 +199,11 @@ class ProductionProvider extends ChangeNotifier {
         body: {
           'remaining_packets': remainingPackets,
           if (markDone) 'mark_done': true,
+          if (surplusPackets != null) 'surplus_packets': surplusPackets,
+          if (expectedAssignedPackets != null)
+            'expected_assigned_packets': expectedAssignedPackets,
+          if (surplusStoreRoomId != null)
+            'surplus_store_room_id': surplusStoreRoomId,
         },
       );
 

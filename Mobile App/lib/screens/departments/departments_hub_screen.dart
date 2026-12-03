@@ -36,13 +36,13 @@ class DepartmentsHubScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FDFA),
+              color: const Color(0xFFE7F5EE),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppTheme.brandGreenBorder),
             ),
             child: const Row(
               children: [
-                Icon(Icons.badge_outlined, color: Color(0xFF14532D), size: 28),
+                Icon(Icons.badge_outlined, color: AppTheme.brandGreenDark, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -53,12 +53,12 @@ class DepartmentsHubScreen extends StatelessWidget {
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
-                            color: Color(0xFF14532D)),
+                            color: AppTheme.brandGreenDark),
                       ),
                       Text(
                         'Assign team members to fixed organizational roles with dedicated module access.',
                         style:
-                            TextStyle(fontSize: 12, color: Color(0xFF14532D)),
+                            TextStyle(fontSize: 12, color: AppTheme.brandGreenDark),
                       ),
                     ],
                   ),
@@ -75,7 +75,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'Browse the 9 fixed preset departments and see their respective module permissions.',
               permissionId: AppPermissions.departmentRead,
               icon: Icons.apartment,
-              color: const Color(0xFF14532D),
+              color: AppTheme.brandGreenDark,
               onTap: () {
                 Navigator.push(
                   context,

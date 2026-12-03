@@ -89,6 +89,7 @@ class ApiConstants {
   // Production Module
   static const String productionAssignments = '/production/assignments';
   static const String productionAssignmentsMy = '/production/assignments/my';
+  static const String productionSurplusDestinations = '/production/surplus-destinations';
   static String productionAssignmentsByPo(String poId) =>
       '/production/assignments/po/$poId';
   static String productionAssignmentProgress(String id) =>

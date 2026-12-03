@@ -1215,7 +1215,7 @@ void main() {
   });
 
   testWidgets(
-    'supervisor production controls lock after all packets are completed',
+    'supervisor must choose a cold room before completing surplus production',
     (tester) async {
       final client = _WorkClient();
       final tenant = _WorkspaceTenant(client, 'Supervisor', {
@@ -1261,10 +1261,33 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '200');
       await tester.pumpAndSettle();
       expect(find.text('100% complete'), findsOneWidget);
+      expect(tester.widget<FilledButton>(markDone).onPressed, isNotNull);
+      await tester.tap(increase);
+      await tester.pumpAndSettle();
+      expect(find.text('201 of 200 packets completed'), findsOneWidget);
+      expect(find.text('1 extra packet'), findsOneWidget);
+      expect(
+        tester.widget<LinearProgressIndicator>(
+          find.byType(LinearProgressIndicator),
+        ).backgroundColor,
+        const Color(0xFFDC2626),
+      );
+      expect(tester.widget<FilledButton>(markDone).onPressed, isNull);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cold Room A').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(markDone);
       await tester.tap(markDone);
       await tester.pumpAndSettle();
       expect(client.lastPatch, '/production/assignments/assignment-1/progress');
-      expect(client.patchBody, {'remaining_packets': 0, 'mark_done': true});
+      expect(client.patchBody, {
+        'remaining_packets': 0,
+        'mark_done': true,
+        'surplus_packets': 1,
+        'expected_assigned_packets': 200,
+        'surplus_store_room_id': 'room-a',
+      });
       expect(find.text('Production done'), findsOneWidget);
       expect(tester.widget<IconButton>(increase).onPressed, isNull);
       expect(tester.widget<IconButton>(decrease).onPressed, isNull);
@@ -1730,6 +1753,11 @@ class _WorkClient extends ApiClient {
   @override
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
     lastGet = endpoint;
+    if (endpoint == '/production/surplus-destinations') {
+      return [
+        {'store_room_id': 'room-a', 'room_name': 'Cold Room A'},
+      ];
+    }
     if (endpoint == '/order-work/staff') {
       staffRequests++;
       final response = staffResponse;

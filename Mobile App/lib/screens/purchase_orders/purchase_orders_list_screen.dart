@@ -74,13 +74,13 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   Color _getStatusBg(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFFECFDF5);
+        return const Color(0xFFE2F5EB);
       case 'IN_PRODUCTION':
         return const Color(0xFFFEF3C7);
       case 'SHIPPED':
         return const Color(0xFFEFF6FF);
       case 'DELIVERED':
-        return const Color(0xFFF0FDFA);
+        return const Color(0xFFE7F5EE);
       case 'CANCELLED':
         return const Color(0xFFFEF2F2);
       case 'DRAFT':
@@ -92,7 +92,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   Color _getStatusTextColor(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFF047857);
+        return const Color(0xFF045940);
       case 'IN_PRODUCTION':
         return const Color(0xFFB45309);
       case 'SHIPPED':
@@ -544,7 +544,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           split ? FloatingActionButtonLocation.startFloat : null,
       floatingActionButton: canCreatePo
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF14532D), // Dark Green
+              backgroundColor: AppTheme.brandGreenDark, // Dark Green
               foregroundColor: Colors.white,
               elevation: 2,
               shape: RoundedRectangleBorder(
@@ -909,17 +909,17 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF0FDF4),
+                                    color: AppTheme.brandGreenBg,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                        color: const Color(0xFFBBF7D0)),
+                                        color: AppTheme.brandGreenBorder),
                                   ),
                                   child: Text(
                                     '${po.totalCompletedCartons}/${po.totalCartons} done',
                                     style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF15803D),
+                                      color: AppTheme.brandGreen,
                                     ),
                                   ),
                                 ),

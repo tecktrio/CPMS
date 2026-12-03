@@ -145,7 +145,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDFA),
+                  color: const Color(0xFFE7F5EE),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppTheme.brandGreenBorder),
                 ),
@@ -207,7 +207,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDFA),
+                      color: const Color(0xFFE7F5EE),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppTheme.brandGreenBorder),
                     ),
@@ -307,7 +307,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.check),
                   label: Text(_isSubmitting ? 'Saving...' : (isEditing ? 'Save Changes' : 'Create Department')),

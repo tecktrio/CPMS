@@ -322,7 +322,6 @@ class _SignInScreenState extends State<SignInScreen> {
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
                                     ),
                                   )
                                 : const Text(

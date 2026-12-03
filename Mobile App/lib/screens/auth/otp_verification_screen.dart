@@ -378,8 +378,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         height: 54,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isComplete ? AppTheme.brandGreen : const Color(0xFFE2E8F0),
-                            foregroundColor: isComplete ? Colors.white : const Color(0xFF94A3B8),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -392,10 +390,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   height: 22,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.2,
-                                    color: Colors.white,
                                   ),
                                 )
-                              : Row(
+                              : const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Text(
@@ -403,14 +400,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                       style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 16,
-                                        color: isComplete ? Colors.white : const Color(0xFF94A3B8),
                                       ),
                                     ),
                                     const SizedBox(width: 8),
                                     Icon(
                                       Icons.arrow_forward_rounded,
                                       size: 18,
-                                      color: isComplete ? Colors.white : const Color(0xFF94A3B8),
                                     ),
                                   ],
                                 ),

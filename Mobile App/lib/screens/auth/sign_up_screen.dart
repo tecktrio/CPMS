@@ -383,7 +383,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
                                     ),
                                   )
                                 : const Row(

@@ -93,7 +93,7 @@ class ExportOptionsDialog {
                 const SizedBox(height: 10),
                 _ExportOptionTile(
                   icon: Icons.table_chart_outlined,
-                  iconColor: const Color(0xFF16A34A),
+                  iconColor: AppTheme.successGreen,
                   title: 'Download CSV (Excel)',
                   description: 'Spreadsheet-compatible tabular data',
                   disabled: isBusy,
