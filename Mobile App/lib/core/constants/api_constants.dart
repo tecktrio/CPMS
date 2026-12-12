@@ -101,6 +101,11 @@ class ApiConstants {
   static const String qcReports = '/qc/reports';
   static String qcReportsByPo(String poId) => '/qc/reports/po/$poId';
   static String qcReportDetail(String reportId) => '/qc/reports/$reportId';
+  static String qcDailyReports(String date) => '/qc/daily-reports?date=$date';
+  static String qcDailyReportsRange(String from, String to) =>
+      '/qc/daily-reports?from=$from&to=$to';
+  static String qcDailyReportByForm(String formId, [String? date]) =>
+      date == null ? '/qc/daily-reports/$formId' : '/qc/daily-reports/$formId?date=$date';
 
   // Emergency Contacts
   static const String emergencyContacts = '/emergency-contacts';

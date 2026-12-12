@@ -32,6 +32,10 @@ import {
 } from './schemas/production-assignment.schema';
 import { QcReport, QcReportSchema } from './schemas/qc-report.schema';
 import {
+  QcDailyReport,
+  QcDailyReportSchema,
+} from './schemas/qc-daily-report.schema';
+import {
   EmergencyContact,
   EmergencyContactSchema,
 } from './schemas/emergency-contact.schema';
@@ -61,6 +65,7 @@ import {
       { name: PurchaseOrder.name, schema: PurchaseOrderSchema },
       { name: ProductionAssignment.name, schema: ProductionAssignmentSchema },
       { name: QcReport.name, schema: QcReportSchema },
+      { name: QcDailyReport.name, schema: QcDailyReportSchema },
       { name: EmergencyContact.name, schema: EmergencyContactSchema },
     ]),
   ],

@@ -1,3 +1,4 @@
+import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
@@ -931,7 +932,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
           IconButton(
             icon: const Icon(Icons.file_download_outlined, color: Color(0xFF0F172A), size: 20),
             tooltip: 'Export Room Inventory',
-            onPressed: () {
+            onPressed: filteredItems.isEmpty ? null : () {
               final safeName = currentRoom.roomName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
               ExportOptionsDialog.show(
                 context,
@@ -1770,27 +1771,23 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
           child: CpmsSearchBar(
             controller: _searchCtrl,
             hintText: 'Search items by name',
+            filter: CpmsFilterMenu(
+              label: 'Filter catalog items',
+              options: {
+                'ALL': 'All (${allItems.length})',
+                'UNASSIGNED': 'Unassigned ($unassignedCount)',
+                'RAW_MATERIAL': 'Raw Materials',
+                'FINISHED_GOOD': 'Finished Goods',
+                'PACKAGING': 'Packing Materials',
+                for (final category in inventory.itemCategories)
+                  if (!const {'ALL', 'UNASSIGNED'}.contains(category.code))
+                    category.code: category.label,
+              },
+              value: _categoryFilter,
+              onChanged: (value) => setState(() => _categoryFilter = value),
+            ),
             accentColor: AppTheme.adminStorage,
             onChanged: (value) => setState(() => _searchQuery = value.trim()),
-          ),
-        ),
-
-        // Filter Pills Row
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              _buildFilterChip('ALL', 'All (${allItems.length})'),
-              const SizedBox(width: 6),
-              _buildFilterChip('UNASSIGNED', 'Unassigned ($unassignedCount)'),
-              const SizedBox(width: 6),
-              _buildFilterChip('RAW_MATERIAL', 'Raw Materials'),
-              const SizedBox(width: 6),
-              _buildFilterChip('FINISHED_GOOD', 'Finished Goods'),
-              const SizedBox(width: 6),
-              _buildFilterChip('PACKAGING', 'Packing Materials'),
-            ],
           ),
         ),
 
@@ -2355,29 +2352,6 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String key, String label) {
-    final isSel = _categoryFilter == key;
-    return InkWell(
-      onTap: () => setState(() => _categoryFilter = key),
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSel ? Colors.black : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: isSel ? Colors.white : const Color(0xFF475569),
-          ),
-        ),
       ),
     );
   }

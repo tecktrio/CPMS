@@ -344,17 +344,16 @@ export class ProductionService {
         assignment.status = 'IN_PROGRESS';
         assignment.completed_at = null;
       }
-      assignment.progress_history.push({
-        at: now,
-        user_id: requestingUserId,
-        supervisor_name: assignment.supervisor_name,
-        previous_cartons: previousCartons,
-        completed_cartons: completedCartons,
-        ...(byPacket && {
-          previous_packets: previousPackets + previousSurplus,
-          completed_packets: completedPackets + surplus,
-        }),
-      });
+      if (previousCartons !== completedCartons || previousPackets !== completedPackets) {
+        assignment.progress_history.push({
+          at: now,
+          user_id: requestingUserId,
+          supervisor_name: assignment.supervisor_name,
+          previous_cartons: previousCartons,
+          completed_cartons: completedCartons,
+          ...(byPacket && { previous_packets: previousPackets, completed_packets: completedPackets }),
+        });
+      }
     }
     let storedIn: string | undefined;
     if (markedDone && session) {

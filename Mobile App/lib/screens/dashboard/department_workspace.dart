@@ -5,11 +5,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/permissions.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/qc_daily_form_definitions.dart';
+import '../../providers/qc_daily_report_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../departments/departments_list_screen.dart';
 import '../items/items_list_screen.dart';
 import '../production/order_work_screen.dart';
 import '../purchase_orders/purchase_orders_list_screen.dart';
+import '../qc/qc_daily_reports_list_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
 import 'signage_embed_banner.dart';
 
@@ -137,6 +140,11 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           const StoreRoomsListScreen(),
         ),
         ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+        (
+          'QA Daily Reports',
+          Icons.fact_check_outlined,
+          const QcDailyReportsListScreen(),
+        ),
       ]);
     } else if (widget.workspace == DepartmentWorkspace.productionManager) {
       workspaceBody = _buildModulePicker(context, tenant, [
@@ -156,6 +164,12 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
         if (tenant.hasPermission(AppPermissions.storeroomRead))
           ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
+        if (tenant.hasPermission(AppPermissions.productionRead))
+          (
+            'QA Daily Reports',
+            Icons.fact_check_outlined,
+            const QcDailyReportsListScreen(readOnly: true),
+          ),
       ]);
     } else {
       final permission = switch (widget.workspace) {
@@ -202,6 +216,12 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           'Manage purchase orders',
           Icons.receipt_long_outlined,
           const PurchaseOrdersListScreen(),
+        ),
+      if (widget.workspace == DepartmentWorkspace.quality)
+        (
+          'Daily Reports',
+          Icons.assignment_turned_in_outlined,
+          const QcDailyReportsListScreen(),
         ),
     ];
 
@@ -421,9 +441,107 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                     ),
                   ),
                 ),
+                if (widget.workspace == DepartmentWorkspace.quality) ...[
+                  const SizedBox(height: 16),
+                  _buildQaDailyReportsCard(context, theme),
+                ],
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQaDailyReportsCard(BuildContext context, ThemeData theme) {
+    final dailyProvider = context.watch<QcDailyReportProvider>();
+    final completedCount = qcDailyForms
+        .where((f) => dailyProvider.recordFor(f.id)?.status == 'COMPLETED')
+        .length;
+    final subtitleText = dailyProvider.recordsByFormId.isEmpty
+        ? '${qcDailyForms.length} daily QA forms to complete'
+        : '$completedCount of ${qcDailyForms.length} forms completed today';
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 540;
+            final infoRow = Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: AppTheme.brandGreenBg,
+                  foregroundColor: AppTheme.brandGreen,
+                  child: const Icon(
+                    Icons.assignment_turned_in_outlined,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Daily Reports',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.adminInk,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitleText,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+            final actionButton = FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.brandGreen,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 14,
+                ),
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const QcDailyReportsListScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.list_alt_rounded, size: 18),
+              label: const Text('Daily Reports'),
+            );
+
+            if (isCompact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  infoRow,
+                  const SizedBox(height: 16),
+                  actionButton,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: infoRow),
+                const SizedBox(width: 12),
+                actionButton,
+              ],
+            );
+          },
         ),
       ),
     );

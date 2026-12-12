@@ -465,12 +465,18 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           icon: Icons.receipt_long_outlined,
         ),
         actions: [
+          if (!widget.embedded && !sales)
+            IconButton(
+              tooltip: 'Export Purchase Order',
+              onPressed: exportAction.onPressed,
+              icon: const Icon(Icons.file_download_outlined),
+            ),
           if (widget.embedded || sales) ...[
             if (compactSalesToolbar) ...[
               IconButton(
                 tooltip: 'Export',
                 onPressed: exportAction.onPressed,
-                icon: const Icon(Icons.file_upload_outlined),
+                icon: const Icon(Icons.file_download_outlined),
               ),
               if (canUpdatePo)
                 IconButton(
@@ -547,7 +553,6 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                           runSpacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (!widget.embedded) exportAction,
                             if (lifecycleAction != null) lifecycleAction,
                             if (!isAdmin &&
                                 canUpdatePo &&

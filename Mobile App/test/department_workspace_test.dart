@@ -1501,7 +1501,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Mark packed').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Saving changes…'), findsOneWidget);
+    expect(find.text('Hold on'), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsNothing);
     saveResponse.complete();
     await tester.pumpAndSettle();

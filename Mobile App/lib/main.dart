@@ -9,6 +9,7 @@ import 'providers/inventory_provider.dart';
 import 'providers/purchase_order_provider.dart';
 import 'providers/tenant_provider.dart';
 import 'providers/production_provider.dart';
+import 'providers/qc_daily_report_provider.dart';
 import 'providers/emergency_contacts_provider.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
@@ -16,6 +17,7 @@ import 'screens/dashboard/signage_embed_banner.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
+import 'widgets/cpms_loading_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +69,9 @@ class CpmsMobileApp extends StatelessWidget {
           create: (_) => ProductionProvider(apiClient: client),
         ),
         ChangeNotifierProvider(
+          create: (_) => QcDailyReportProvider(apiClient: client),
+        ),
+        ChangeNotifierProvider(
           create: (_) => EmergencyContactsProvider(apiClient: client),
         ),
       ],
@@ -74,6 +79,10 @@ class CpmsMobileApp extends StatelessWidget {
         title: 'Cyan CPMS Product Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        builder: (context, child) => CpmsLoadingOverlay(
+          loading: client.loading,
+          child: child!,
+        ),
         home: const AuthGate(),
         routes: {
           '/signin': (_) => const SignInScreen(),

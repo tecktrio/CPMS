@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../purchase_orders/carton_breakdown_table.dart';
 import '../purchase_orders/purchase_order_panels.dart';
 import '../../models/production_assignment_model.dart';
@@ -45,7 +46,8 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
     unawaited(_load());
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!_refreshing && ModalRoute.of(context)?.isCurrent != false) {
-        unawaited(_load());
+        final client = context.read<TenantProvider>().apiClient;
+        unawaited(client.runInBackground(_load));
       }
     });
   }
@@ -93,10 +95,24 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final detail = _detail;
+    final rawOrder = detail?['order'];
+    final items = rawOrder is WorkRecord ? workRecords(rawOrder['items']) : const <WorkRecord>[];
     return Scaffold(
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
+        actions: [
+          CpmsExportButton(
+            title: 'Purchase Order Items',
+            headers: const ['Item', 'Cartons', 'Packets', 'Status'],
+            rows: [
+              for (final item in items)
+                [for (final field in ['item_name', 'cartons', 'total_packets', 'item_status'])
+                  workText(item, field)],
+            ],
+          ),
+        ],
         title: const CpmsPageTitle(
           'Purchase order details',
           icon: Icons.receipt_long_outlined,

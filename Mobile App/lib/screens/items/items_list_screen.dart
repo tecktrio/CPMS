@@ -1,3 +1,4 @@
+import '../../widgets/cpms_filter_menu.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
@@ -31,6 +32,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
   final ScrollController _scrollController = ScrollController();
   String _searchQuery = '';
   String _categorySearchQuery = '';
+  bool _stockedCategoriesOnly = false;
   String _selectedCategory = 'ALL';
   String? _splitCategoryCode;
   String? _selectedItemId;
@@ -180,7 +182,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
             child: IconButton(
               icon: const Icon(Icons.file_download_outlined, color: Colors.black, size: 22),
               tooltip: 'Export Items',
-              onPressed: () {
+              onPressed: filteredItems.isEmpty ? null : () {
                 ExportOptionsDialog.show(
                   context,
                   title: 'Export Items List',
@@ -239,11 +241,14 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                         registerItem,
                       ],
                     ],
-                    const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: _buildCategoryChipsRow(),
-                    ),
+                    if (isAdmin || tenant.hasPermission(AppPermissions.itemCategoryManage)) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => ManageItemCategoriesModal.show(context),
+                        icon: const Icon(Icons.settings_outlined, size: 16),
+                        label: const Text('Manage Categories'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -494,9 +499,11 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
 
     final catQuery = _categorySearchQuery.toLowerCase();
     final filteredCategories = categories.where((c) {
-      if (catQuery.isEmpty) return true;
+      final code = c['code']!;
+      if (_stockedCategoriesOnly &&
+          !allItems.any((item) => code == 'ALL' || item.itemType == code)) return false;
       return c['label']!.toLowerCase().contains(catQuery) ||
-          c['code']!.toLowerCase().contains(catQuery);
+          code.toLowerCase().contains(catQuery);
     }).toList();
 
     final selectedCategory = categories
@@ -698,6 +705,12 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   CpmsSearchBar(
                     controller: _categorySearchController,
                     hintText: 'Search item types',
+                    filter: CpmsFilterMenu(
+                      label: 'Filter item types',
+                      options: const {false: 'All categories', true: 'Categories with items'},
+                      value: _stockedCategoriesOnly,
+                      onChanged: (value) => setState(() => _stockedCategoriesOnly = value),
+                    ),
                     accentColor: accent,
                     height: 44,
                     onChanged: (val) =>
@@ -794,7 +807,26 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
   }
 
   Widget _buildSearchBar() {
+    final categories = context.watch<InventoryProvider>().itemCategories;
     return CpmsSearchBar(
+      filter: CpmsFilterMenu(
+        label: 'Filter items by category',
+        options: {
+          'ALL': 'All materials',
+          if (categories.isEmpty) ...{
+            'RAW_MATERIAL': 'Raw Materials',
+            'FINISHED_GOOD': 'Finished Goods',
+            'PACKAGING': 'Packing Materials',
+          },
+          for (final category in categories) category.code: category.label,
+        },
+        value: _selectedCategory,
+        onChanged: (value) => setState(() {
+          _selectedCategory = value;
+          if (_splitCategoryCode != null) _splitCategoryCode = value;
+          _displayedCount = 30;
+        }),
+      ),
       accentColor: AppTheme.adminItems,
       controller: _searchController,
       hintText: 'Search items or materials...',
@@ -811,106 +843,6 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
           _displayedCount = 30;
         });
       },
-    );
-  }
-
-  Widget _buildCategoryChipsRow() {
-    final inventory = context.watch<InventoryProvider>();
-    final tenant = context.watch<TenantProvider>();
-    final canManage = tenant.isTenantAdmin ||
-        tenant.hasPermission(AppPermissions.itemCategoryManage);
-
-    final categories = <Map<String, String>>[
-      {'code': 'ALL', 'label': 'All Materials'},
-    ];
-
-    if (inventory.itemCategories.isNotEmpty) {
-      for (final c in inventory.itemCategories) {
-        categories.add({'code': c.code, 'label': c.label});
-      }
-    } else {
-      categories.addAll([
-        {'code': 'RAW_MATERIAL', 'label': 'Raw Materials'},
-        {'code': 'FINISHED_GOOD', 'label': 'Finished Goods'},
-        {'code': 'PACKAGING', 'label': 'Packing Materials'},
-      ]);
-    }
-
-    return Row(
-      children: [
-        ...categories.map((cat) {
-          final code = cat['code']!;
-          final label = cat['label']!;
-          final isSelected = _selectedCategory == code;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: InkWell(
-              onTap: () {
-                setState(() {
-                  _selectedCategory = code;
-                  _displayedCount = 30;
-                });
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? AppTheme.adminItems : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? Colors.black : const Color(0xFFE5E5E5),
-                  ),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected ? Colors.white : Colors.black,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }),
-        if (canManage)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: InkWell(
-              onTap: () => ManageItemCategoriesModal.show(context),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppTheme.adminItemsTint,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppTheme.brandGreenBorder,
-                  ),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.settings_outlined,
-                      size: 14,
-                      color: AppTheme.brandGreen,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Manage Categories',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.brandGreen,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 

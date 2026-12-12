@@ -1,3 +1,5 @@
+import '../../widgets/cpms_filter_menu.dart';
+import '../../widgets/cpms_search_bar.dart';
 import '../../core/theme/app_theme.dart';
 import 'carton_split_table.dart';
 import 'purchase_order_stock_picker.dart';
@@ -58,6 +60,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
   final FocusNode _quickCtnsFocusNode = FocusNode();
   bool _showItemSuggestions = false;
   String _itemSearchFilter = '';
+  String _quickItemCategory = 'ALL';
 
   @override
   void initState() {
@@ -326,6 +329,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
   void _showCustomerPickerModal() {
     final searchCtrl = TextEditingController();
     String query = '';
+    String searchField = 'all';
 
     openCpmsSelectionPage(
       context: context,
@@ -334,8 +338,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
         builder: (context, setModalState) {
           final customers = context.watch<PurchaseOrderProvider>().customers;
           final filtered = customers.where((c) {
-            return c.customerName.toLowerCase().contains(query.toLowerCase()) ||
-                c.address.toLowerCase().contains(query.toLowerCase());
+            return [
+              if (searchField != 'address') c.customerName,
+              if (searchField != 'name') c.address,
+            ].any((value) => value.toLowerCase().contains(query.toLowerCase()));
           }).toList();
 
           return SafeArea(
@@ -380,34 +386,15 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: searchCtrl,
-                              decoration: const InputDecoration(
-                                hintText: 'Search customer...',
-                                hintStyle: TextStyle(fontSize: 13, color: Color(0xFFCBD5E1)),
-                                border: InputBorder.none,
-                                isDense: true,
-                              ),
-                              onChanged: (val) {
-                                setModalState(() => query = val.trim());
-                              },
-                            ),
-                          ),
-                        ],
+                    child: CpmsSearchBar(
+                      controller: searchCtrl,
+                      hintText: 'Search customers',
+                      onChanged: (value) => setModalState(() => query = value.trim()),
+                      filter: CpmsFilterMenu(
+                        label: 'Filter customer search',
+                        options: const {'all': 'All fields', 'name': 'Name', 'address': 'Address'},
+                        value: searchField,
+                        onChanged: (value) => setModalState(() => searchField = value),
                       ),
                     ),
                   ),
@@ -690,6 +677,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                 (editItem.stockAllocations.isEmpty ||
                     (po?.status == 'DRAFT' && po?.wasMovedToDraft != true))));
     String itemSearchQuery = '';
+    String itemCategory = 'ALL';
     final searchCtrl = TextEditingController();
 
     openCpmsSelectionPage(
@@ -700,6 +688,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
           final inventory = context.watch<InventoryProvider>();
           final items = inventory.items;
           final filteredItems = items.where((i) {
+            if (itemCategory != 'ALL' && i.itemType != itemCategory) return false;
             final q = itemSearchQuery.toLowerCase();
             return q.isEmpty ||
                 i.itemName.toLowerCase().contains(q) ||
@@ -856,36 +845,19 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       ),
                     ),
                   ] else ...[
-                    // Search bar
-                    Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: Icon(Icons.search, size: 18, color: Color(0xFF94A3B8)),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: searchCtrl,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                              decoration: const InputDecoration(
-                                hintText: 'Search item title...',
-                                hintStyle: TextStyle(fontSize: 13, color: Color(0xFFCBD5E1)),
-                                border: InputBorder.none,
-                                isDense: true,
-                              ),
-                              onChanged: (val) {
-                                setModalState(() => itemSearchQuery = val);
-                              },
-                            ),
-                          ),
-                        ],
+                    CpmsSearchBar(
+                      controller: searchCtrl,
+                      hintText: 'Search catalog items',
+                      onChanged: (value) => setModalState(() => itemSearchQuery = value),
+                      filter: CpmsFilterMenu(
+                        label: 'Filter catalog category',
+                        options: {
+                          'ALL': 'All categories',
+                          for (final category in items.map((item) => item.itemType).toSet())
+                            if (category.isNotEmpty) category: category.replaceAll('_', ' '),
+                        },
+                        value: itemCategory,
+                        onChanged: (value) => setModalState(() => itemCategory = value),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1208,7 +1180,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final items = invProv.items;
     final filtered = items.where((i) {
       final q = _itemSearchFilter.toLowerCase();
-      if (q.isEmpty) return false;
+      if (q.isEmpty || (_quickItemCategory != 'ALL' && i.itemType != _quickItemCategory)) {
+        return false;
+      }
       return i.itemName.toLowerCase().contains(q) ||
           i.specification.toLowerCase().contains(q);
     }).take(10).toList();
@@ -1284,6 +1258,19 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       }
                     },
                   ),
+                ),
+                CpmsFilterMenu(
+                  label: 'Filter item suggestions',
+                  options: {
+                    'ALL': 'All categories',
+                    for (final category in items.map((item) => item.itemType).toSet())
+                      if (category.isNotEmpty) category: category.replaceAll('_', ' '),
+                  },
+                  value: _quickItemCategory,
+                  onChanged: (value) => setState(() {
+                    _quickItemCategory = value;
+                    _showItemSuggestions = _itemSearchFilter.isNotEmpty;
+                  }),
                 ),
                 if (_quickSelectedItem != null || _quickItemSearchCtrl.text.isNotEmpty)
                   IconButton(

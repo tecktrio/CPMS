@@ -12,6 +12,7 @@ class CpmsSearchBar extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final EdgeInsetsGeometry? margin;
   final Color? accentColor;
+  final Widget? filter;
 
   const CpmsSearchBar({
     super.key,
@@ -25,6 +26,7 @@ class CpmsSearchBar extends StatelessWidget {
     this.onSubmitted,
     this.margin,
     this.accentColor,
+    this.filter,
   });
 
   @override
@@ -122,6 +124,7 @@ class CpmsSearchBar extends StatelessWidget {
               );
             },
           ),
+          if (filter != null) filter!,
         ],
       ),
     );

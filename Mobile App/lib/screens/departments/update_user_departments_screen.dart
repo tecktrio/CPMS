@@ -1,3 +1,4 @@
+import '../../widgets/cpms_filter_menu.dart';
 import 'available_staff_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
@@ -34,6 +35,7 @@ class _UpdateUserDepartmentsScreenState
   final _searchController = TextEditingController();
   String? _selectedDepartmentId;
   String _searchQuery = '';
+  String _departmentSearchField = 'all';
   bool _isSubmitting = false;
 
   GlobalUserSuggestion? _selectedSuggestion;
@@ -135,8 +137,10 @@ class _UpdateUserDepartmentsScreenState
     final filteredDepartments = allDepartments.where((d) {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
-      return d.departmentName.toLowerCase().contains(q) ||
-          d.description.toLowerCase().contains(q);
+      return [
+        if (_departmentSearchField != 'description') d.departmentName,
+        if (_departmentSearchField != 'name') d.description,
+      ].any((value) => value.toLowerCase().contains(q));
     }).toList();
 
     return Scaffold(
@@ -406,6 +410,12 @@ class _UpdateUserDepartmentsScreenState
               CpmsSearchBar(
                 controller: _searchController,
                 hintText: 'Search departments...',
+                filter: CpmsFilterMenu(
+                  label: 'Filter department search',
+                  options: const {'all': 'All fields', 'name': 'Name', 'description': 'Description'},
+                  value: _departmentSearchField,
+                  onChanged: (value) => setState(() => _departmentSearchField = value),
+                ),
                 accentColor: AppTheme.adminPeople,
                 onChanged: (val) {
                   setState(() => _searchQuery = val.trim());

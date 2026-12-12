@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_loading_page.dart';
 import '../../widgets/cpms_form_page.dart';
@@ -43,6 +44,11 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           ),
         ),
         actions: [
+          CpmsExportButton(
+            title: 'Emergency Contacts',
+            headers: const ['Contact', 'Role', 'Phone'],
+            rows: [for (final contact in contacts) [contact.title, contact.subtitle, contact.phoneNumber]],
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(

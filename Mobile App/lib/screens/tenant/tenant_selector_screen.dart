@@ -153,7 +153,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                           ],
                         ),
                         child: _isSelecting
-                            ? const CpmsLoadingView(message: 'Setting up your workspace')
+                            ? const CpmsLoadingView()
                             : (availableTenants.isNotEmpty
                                 ? _buildTenantList(availableTenants, tenantProvider)
                                 : _buildNoOrganizationView(user)),

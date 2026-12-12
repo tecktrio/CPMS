@@ -7,6 +7,7 @@ import '../../services/purchase_order_export_service.dart';
 import '../../utils/file_downloader/file_downloader.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
+import '../../widgets/cpms_loading_page.dart';
 
 enum ExportFormat { pdf, csv }
 
@@ -26,44 +27,34 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
 
   Future<void> _handleDownload() async {
+    if (_isExporting) return;
     setState(() => _isExporting = true);
 
     try {
-      final po = widget.po;
-      if (_selectedFormat == ExportFormat.pdf) {
-        final bytes = await PurchaseOrderExportService.generatePdf(po);
-        final filename = 'PO-${po.poNumber}.pdf';
-        await FileDownloader.download(
-          bytes: bytes,
-          filename: filename,
-          mimeType: 'application/pdf',
-        );
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Downloaded "$filename" successfully!'),
-              backgroundColor: AppTheme.brandGreen,
-            ),
+      final filename = await runWithLoadingPage(
+        context,
+        operation: () async {
+          final po = widget.po;
+          final pdf = _selectedFormat == ExportFormat.pdf;
+          final filename = 'PO-${po.poNumber}.${pdf ? 'pdf' : 'csv'}';
+          final bytes = pdf
+              ? await PurchaseOrderExportService.generatePdf(po)
+              : PurchaseOrderExportService.generateCsvBytes(po);
+          await FileDownloader.download(
+            bytes: bytes,
+            filename: filename,
+            mimeType: pdf ? 'application/pdf' : 'text/csv',
           );
-        }
-      } else {
-        final bytes = PurchaseOrderExportService.generateCsvBytes(po);
-        final filename = 'PO-${po.poNumber}.csv';
-        await FileDownloader.download(
-          bytes: bytes,
-          filename: filename,
-          mimeType: 'text/csv',
+          return filename;
+        },
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Downloaded "$filename" successfully!'),
+            backgroundColor: AppTheme.brandGreen,
+          ),
         );
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Downloaded "$filename" successfully!'),
-              backgroundColor: AppTheme.brandGreen,
-            ),
-          );
-        }
       }
     } catch (e) {
       if (mounted) {
@@ -82,12 +73,16 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
   }
 
   Future<void> _handlePrintDirectly() async {
+    if (_isExporting) return;
     setState(() => _isExporting = true);
     try {
       final po = widget.po;
-      await Printing.layoutPdf(
-        name: 'PO-${po.poNumber}',
-        onLayout: (format) => PurchaseOrderExportService.generatePdf(po),
+      await runWithLoadingPage(
+        context,
+        operation: () => Printing.layoutPdf(
+          name: 'PO-${po.poNumber}',
+          onLayout: (format) => PurchaseOrderExportService.generatePdf(po),
+        ),
       );
     } catch (e) {
       if (mounted) {
@@ -141,8 +136,13 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
             ),
           ),
         ),
-        actions: const [
-          Padding(
+        actions: [
+          IconButton(
+            tooltip: 'Download selected format',
+            onPressed: _isExporting ? null : _handleDownload,
+            icon: const Icon(Icons.file_download_outlined),
+          ),
+          const Padding(
             padding: EdgeInsets.only(right: 12),
             child: UserProfileAvatar(),
           ),

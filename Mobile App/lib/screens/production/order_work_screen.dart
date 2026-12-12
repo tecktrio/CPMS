@@ -1,3 +1,5 @@
+import '../../widgets/cpms_export_button.dart';
+import '../../widgets/cpms_filter_menu.dart';
 import '../../core/theme/app_theme.dart';
 import '../purchase_orders/carton_breakdown_table.dart';
 import 'dart:async';
@@ -79,6 +81,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   bool _pollingAssignedWork = false;
   late final ApiClient _api = context.read<TenantProvider>().apiClient;
   String _query = '';
+  String _itemSearchField = 'all';
   String _stageFilter = 'ALL';
   PoSort _sort = PoSort.newest;
   bool get _filteringOrders => _query.isNotEmpty || _stageFilter != 'ALL';
@@ -126,7 +129,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     }
     _pollingAssignedWork = true;
     try {
-      await _refresh();
+      await _api.runInBackground(_refresh);
     } finally {
       _pollingAssignedWork = false;
     }
@@ -188,7 +191,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     try {
       await runWithLoadingPage<void>(
         context,
-        message: 'Saving changes…',
         operation: () async {
           await action();
           if (mounted) await _refresh();
@@ -310,26 +312,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           final waiting =
               !snapshot.hasError &&
               snapshot.connectionState != ConnectionState.done;
-          final message = waiting
-              ? 'Loading ${stage.label} assignees…'
-              : snapshot.hasError
+          final message = snapshot.hasError
               ? 'Could not load assignees. ${snapshot.error}'
               : 'No eligible ${stage.label} assignees found.';
           return CpmsFormPage(
             inline: true,
             title: Text(title),
-            content: Row(
-              children: [
-                if (waiting) ...[
-                  const SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  ),
-                  const SizedBox(width: 16),
-                ],
-                Expanded(child: Text(message)),
-              ],
-            ),
+            content: waiting ? const CpmsLoadingView() : Text(message),
             actions: [
               TextButton(
                 onPressed: _closeAssignment,
@@ -594,9 +583,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           future: destinations,
                           builder: (context, snapshot) {
                             if (snapshot.connectionState != ConnectionState.done) {
-                              return const LinearProgressIndicator(
-                                semanticsLabel: 'Loading cold rooms',
-                              );
+                              return const CpmsLoadingView();
                             }
                             if (snapshot.hasError) {
                               return TextButton(
@@ -726,6 +713,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final matching = (_orders ?? const <WorkRecord>[]).where((order) {
+      final matchesSearch = '${order['po_number']} ${order['customer_name']}'
+          .toLowerCase().contains(_query);
+      return matchesSearch &&
+          (_stageFilter == 'ALL' || workText(order, 'status').toUpperCase() == _stageFilter);
+    }).toList()..sort((a, b) => _sort.compare(
+      DateTime.tryParse(workText(a, 'po_date')), workText(a, 'po_number'),
+      DateTime.tryParse(workText(b, 'po_date')), workText(b, 'po_number'),
+    ));
     final accent = widget.workspace.color;
     final searchField = Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
@@ -787,6 +783,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             accent: accent,
           ),
           actions: [
+            CpmsExportButton(
+              title: '${widget.workspace.label} Orders',
+              headers: const ['PO number', 'Customer', 'Order date', 'Stage'],
+              rows: [
+                for (final order in matching)
+                  [for (final field in ['po_number', 'customer_name', 'po_date', 'status'])
+                    workText(order, field)],
+              ],
+            ),
             IconButton(
               onPressed: _saving ? null : _refresh,
               tooltip: 'Refresh orders',
@@ -828,32 +833,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           if (orders == null) {
                             return const CpmsLoadingView();
                           }
-                          final matching =
-                              orders
-                                  .where(
-                                    (order) =>
-                                        '${order['po_number']} ${order['customer_name']}'
-                                            .toLowerCase()
-                                            .contains(_query),
-                                  )
-                                  .where(
-                                    (order) =>
-                                        _stageFilter == 'ALL' ||
-                                        workText(
-                                              order,
-                                              'status',
-                                            ).toUpperCase() ==
-                                            _stageFilter,
-                                  )
-                                  .toList()
-                                ..sort(
-                                  (a, b) => _sort.compare(
-                                    DateTime.tryParse(workText(a, 'po_date')),
-                                    workText(a, 'po_number'),
-                                    DateTime.tryParse(workText(b, 'po_date')),
-                                    workText(b, 'po_number'),
-                                  ),
-                                );
                           if (split) return _splitOrders(matching, searchField);
                           if ((_planning || widget.embedded) &&
                               _selectedOrderId != null) {
@@ -1193,10 +1172,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final matching = items
         .where(
           (item) => [
-            workText(item, 'item_name'),
-            workText(item, 'qa_assignee'),
-            ...workRecords(item['assignments'])
-                .map((assignment) => workText(assignment, 'assignee')),
+            if (_itemSearchField == 'all' || _itemSearchField == 'item')
+              workText(item, 'item_name'),
+            if (_itemSearchField == 'all' || _itemSearchField == 'qa')
+              workText(item, 'qa_assignee'),
+            if (_itemSearchField == 'all' || _itemSearchField == 'supervisor')
+              ...workRecords(item['assignments'])
+                  .map((assignment) => workText(assignment, 'assignee')),
           ].any((value) => value.toLowerCase().contains(_itemQuery)),
         )
         .toList();
@@ -1225,21 +1207,46 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           },
         ),
         const SizedBox(height: 16),
-        TextField(
-          controller: _itemSearchController,
-          decoration: InputDecoration(
-            isDense: true,
-            prefixIcon: const Icon(Icons.search),
-            hintText:
-                'Search items, QA, or supervisor in ${workText(order, 'po_number')}…',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xffdbe4ef)),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _itemSearchController,
+                decoration: InputDecoration(
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search),
+                  hintText:
+                      'Search items, QA, or supervisor in ${workText(order, 'po_number')}…',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xffdbe4ef)),
+                  ),
+                ),
+                onChanged: (value) =>
+                    setState(() => _itemQuery = value.trim().toLowerCase()),
+              ),
             ),
-          ),
-          onChanged: (value) =>
-              setState(() => _itemQuery = value.trim().toLowerCase()),
+            CpmsFilterMenu(
+              label: 'Filter production item search',
+              options: const {'all': 'All fields', 'item': 'Item', 'qa': 'QA assignee', 'supervisor': 'Supervisor'},
+              value: _itemSearchField,
+              onChanged: (value) => setState(() => _itemSearchField = value),
+            ),
+            CpmsExportButton(
+              title: '${workText(order, 'po_number')} Production Items',
+              headers: const ['Item', 'Order packets', 'QA assignee', 'Supervisors'],
+              rows: [
+                for (final item in matching)
+                  [
+                    workText(item, 'item_name'), workText(item, 'total_packets'),
+                    workText(item, 'qa_assignee'),
+                    workRecords(item['assignments']).map((assignment) =>
+                      workText(assignment, 'assignee')).join(', '),
+                  ],
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         for (final (index, item) in matching.indexed) ...[
@@ -2484,7 +2491,29 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       context: context,
       builder: (dialogContext) => CpmsFormPage(
         icon: Icons.history,
-        title: Text(title),
+        title: Row(
+          children: [
+            Expanded(child: Text(title, overflow: TextOverflow.ellipsis)),
+            FilledButton.icon(
+              onPressed: rows.isEmpty
+                  ? null
+                  : () => _exportHistory(
+                      title: title,
+                      heading: heading,
+                      filename: [
+                        orderNumber,
+                        workText(item, 'item_id'),
+                        quality ? 'qa' : assignmentId,
+                        'history',
+                      ].join('-').replaceAll(RegExp(r'[^a-zA-Z0-9_.-]'), '_'),
+                      columns: columns,
+                      rows: rows,
+                    ),
+              icon: const Icon(Icons.download_outlined),
+              label: const Text('Export PDF'),
+            ),
+          ],
+        ),
         content: SizedBox(
           width: 620,
           child: Column(
@@ -2519,24 +2548,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
-          FilledButton.icon(
-            onPressed: rows.isEmpty
-                ? null
-                : () => _exportHistory(
-                    title: title,
-                    heading: heading,
-                    filename: [
-                      orderNumber,
-                      workText(item, 'item_id'),
-                      quality ? 'qa' : assignmentId,
-                      'history',
-                    ].join('-').replaceAll(RegExp(r'[^a-zA-Z0-9_.-]'), '_'),
-                    columns: columns,
-                    rows: rows,
-                  ),
-            icon: const Icon(Icons.download_outlined),
-            label: const Text('Export PDF'),
-          ),
         ],
       ),
     );
@@ -2560,7 +2571,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     try {
       final bytes = await runWithLoadingPage(
         context,
-        message: 'Preparing history export…',
         operation: () async {
           final regular = await PdfGoogleFonts.interRegular();
           final bold = await PdfGoogleFonts.interBold();

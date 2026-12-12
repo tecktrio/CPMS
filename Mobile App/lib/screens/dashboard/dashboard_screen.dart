@@ -1,3 +1,5 @@
+import '../../widgets/cpms_filter_menu.dart';
+import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import 'dart:async';
 
@@ -107,24 +109,32 @@ class _DashboardScreenState extends State<DashboardScreen>
       final dept = context.read<DepartmentProvider>();
       final orders = context.read<PurchaseOrderProvider>();
       final contacts = context.read<EmergencyContactsProvider>();
-      if (!background) await tenant.loadTenantPermissions();
-      if (!mounted) return;
-      await Future.wait([
-        if (background) ...[
-          tenant.loadTenantPermissions(),
-          tenant.apiClient.refreshLoadedPages(),
-        ],
-        if (!background && tenant.hasPermission(AppPermissions.userRead))
-          dept.loadTenantUsers(),
-        if (tenant.hasPermission(AppPermissions.itemRead))
-          inventory.loadItems(),
-        if (tenant.hasPermission(AppPermissions.storeroomRead))
-          inventory.loadStoreRooms(),
-        if (!background &&
-            DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.sales)
-          orders.loadPurchaseOrders(),
-        if (!background && _showEmergencyContacts) contacts.loadContacts(),
-      ]);
+      Future<void> load() async {
+        if (!background) await tenant.loadTenantPermissions();
+        if (!mounted) return;
+        await Future.wait([
+          if (background) ...[
+            tenant.loadTenantPermissions(),
+            tenant.apiClient.refreshLoadedPages(),
+          ],
+          if (!background && tenant.hasPermission(AppPermissions.userRead))
+            dept.loadTenantUsers(),
+          if (tenant.hasPermission(AppPermissions.itemRead))
+            inventory.loadItems(),
+          if (tenant.hasPermission(AppPermissions.storeroomRead))
+            inventory.loadStoreRooms(),
+          if (!background &&
+              DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.sales)
+            orders.loadPurchaseOrders(),
+          if (!background && _showEmergencyContacts) contacts.loadContacts(),
+        ]);
+      }
+
+      if (background) {
+        await tenant.apiClient.runInBackground(load);
+      } else {
+        await load();
+      }
     } finally {
       _refreshingData = false;
     }
@@ -808,47 +818,40 @@ class _DashboardScreenState extends State<DashboardScreen>
             // Search Input Field
             Padding(
               padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
-              child: CpmsSearchBar(
-                controller: _searchController,
-                hintText: 'Search across all modules...',
-                onChanged: (val) {
-                  setState(() {
-                    _universalSearchQuery = val;
-                  });
-                },
-                onClear: () {
-                  _searchController.clear();
-                  setState(() {
-                    _universalSearchQuery = '';
-                  });
-                },
-              ),
-            ),
-
-            // Module Filter Pills (Horizontal Scroll)
-            Container(
-              height: 44,
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              child: Row(
                 children: [
-                  _buildSearchFilterPill(
-                    id: 'ALL',
-                    label: 'All Modules',
-                    icon: Icons.grid_view_rounded,
+                  Expanded(
+                    child: CpmsSearchBar(
+                      controller: _searchController,
+                      hintText: 'Search across all modules...',
+                      filter: CpmsFilterMenu(
+                        label: 'Filter search by module',
+                        options: const {'ALL': 'All modules', 'ITEMS': 'Items & Products', 'STORE_ROOMS': 'Store Rooms'},
+                        value: _selectedSearchModule,
+                        onChanged: (value) => setState(() => _selectedSearchModule = value),
+                      ),
+                      onChanged: (val) {
+                        setState(() {
+                          _universalSearchQuery = val;
+                        });
+                      },
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() {
+                          _universalSearchQuery = '';
+                        });
+                      },
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _buildSearchFilterPill(
-                    id: 'ITEMS',
-                    label: 'Items & Products',
-                    icon: Icons.view_in_ar_outlined,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildSearchFilterPill(
-                    id: 'STORE_ROOMS',
-                    label: 'Store Rooms',
-                    icon: Icons.inbox_outlined,
+                  CpmsExportButton(
+                    title: 'Search Results',
+                    headers: const ['Module', 'Name', 'Details'],
+                    rows: [
+                      if (showItems)
+                        for (final item in matchingItems) ['Items', item.itemName, item.specification],
+                      if (showRooms)
+                        for (final room in matchingRooms) ['Store Rooms', room.roomName, room.roomCode],
+                    ],
                   ),
                 ],
               ),
@@ -975,46 +978,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildSearchFilterPill({
-    required String id,
-    required String label,
-    required IconData icon,
-  }) {
-    final isSelected = _selectedSearchModule == id;
-    return InkWell(
-      onTap: () => setState(() => _selectedSearchModule = id),
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.brandGreen : Colors.white,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: isSelected ? AppTheme.brandGreen : const Color(0xFFE5E7EB),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: isSelected ? Colors.white : Colors.black,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? Colors.white : Colors.black,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _buildSearchSectionHeader(String title) {
     return Padding(

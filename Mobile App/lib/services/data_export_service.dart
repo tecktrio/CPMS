@@ -12,6 +12,35 @@ import '../providers/purchase_order_provider.dart';
 import '../providers/tenant_provider.dart';
 
 class DataExportService {
+  static final _spreadsheetFormulaPrefix = RegExp(r'^[=+@-]');
+
+  static Future<Uint8List> generateTablePdf({
+    required String title,
+    required List<String> headers,
+    required List<List<String>> rows,
+  }) => _buildTablePdf(
+    title: title,
+    subtitle: '${rows.length} records',
+    metadataLines: const [],
+    headers: headers,
+    rows: rows,
+  );
+
+  static Uint8List generateTableCsv(
+    List<String> headers,
+    List<List<String>> rows,
+  ) => _buildCsvBytes(headers, [
+    for (final row in rows)
+      [
+        for (final cell in row)
+          if (_spreadsheetFormulaPrefix.hasMatch(cell.trimLeft()) &&
+              !(cell.startsWith('-') && double.tryParse(cell)?.isFinite == true))
+            "'$cell"
+          else
+            cell,
+      ],
+  ]);
+
   static String _formatNum(double val) {
     if (val.truncateToDouble() == val) return val.toInt().toString();
     return val.toStringAsFixed(2);
@@ -36,6 +65,7 @@ class DataExportService {
 
     doc.addPage(
       pw.MultiPage(
+        maxPages: rows.length + 20,
         pageFormat: PdfPageFormat.a4.landscape,
         margin: const pw.EdgeInsets.all(24),
         theme: pw.ThemeData.withFont(base: font, bold: fontBold),
@@ -47,27 +77,30 @@ class DataExportService {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        title.toUpperCase(),
-                        style: pw.TextStyle(
-                          font: fontBold,
-                          fontSize: 18,
-                          color: PdfColors.black,
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          title.toUpperCase(),
+                          style: pw.TextStyle(
+                            font: fontBold,
+                            fontSize: 18,
+                            color: PdfColors.black,
+                          ),
                         ),
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Text(
-                        subtitle,
-                        style: const pw.TextStyle(
-                          fontSize: 9,
-                          color: PdfColors.grey700,
+                        pw.SizedBox(height: 2),
+                        pw.Text(
+                          subtitle,
+                          style: const pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColors.grey700,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  pw.SizedBox(width: 12),
                   pw.Text(
                     'Generated: $dateStr',
                     style: const pw.TextStyle(

@@ -1,3 +1,4 @@
+import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +59,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
   late List<String> _selectedIngredientIds;
   final Map<String, TextEditingController> _qtyControllers = {};
   String _ingredientSearchQuery = '';
+  String _ingredientFilter = 'all';
 
   late String _selectedItemType;
   late String _selectedUnit;
@@ -1351,6 +1353,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
         .toList();
 
     final filtered = rawMaterials.where((item) {
+      if (_ingredientFilter != 'all' &&
+          _selectedIngredientIds.contains(item.itemId) != (_ingredientFilter == 'selected')) return false;
       if (_ingredientSearchQuery.isEmpty) return true;
       final q = _ingredientSearchQuery.toLowerCase();
       return item.itemName.toLowerCase().contains(q);
@@ -1396,6 +1400,12 @@ class _EditItemScreenState extends State<EditItemScreen> {
             accentColor: AppTheme.adminItems,
             controller: _ingredientSearchController,
             hintText: 'Search raw materials by name...',
+            filter: CpmsFilterMenu(
+              label: 'Filter ingredients',
+              options: const {'all': 'All ingredients', 'selected': 'Selected', 'unselected': 'Unselected'},
+              value: _ingredientFilter,
+              onChanged: (value) => setState(() => _ingredientFilter = value),
+            ),
             onChanged: (val) =>
                 setState(() => _ingredientSearchQuery = val.trim()),
             onClear: () {

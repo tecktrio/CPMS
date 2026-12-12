@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
@@ -448,6 +449,16 @@ class _StoreRoomItemDetailScreenState extends State<StoreRoomItemDetailScreen> {
           ],
         ),
         actions: [
+          CpmsExportButton(
+            title: '${item.itemName} Room Stock',
+            headers: const ['Item', 'Room', 'Division', 'Quantity', 'Minimum'],
+            rows: [
+              if (roomItem != null)
+                [item.itemName, currentRoom.roomName,
+                  currentRoom.divisionForItem(sri)?.name ?? sri.division,
+                  '${sri.quantity}', '${sri.minCount}'],
+            ],
+          ),
           if (canUpdate && (roomItem != null || _removing))
             TextButton.icon(
               style: TextButton.styleFrom(

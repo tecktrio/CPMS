@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../widgets/cpms_loading_page.dart';
 import 'signage_embed_banner.dart' show defaultSignageBannerUrl;
 
 class FullScreenSignageScreen extends StatefulWidget {
@@ -145,15 +146,11 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
             ),
 
           // 2. Loading Indicator
-          if (_isLoading)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: const LinearProgressIndicator(
-                backgroundColor: Colors.transparent,
-                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.brandGreenLight),
-                minHeight: 3,
+          if (_isLoading && _controller != null)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: const SafeArea(child: CpmsLoadingView()),
               ),
             ),
 

@@ -10,6 +10,7 @@ import { ItemAssignmentStage, OrderWorkService } from '../src/modules/purchase-o
 import { DepartmentsService } from '../src/modules/departments/departments.service';
 import { AssignmentStaffService } from '../src/modules/production/assignment-staff.service';
 import { ProductionService } from '../src/modules/production/production.service';
+import { availablePackingPackets } from '../src/modules/production/production-completion';
 import { StoreRoomsService } from '../src/modules/store-rooms/store-rooms.service';
 
 function query<T>(data: T) {
@@ -412,8 +413,9 @@ test('surplus becomes available as room stock once, while the PO keeps its assig
   assert.equal(record.surplus_store_room_id, room.store_room_id);
   assert.equal(room.items[0].quantity, 8);
   assert.equal(record.completed_packets, 20);
-  assert.equal(record.progress_history[0].completed_packets, 25);
+  assert.equal(record.progress_history[0].completed_packets, 20);
   assert.equal(item.completed_cartons, 2);
+  assert.equal(availablePackingPackets(item as never, [record as never]), 20);
   assert.equal(po.activity.filter((entry) => entry.action === 'Marked production done').length, 1);
 });
 

@@ -1,3 +1,6 @@
+import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_filter_menu.dart';
+import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +41,7 @@ class ManageCustomersModal extends StatefulWidget {
 class _ManageCustomersModalState extends State<ManageCustomersModal> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
+  String _searchField = 'all';
   bool _isBusy = false;
 
   @override
@@ -301,9 +305,11 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
     final filtered = customers.where((c) {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
-      return c.customerName.toLowerCase().contains(q) ||
-          c.address.toLowerCase().contains(q) ||
-          c.contactDetails.toLowerCase().contains(q);
+      return [
+        if (_searchField == 'all' || _searchField == 'name') c.customerName,
+        if (_searchField == 'all' || _searchField == 'address') c.address,
+        if (_searchField == 'all' || _searchField == 'contact') c.contactDetails,
+      ].any((value) => value.toLowerCase().contains(q));
     }).toList();
 
     return Scaffold(
@@ -328,6 +334,14 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
           ),
         ),
         actions: [
+          CpmsExportButton(
+            title: 'Customers',
+            headers: const ['Customer', 'Address', 'Contact'],
+            rows: [
+              for (final customer in filtered)
+                [customer.customerName, customer.address, customer.contactDetails],
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
@@ -361,36 +375,15 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
               // Search bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
+            child: CpmsSearchBar(
               controller: _searchCtrl,
-              onChanged: (val) => setState(() => _searchQuery = val.trim()),
-              decoration: InputDecoration(
-                hintText: 'Search customers by name, address, or contact...',
-                hintStyle:
-                    const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                prefixIcon: const Icon(Icons.search,
-                    size: 18, color: Color(0xFF64748B)),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 16),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
+              hintText: 'Search customers',
+              onChanged: (value) => setState(() => _searchQuery = value.trim()),
+              filter: CpmsFilterMenu(
+                label: 'Filter customer search',
+                options: const {'all': 'All fields', 'name': 'Name', 'address': 'Address', 'contact': 'Contact'},
+                value: _searchField,
+                onChanged: (value) => setState(() => _searchField = value),
               ),
             ),
           ),
@@ -439,13 +432,12 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           final c = filtered[idx];
                           final isSelected =
                               widget.selectedCustomerId == c.customerId;
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppTheme.brandGreenBg
-                                  : Colors.white,
+                          return Material(
+                            color: isSelected ? AppTheme.brandGreenBg : Colors.white,
+                            clipBehavior: Clip.antiAlias,
+                            shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
+                              side: BorderSide(
                                 color: isSelected
                                     ? AppTheme.successGreen
                                     : const Color(0xFFE2E8F0),

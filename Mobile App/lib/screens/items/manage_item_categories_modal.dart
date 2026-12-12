@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/cpms_loading_page.dart';
@@ -329,6 +330,7 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
           accent: AppTheme.adminItems,
         ),
         actions: [
+          CpmsExportButton(title: 'Item Categories', headers: const ['Category', 'Code', 'Type'], rows: [for (final category in categories) [category.label, category.code, category.isPreset ? 'Preset' : 'Custom']]),
           if (canManage)
             Padding(
               padding: const EdgeInsets.only(right: 12),

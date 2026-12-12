@@ -1,4 +1,5 @@
 import 'cpms_form_page.dart';
+import 'cpms_loading_page.dart';
 import 'cpms_page_route.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -22,9 +23,10 @@ class ExportOptionsDialog {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) {
           Future<void> runExport(Future<void> Function() action) async {
+            if (isBusy) return;
             setDlgState(() => isBusy = true);
             try {
-              await action();
+              await runWithLoadingPage(ctx, operation: action);
               if (ctx.mounted) Navigator.pop(ctx);
             } catch (e) {
               if (context.mounted) {
@@ -129,16 +131,6 @@ class ExportOptionsDialog {
                     );
                   }),
                 ),
-                if (isBusy) ...[
-                  const SizedBox(height: 14),
-                  const Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.black),
-                    ),
-                  ),
-                ],
               ],
             ),
             actions: [

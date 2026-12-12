@@ -1,3 +1,5 @@
+import '../../widgets/cpms_export_button.dart';
+import '../../widgets/cpms_filter_menu.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/cpms_page_title.dart';
@@ -32,6 +34,32 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
   final TextEditingController _userSearchController = TextEditingController();
   String _searchQuery = '';
   String _userSearchQuery = '';
+  String _userStatus = 'ALL';
+  String _departmentStatus = 'all';
+
+  Widget _userStatusFilter() => CpmsFilterMenu(
+    label: 'Filter by account status',
+    options: const {'ALL': 'All users', 'ACTIVE': 'Active', 'OTHER': 'Not active'},
+    value: _userStatus,
+    onChanged: (value) => setState(() => _userStatus = value),
+  );
+
+  Widget _departmentStatusFilter() => CpmsFilterMenu(
+    label: 'Filter departments',
+    options: const {'all': 'All departments', 'active': 'Active', 'inactive': 'Inactive'},
+    value: _departmentStatus,
+    onChanged: (value) => setState(() => _departmentStatus = value),
+  );
+
+  bool _matchesUser(TenantUserModel user, String query) {
+    final active = user.accountStatus.toUpperCase() == 'ACTIVE';
+    if (_userStatus == 'ACTIVE' && !active || _userStatus == 'OTHER' && active) return false;
+    if (query.isEmpty) return true;
+    return !user.isOrganizationOwner &&
+        [user.fullName, user.userName, user.emailAddress]
+            .any((value) => value.toLowerCase().contains(query));
+  }
+
   String? _departmentId;
   String? _selectedUserId;
   bool _addingUser = false;
@@ -116,23 +144,20 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                 user.departmentIds.contains(selectedDepartment.departmentId);
           }).toList();
     final query = _searchQuery.toLowerCase();
-    final filteredUsers = allUsers.where((user) {
-      if (query.isNotEmpty && user.isOrganizationOwner) return false;
-      return [
-        user.fullName,
-        user.userName,
-        user.emailAddress,
-      ].any((value) => value.toLowerCase().contains(query));
-    }).toList();
+    final filteredUsers = allUsers.where((user) => _matchesUser(user, query)).toList();
     final filteredDepartments = departments.where((department) {
-      return department.departmentName.toLowerCase().contains(query) ||
-          department.description.toLowerCase().contains(query);
+      final matchesStatus = _departmentStatus == 'all' ||
+          department.isActive == (_departmentStatus == 'active');
+      return matchesStatus && (department.departmentName.toLowerCase().contains(query) ||
+          department.description.toLowerCase().contains(query));
     }).toList();
-    final showUnassigned =
+    final showUnassigned = _departmentStatus == 'all' &&
         unassigned.isNotEmpty && 'unassigned'.contains(query);
 
-    final isWideSplit =
-        MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
+    final isWideSplit = MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
+    final exportedUsers = isWideSplit
+        ? allUsers.where((user) => _matchesUser(user, _userSearchQuery.toLowerCase())).toList()
+        : filteredUsers;
     final showAppBarBack = !isWideSplit && showingUsers;
 
     final addUser = FilledButton.icon(
@@ -162,6 +187,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final search = CpmsSearchBar(
       controller: _searchController,
       hintText: showingUsers ? 'Search users' : 'Search departments',
+      filter: showingUsers ? _userStatusFilter() : _departmentStatusFilter(),
       accentColor: AppTheme.adminPeople,
       height: 48,
       onChanged: (value) => setState(() => _searchQuery = value.trim()),
@@ -199,34 +225,48 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
             accent: AppTheme.adminPeople,
           ),
           actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.file_download_outlined,
-                color: AppTheme.adminInk,
-                size: 22,
+            if (!showingUsers)
+              CpmsExportButton(
+                title: 'Departments',
+                headers: const ['Department', 'Description', 'Status'],
+                rows: [
+                  for (final department in filteredDepartments)
+                    [
+                      department.departmentName, department.description,
+                      department.isActive ? 'Active' : 'Inactive',
+                    ],
+                  if (showUnassigned) ['Unassigned', '', ''],
+                ],
+              )
+            else
+              IconButton(
+                icon: const Icon(
+                  Icons.file_download_outlined,
+                  color: AppTheme.adminInk,
+                  size: 22,
+                ),
+                tooltip: 'Export Users',
+                onPressed: exportedUsers.isEmpty ? null : () {
+                  ExportOptionsDialog.show(
+                    context,
+                    title: 'Export Users Directory',
+                    subtitle:
+                        'Export ${exportedUsers.length} user(s) as PDF, CSV, or print.',
+                    baseFileName:
+                        'CPMS-Users-${DateTime.now().millisecondsSinceEpoch}',
+                    onGeneratePdf: () => DataExportService.generateUsersPdf(
+                      users: exportedUsers,
+                      departments: tenant.tenantDepartments,
+                      tenantName: tenant.activeTenant?.companyName,
+                    ),
+                    onGenerateCsv: () async =>
+                        DataExportService.generateUsersCsvBytes(
+                          users: exportedUsers,
+                          departments: tenant.tenantDepartments,
+                        ),
+                  );
+                },
               ),
-              tooltip: 'Export Users',
-              onPressed: () {
-                ExportOptionsDialog.show(
-                  context,
-                  title: 'Export Users Directory',
-                  subtitle:
-                      'Export ${filteredUsers.length} user(s) as PDF, CSV, or print.',
-                  baseFileName:
-                      'CPMS-Users-${DateTime.now().millisecondsSinceEpoch}',
-                  onGeneratePdf: () => DataExportService.generateUsersPdf(
-                    users: filteredUsers,
-                    departments: tenant.tenantDepartments,
-                    tenantName: tenant.activeTenant?.companyName,
-                  ),
-                  onGenerateCsv: () async =>
-                      DataExportService.generateUsersCsvBytes(
-                        users: filteredUsers,
-                        departments: tenant.tenantDepartments,
-                      ),
-                );
-              },
-            ),
             IconButton(
               icon: const Icon(
                 Icons.refresh,
@@ -465,6 +505,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final deptSearch = CpmsSearchBar(
       controller: _searchController,
       hintText: 'Search departments',
+      filter: _departmentStatusFilter(),
       accentColor: accent,
       height: 44,
       onChanged: (value) => setState(() => _searchQuery = value.trim()),
@@ -475,15 +516,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     );
 
     final userQuery = _userSearchQuery.toLowerCase();
-    final rightUsers = allUsers.where((user) {
-      if (userQuery.isEmpty) return true;
-      if (user.isOrganizationOwner) return false;
-      return [
-        user.fullName,
-        user.userName,
-        user.emailAddress,
-      ].any((value) => value.toLowerCase().contains(userQuery));
-    }).toList();
+    final rightUsers = allUsers.where((user) => _matchesUser(user, userQuery)).toList();
 
     final departmentTitle =
         selectedDepartment?.departmentName ?? 'Unassigned';
@@ -536,6 +569,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
         final userSearchBar = CpmsSearchBar(
           controller: _userSearchController,
           hintText: 'Search users',
+          filter: _userStatusFilter(),
           accentColor: accent,
           height: 44,
           onChanged: (value) =>

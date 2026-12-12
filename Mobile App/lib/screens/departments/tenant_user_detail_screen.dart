@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -186,6 +187,16 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
           : AppBar(
               backgroundColor: AppTheme.adminCanvas,
               foregroundColor: AppTheme.adminInk,
+              actions: [
+                CpmsExportButton(
+                  title: 'User Details',
+                  headers: const ['Name', 'Username', 'Email', 'Departments', 'Status'],
+                  rows: [
+                    if (user != null)
+                      [user.fullName, user.userName, user.emailAddress, departmentNames, user.accountStatus],
+                  ],
+                ),
+              ],
               title: const CpmsPageTitle(
                 'User details',
                 icon: Icons.person_outline,

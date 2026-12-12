@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/cpms_loading_page.dart';
@@ -305,6 +306,7 @@ class _ManagePackagingMaterialsModalState
           accent: AppTheme.adminItems,
         ),
         actions: [
+          CpmsExportButton(title: 'Packaging Materials', headers: const ['Material', 'Type'], rows: [for (final material in materials) [material.name, material.isPreset ? 'Preset' : 'Custom']]),
           if (canManage)
             Padding(
               padding: const EdgeInsets.only(right: 12),

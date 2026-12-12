@@ -264,8 +264,10 @@ class DepartmentProvider extends ChangeNotifier {
   }) async {
     final encodedQuery = Uri.encodeComponent(query.trim());
     final page = offset == 0 ? '' : '&offset=$offset';
-    final result = await apiClient.get(
-      '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
+    final result = await apiClient.runInBackground(
+      () => apiClient.get(
+        '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
+      ),
     );
     return (result as List)
         .map((item) => GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))

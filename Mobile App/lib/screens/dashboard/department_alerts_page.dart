@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -192,6 +193,15 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                   ),
                 ),
               ),
+              if (showStock)
+                CpmsExportButton(
+                  title: 'Stock Alerts',
+                  headers: const ['Item', 'SKU', 'Specification'],
+                  rows: [
+                    for (final item in visible)
+                      [item.itemName, item.itemId, item.specification],
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 10),

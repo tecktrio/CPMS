@@ -1,3 +1,4 @@
+import '../../widgets/cpms_filter_menu.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
@@ -51,6 +52,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
   final List<String> _selectedIngredientIds = [];
   final Map<String, TextEditingController> _qtyControllers = {};
   String _ingredientSearchQuery = '';
+  String _ingredientFilter = 'all';
 
   String _selectedItemType = 'RAW_MATERIAL';
   String _selectedUnit = 'KILOGRAM';
@@ -1018,6 +1020,12 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         accentColor: AppTheme.adminItems,
                         controller: _ingredientSearchController,
                         hintText: 'Search raw materials by name...',
+                        filter: CpmsFilterMenu(
+                          label: 'Filter ingredients',
+                          options: const {'all': 'All ingredients', 'selected': 'Selected', 'unselected': 'Unselected'},
+                          value: _ingredientFilter,
+                          onChanged: (value) => setState(() => _ingredientFilter = value),
+                        ),
                         onChanged: (val) {
                           setState(() => _ingredientSearchQuery = val);
                         },
@@ -1038,7 +1046,9 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             final matches = q.isEmpty ||
                                 i.itemName.toLowerCase().contains(q) ||
                                 i.specification.toLowerCase().contains(q);
-                            return isRaw && matches;
+                            final matchesSelection = _ingredientFilter == 'all' ||
+                                _selectedIngredientIds.contains(i.itemId) == (_ingredientFilter == 'selected');
+                            return isRaw && matches && matchesSelection;
                           }).toList();
 
                           if (rawItems.isEmpty) {

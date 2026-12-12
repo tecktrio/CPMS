@@ -1,3 +1,5 @@
+import '../../widgets/cpms_filter_menu.dart';
+import '../../widgets/cpms_export_button.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
@@ -27,6 +29,34 @@ class StoreRoomsListScreen extends StatefulWidget {
 class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String _roomFilter = 'all';
+
+  List<StoreRoomModel> _matchingRooms(InventoryProvider inventory) {
+    final query = _searchQuery.toLowerCase();
+    return inventory.storeRooms.where((room) {
+      final matchesQuery = [room.roomName, room.roomCode, room.temperatureLabel ?? '']
+          .any((value) => value.toLowerCase().contains(query));
+      return matchesQuery && switch (_roomFilter) {
+        'occupied' => room.currentOccupancyUnits > 0,
+        'empty' => room.currentOccupancyUnits == 0,
+        _ => true,
+      };
+    }).toList();
+  }
+
+  Widget _roomSearch() => CpmsSearchBar(
+    controller: _searchController,
+    hintText: 'Search store rooms',
+    accentColor: AppTheme.adminStorage,
+    onChanged: (value) => setState(() => _searchQuery = value.trim()),
+    filter: CpmsFilterMenu(
+      label: 'Filter store rooms',
+      options: const {'all': 'All rooms', 'occupied': 'Occupied', 'empty': 'Empty'},
+      value: _roomFilter,
+      onChanged: (value) => setState(() => _roomFilter = value),
+    ),
+  );
+
   String? _selectedRoomId;
   bool _creatingRoom = false;
 
@@ -81,6 +111,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       for (final item in inventory.items) item.itemId: item,
     };
 
+    final filteredRooms = _matchingRooms(inventory);
+
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
@@ -100,6 +132,17 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         titleSpacing: widget.embedded ? null : 0,
         title: const CpmsPageTitle('Store Rooms', icon: Icons.warehouse_outlined, accent: AppTheme.adminStorage),
         actions: [
+          CpmsExportButton(
+            title: 'Store Rooms',
+            headers: const ['Room', 'Code', 'Temperature', 'Capacity', 'Occupied units'],
+            rows: [
+              for (final room in filteredRooms)
+                [
+                  room.roomName, room.roomCode, room.temperatureLabel ?? '',
+                  '${room.totalCapacityUnits}', '${room.currentOccupancyUnits}',
+                ],
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.black, size: 22),
             tooltip: 'Refresh',
@@ -143,6 +186,10 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                     child: createRoom,
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: _roomSearch(),
+              ),
               // Summary Metrics Row (Total Store Rooms, Active Rooms, Unique Items)
               Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -341,7 +388,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
             },
             child: inventory.isLoading && inventory.storeRooms.isEmpty
                 ? const CpmsLoadingView()
-                : inventory.storeRooms.isEmpty
+                : filteredRooms.isEmpty
                     ? Center(
                         child: SingleChildScrollView(
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -355,7 +402,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               ),
                               const SizedBox(height: 14),
                               const Text(
-                                'No Store Rooms Registered',
+                                'No matching store rooms',
                                 style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
@@ -364,7 +411,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               ),
                               const SizedBox(height: 6),
                               const Text(
-                                'Register store rooms to manage physical storage and divisions.',
+                                'Try a different search or filter.',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: Color(0xFF64748B),
@@ -387,20 +434,20 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             child: ListView.separated(
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding: const EdgeInsets.only(bottom: 96),
-                              itemCount: inventory.storeRooms.length + 1,
+                              itemCount: filteredRooms.length + 1,
                               separatorBuilder: (_, _) => const Divider(
                                 height: 1,
                                 thickness: 1,
                                 color: Color(0xFFF1F5F9),
                               ),
                               itemBuilder: (context, index) {
-                                if (index == inventory.storeRooms.length) {
+                                if (index == filteredRooms.length) {
                                   return const AppFooter(topPadding: 16, bottomPadding: 24);
                                 }
 
                                 return _buildDriveRowStoreRoom(
                                   context,
-                                  inventory.storeRooms[index],
+                                  filteredRooms[index],
                                   itemsById: itemsById,
                                   isWide: isWide,
                                 );
@@ -427,12 +474,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     Widget createRoom,
     Map<String, ItemModel> itemsById,
   ) {
-    final query = _searchQuery.toLowerCase();
-    final filteredRooms = inventory.storeRooms.where((room) {
-      if (query.isEmpty) return true;
-      return room.roomName.toLowerCase().contains(query) ||
-          (room.temperatureLabel ?? '').toLowerCase().contains(query);
-    }).toList();
+    final filteredRooms = _matchingRooms(inventory);
     final selectedRoom = inventory.storeRooms
         .where((r) => r.storeRoomId == _selectedRoomId)
         .firstOrNull;
@@ -448,17 +490,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CpmsSearchBar(
-                  controller: _searchController,
-                  hintText: 'Search store rooms',
-                  accentColor: accent,
-                  height: 44,
-                  onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                  onClear: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                  },
-                ),
+                _roomSearch(),
                 if (canCreate) ...[
                   const SizedBox(height: 8),
                   createRoom,
@@ -483,9 +515,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Text(
-                                  query.isEmpty
-                                      ? 'No store rooms registered.'
-                                      : 'No store rooms matching "$_searchQuery".',
+                                  'No store rooms match the search and filters.',
                                 ),
                               ),
                             ],

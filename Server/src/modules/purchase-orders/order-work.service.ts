@@ -177,6 +177,8 @@ export class OrderWorkService {
                 assigned_packets: packetTarget,
                 assigned_carton_groups: assignment.assigned_carton_groups,
                 remaining_packets: packetTarget - completedAssignmentPackets(assignment, packetTarget, item.packet_per_carton),
+              }),
+              ...(role === 'SUPERVISOR' && {
                 surplus_packets: assignment.surplus_packets ?? 0,
                 surplus_store_room_id: assignment.surplus_store_room_id,
               }),

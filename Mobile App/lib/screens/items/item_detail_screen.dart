@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -432,6 +433,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               ),
         title: CpmsPageTitle(currentItem.itemName, icon: Icons.inventory_2_outlined, accent: AppTheme.adminItems),
         actions: [
+          CpmsExportButton(
+            title: currentItem.itemName,
+            headers: const ['Item', 'Type', 'Specification', 'Unit', 'Available stock'],
+            rows: [
+              [currentItem.itemName, _resolveItemType(currentItem), currentItem.specification,
+                _resolveUnit(currentItem), '${currentItem.totalAvailableStock}'],
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.black, size: 22),
             tooltip: 'Refresh',

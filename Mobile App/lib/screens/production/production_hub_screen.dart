@@ -1,3 +1,5 @@
+import '../../widgets/cpms_export_button.dart';
+import '../../widgets/cpms_filter_menu.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
@@ -217,6 +219,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             letterSpacing: -0.4,
           ),
         ),
+        actions: [
+          CpmsExportButton(
+            title: 'Production Orders',
+            headers: const ['PO number', 'Customer', 'Stage', 'Cartons', 'Packets'],
+            rows: [
+              for (final order in nonDraftOrders)
+                [order.poNumber, order.customerName, order.status, '${order.totalCartons}', '${order.totalPackets}'],
+            ],
+          ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: Color(0xFFE2E8F0)),
@@ -301,6 +313,15 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         CpmsSearchBar(
           controller: _searchController,
           hintText: 'Search by PO number or customer...',
+          filter: CpmsFilterMenu(
+            label: 'Filter by stage',
+            options: const {
+              'ALL': 'All stages', 'CONFIRMED': 'Confirmed', 'IN_PRODUCTION': 'In production',
+              'SHIPPED': 'Shipped', 'DELIVERED': 'Delivered', 'CANCELLED': 'Cancelled',
+            },
+            value: _statusFilter,
+            onChanged: (value) => setState(() => _statusFilter = value),
+          ),
           onChanged: (val) {
             setState(() => _searchQuery = val.trim());
           },
@@ -319,55 +340,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               _statusFilter = 'ALL';
             }),
           ),
-        if (widget.queue == null || _showOrderHistory) ...[
-          const SizedBox(height: 12),
-
-          // Status pills
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildFilterPill('ALL', 'All orders'),
-                _buildFilterPill('CONFIRMED', 'Confirmed'),
-                _buildFilterPill('IN_PRODUCTION', 'In Production'),
-                _buildFilterPill('SHIPPED', 'Shipped'),
-                _buildFilterPill('DELIVERED', 'Delivered'),
-              ],
-            ),
-          ),
-        ],
       ],
-    );
-  }
-
-  Widget _buildFilterPill(String code, String label) {
-    final isSelected = _statusFilter == code;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: () => setState(() => _statusFilter = code),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0F172A) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF0F172A)
-                  : const Color(0xFFE2E8F0),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? Colors.white : const Color(0xFF334155),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

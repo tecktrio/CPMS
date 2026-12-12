@@ -1,3 +1,4 @@
+import '../../widgets/cpms_export_button.dart';
 
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
@@ -144,11 +145,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
       return matchesSearch && matchesStatus;
     }).toList();
 
-    if (!isAdmin) {
-      filteredOrders.sort(
-        (a, b) => _sort.compare(a.poDate, a.poNumber, b.poDate, b.poNumber),
-      );
-    }
+    filteredOrders.sort(
+      (a, b) => _sort.compare(a.poDate, a.poNumber, b.poDate, b.poNumber),
+    );
     final selected = allOrders
         .where((po) => po.poId == _selectedOrderId)
         .firstOrNull;
@@ -212,6 +211,18 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         titleSpacing: widget.embedded ? null : 0,
         title: const CpmsPageTitle('Purchase Orders', icon: Icons.receipt_long_outlined),
         actions: [
+          CpmsExportButton(
+            title: 'Purchase Orders',
+            headers: const ['PO number', 'Customer', 'Date', 'Stage', 'Cartons', 'Packets'],
+            rows: [
+              for (final order in filteredOrders)
+                [
+                  order.poNumber, order.customerName,
+                  _dateFormat.format(order.poDate), order.status,
+                  '${order.totalCartons}', '${order.totalPackets}',
+                ],
+            ],
+          ),
           if (!widget.embedded)
             const Padding(
               padding: EdgeInsets.only(right: 12),
@@ -232,37 +243,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                       isWide ? 24 : 16,
                       10,
                     ),
-                    child: !isAdmin
-                        ? _buildSearchControls(isSupervisor)
-                        : isWide
-                        ? Row(
-                            children: [
-                              Expanded(flex: 5, child: _buildSearchBar()),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                flex: 6,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: _buildStatusChipsRow(
-                                    isSupervisor: isSupervisor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _buildSearchBar(),
-                              const SizedBox(height: 10),
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: _buildStatusChipsRow(
-                                  isSupervisor: isSupervisor,
-                                ),
-                              ),
-                            ],
-                          ),
+                    child: _buildSearchControls(isSupervisor),
                   ),
 
                   // Metrics Banner (Total Orders & Total Cartons - Uber Style)
@@ -434,7 +415,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           ),
                         ),
                         Text(
-                          isAdmin ? 'Sorted by Date' : _sort.label,
+                          _sort.label,
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -585,19 +566,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: !isAdmin
-                ? _buildSearchControls(isSupervisor)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildSearchBar(),
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: _buildStatusChipsRow(isSupervisor: isSupervisor),
-                      ),
-                    ],
-                  ),
+            child: _buildSearchControls(isSupervisor),
           ),
           Expanded(
             child: loading
@@ -680,55 +649,6 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     );
   }
 
-  Widget _buildStatusChipsRow({required bool isSupervisor}) {
-    return Row(
-      children: [
-        _buildStatusChip('ALL', 'All Orders'),
-        const SizedBox(width: 8),
-        _buildStatusChip('CONFIRMED', 'Confirmed'),
-        const SizedBox(width: 8),
-        _buildStatusChip('IN_PRODUCTION', 'In Production'),
-        const SizedBox(width: 8),
-        _buildStatusChip('SHIPPED', 'Shipped'),
-        const SizedBox(width: 8),
-        _buildStatusChip('DELIVERED', 'Delivered'),
-        if (!isSupervisor) ...[
-          const SizedBox(width: 8),
-          _buildStatusChip('DRAFT', 'Draft'),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildStatusChip(String code, String label) {
-    final isSelected = _selectedStatus == code;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedStatus = code;
-        });
-      },
-      borderRadius: BorderRadius.circular(2),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.black : Colors.white,
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(
-            color: isSelected ? Colors.black : const Color(0xFFE5E5E5),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: isSelected ? Colors.white : Colors.black,
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _buildDrivePoTableHeader({required bool isWide}) {
     return Container(

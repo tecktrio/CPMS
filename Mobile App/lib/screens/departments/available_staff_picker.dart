@@ -1,6 +1,8 @@
+import '../../widgets/cpms_filter_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../widgets/cpms_loading_page.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -32,6 +34,7 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
   bool _loading = true;
   bool _hasMore = false;
   bool _failed = false;
+  String _searchField = 'all';
 
   @override
   void initState() {
@@ -91,6 +94,13 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+    final visibleUsers = _users.where((user) => switch (_searchField) {
+      'username' => user.userName.toLowerCase().contains(query),
+      'email' => user.emailAddress.toLowerCase().contains(query),
+      'name' => user.fullName.toLowerCase().contains(query),
+      _ => true,
+    }).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -98,7 +108,13 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
         const SizedBox(height: 8),
         CpmsSearchBar(
           controller: _searchController,
-          hintText: 'Filter by username or email',
+          hintText: 'Search available users',
+          filter: CpmsFilterMenu(
+            label: 'Filter staff search',
+            options: const {'all': 'All fields', 'username': 'Username', 'email': 'Email', 'name': 'Name'},
+            value: _searchField,
+            onChanged: (value) => setState(() => _searchField = value),
+          ),
           accentColor: AppTheme.adminPeople,
           onChanged: _filter,
           onClear: () {
@@ -107,7 +123,7 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
           },
         ),
         const SizedBox(height: 8),
-        if (_users.isNotEmpty)
+        if (visibleUsers.isNotEmpty)
           ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),
             child: Material(
@@ -117,10 +133,10 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
               child: ListView.separated(
                 shrinkWrap: true,
                 primary: false,
-                itemCount: _users.length,
+                itemCount: visibleUsers.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  final user = _users[index];
+                  final user = visibleUsers[index];
                   final selected = user.userId == widget.selected?.userId;
                   final imageUrl = ApiConstants.resolveImageUrl(user.avatarUrl);
                   return CheckboxListTile(
@@ -167,10 +183,7 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
             ),
           ),
         if (_loading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: LinearProgressIndicator(),
-          )
+          const CpmsLoadingView()
         else if (_failed)
           Row(
             children: [
@@ -178,8 +191,6 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
               TextButton(onPressed: _loadUsers, child: const Text('Retry')),
             ],
           )
-        else if (_users.isEmpty)
-          const Text('No available registered users found.')
         else if (_hasMore)
           Align(
             alignment: Alignment.centerLeft,
@@ -187,7 +198,11 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
               onPressed: _loadUsers,
               child: const Text('Load more users'),
             ),
-          ),
+          )
+        else if (visibleUsers.isEmpty)
+          Text(_searchField == 'all'
+            ? 'No available registered users found.'
+            : 'No available users match the search and filters.'),
       ],
     );
   }
