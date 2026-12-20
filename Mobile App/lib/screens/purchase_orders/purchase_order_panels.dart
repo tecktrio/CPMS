@@ -84,10 +84,10 @@ Widget purchaseOrderPipeline(
       Builder(
         builder: (context) {
           final color = stage.done
-              ? AppTheme.brandGreen
+              ? AppTheme.ink
               : stage.percent > 0
               ? const Color(0xff963f11)
-              : const Color(0xff8295af);
+              : AppTheme.muted;
           return Semantics(
             label:
                 '${stage.label}: ${stage.done
@@ -130,7 +130,7 @@ Widget purchaseOrderPipeline(
         },
       ),
       if (index + 1 < stages.length)
-        const Icon(Icons.chevron_right, size: 15, color: Color(0xffcbd7e5)),
+        const Icon(Icons.chevron_right, size: 15, color: AppTheme.strongBorder),
     ],
   ],
 );
@@ -141,7 +141,7 @@ Widget purchaseOrderItemMetric(String label, int value) => Column(
     Text(
       label,
       style: const TextStyle(
-        color: Color(0xff657990),
+        color: AppTheme.secondaryInk,
         fontSize: 10,
         letterSpacing: .5,
       ),
@@ -152,7 +152,7 @@ Widget purchaseOrderItemMetric(String label, int value) => Column(
       style: const TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w800,
-        color: Color(0xff0f172a),
+        color: AppTheme.ink,
       ),
     ),
   ],

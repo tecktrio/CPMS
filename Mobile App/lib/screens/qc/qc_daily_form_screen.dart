@@ -108,7 +108,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: ok ? AppTheme.brandGreen : const Color(0xFFDC2626),
+        backgroundColor: ok ? AppTheme.ink : const Color(0xFFDC2626),
         content: Text(
           ok
               ? (markCompleted
@@ -169,7 +169,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             onPressed: _openExportDialog,
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
             ),
           ),
         ],
@@ -189,7 +189,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.brandGreen,
+                        color: AppTheme.ink,
                       ),
                     ),
                     const Spacer(),
@@ -198,7 +198,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ],
@@ -209,9 +209,9 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   child: LinearProgressIndicator(
                     value: ratio,
                     minHeight: 4,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: AppTheme.workspaceBorder,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppTheme.brandGreen,
+                      AppTheme.ink,
                     ),
                   ),
                 ),
@@ -224,9 +224,9 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
               ignoring: widget.readOnly,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 920),
+                  constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+                    padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
                     children: [
                       if (form.headerFields.isNotEmpty) ...[
                         _sectionCard(
@@ -278,7 +278,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 8, AppTheme.pageHorizontalPadding, 10),
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(top: BorderSide(color: AppTheme.workspaceBorder)),
@@ -287,7 +287,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
               top: false,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 920),
+                  constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
                   child: widget.readOnly
                       ? SizedBox(
                           width: double.infinity,
@@ -387,7 +387,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 8),
@@ -420,7 +420,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF334155),
+              color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 4),
@@ -436,7 +436,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   selected: current == opt,
                   selectedColor: opt == 'NOT OK' || opt == 'NO'
                       ? const Color(0xFFDC2626)
-                      : AppTheme.brandGreen,
+                      : AppTheme.ink,
                   backgroundColor: Colors.white,
                   side: BorderSide(
                     color: current == opt
@@ -446,7 +446,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   labelStyle: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: current == opt ? Colors.white : const Color(0xFF334155),
+                    color: current == opt ? Colors.white : AppTheme.ink,
                   ),
                   onSelected: (_) => _setPayloadValue(
                     storageKey,
@@ -494,7 +494,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -514,7 +514,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF475569),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                           ),
@@ -588,7 +588,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color: AppTheme.brandGreen,
+                      color: AppTheme.ink,
                     ),
                   ),
                 );
@@ -611,7 +611,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -672,7 +672,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.6,
-                      color: AppTheme.brandGreen,
+                      color: AppTheme.ink,
                     ),
                   ),
                 );
@@ -695,7 +695,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -752,7 +752,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.brandGreen,
+                        color: AppTheme.ink,
                       ),
                     ),
                     const Spacer(),
@@ -831,7 +831,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
     required VoidCallback onTap,
   }) {
     final activeColor =
-        isNegative ? const Color(0xFFDC2626) : AppTheme.brandGreen;
+        isNegative ? const Color(0xFFDC2626) : AppTheme.ink;
     return ChoiceChip(
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -846,7 +846,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
       labelStyle: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        color: selected ? Colors.white : const Color(0xFF334155),
+        color: selected ? Colors.white : AppTheme.ink,
       ),
       onSelected: (_) => onTap(),
     );

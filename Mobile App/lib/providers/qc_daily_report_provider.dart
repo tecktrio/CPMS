@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 
@@ -57,14 +58,20 @@ class QcDailyReportProvider extends ChangeNotifier {
   String _activeDate = DateTime.now().toIso8601String().substring(0, 10);
   Map<String, QcDailyReportRecord> _recordsByFormId = {};
   List<QcDailyReportRecord> _rangeRecords = [];
-  bool _isLoading = false;
+  int _dayRequest = 0;
+  int _rangeRequest = 0;
+  bool _dayPending = false;
+  bool _rangePending = false;
+  (String, String)? _range;
   bool _isSaving = false;
   String? _errorMessage;
 
   String get activeDate => _activeDate;
   Map<String, QcDailyReportRecord> get recordsByFormId => _recordsByFormId;
   List<QcDailyReportRecord> get rangeRecords => _rangeRecords;
-  bool get isLoading => _isLoading;
+  bool get isLoading => _dayPending || _rangePending;
+  bool get isLoadingDay => _dayPending && _recordsByFormId.isEmpty;
+  bool get isLoadingRange => _rangePending && _rangeRecords.isEmpty;
   bool get isSaving => _isSaving;
   String? get errorMessage => _errorMessage;
 
@@ -72,13 +79,16 @@ class QcDailyReportProvider extends ChangeNotifier {
 
   Future<void> loadDailyReports([String? date]) async {
     final targetDate = date ?? _activeDate;
+    if (_activeDate != targetDate) _recordsByFormId = {};
     _activeDate = targetDate;
-    _isLoading = true;
+    final request = ++_dayRequest;
+    _dayPending = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final res = await apiClient.get(ApiConstants.qcDailyReports(targetDate));
+      if (request != _dayRequest) return;
       final map = <String, QcDailyReportRecord>{};
       if (res is List) {
         for (final entry in res) {
@@ -95,20 +105,28 @@ class QcDailyReportProvider extends ChangeNotifier {
       _recordsByFormId = map;
       _errorMessage = null;
     } catch (e) {
-      _errorMessage = e.toString();
+      if (request == _dayRequest) _errorMessage = e.toString();
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _dayRequest) {
+        _dayPending = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadDailyReportsRange(String from, String to) async {
-    _isLoading = true;
+    if (_range != (from, to)) _rangeRecords = [];
+    _range = (from, to);
+    final request = ++_rangeRequest;
+    _rangePending = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final res = await apiClient.get(ApiConstants.qcDailyReportsRange(from, to));
+      final res = await apiClient.get(
+        ApiConstants.qcDailyReportsRange(from, to),
+      );
+      if (request != _rangeRequest) return;
       final list = <QcDailyReportRecord>[];
       if (res is List) {
         for (final entry in res) {
@@ -122,10 +140,12 @@ class QcDailyReportProvider extends ChangeNotifier {
       _rangeRecords = list;
       _errorMessage = null;
     } catch (e) {
-      _errorMessage = e.toString();
+      if (request == _rangeRequest) _errorMessage = e.toString();
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _rangeRequest) {
+        _rangePending = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -156,10 +176,7 @@ class QcDailyReportProvider extends ChangeNotifier {
         final saved = QcDailyReportRecord.fromJson(
           Map<String, dynamic>.from(res),
         );
-        _recordsByFormId = {
-          ..._recordsByFormId,
-          formId: saved,
-        };
+        _recordsByFormId = {..._recordsByFormId, formId: saved};
       }
       _isSaving = false;
       notifyListeners();

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../providers/inventory_provider.dart';
 import '../providers/tenant_provider.dart';
-import '../core/constants/permissions.dart';
 import '../core/theme/app_theme.dart';
 import '../screens/dashboard/department_workspace.dart';
 import '../screens/dashboard/dashboard_screen.dart';
@@ -35,10 +34,7 @@ class CpmsBottomNavBar extends StatelessWidget {
     final inventory = context.watch<InventoryProvider>();
     final tenant = context.watch<TenantProvider>();
     final workspace = DepartmentWorkspace.resolve(tenant);
-    final showAlerts =
-        tenant.hasPermission(AppPermissions.storeroomRead) &&
-        tenant.hasPermission(AppPermissions.itemRead);
-    const accent = AppTheme.brandGreen;
+    const accent = AppTheme.ink;
     // Low-stock alerts belong to Store Room. Browsing other departments does
     // not make their alerts part of the active department's badge.
     final hasAlerts = workspace == DepartmentWorkspace.storeRoom &&
@@ -71,14 +67,14 @@ class CpmsBottomNavBar extends StatelessWidget {
                   destinations: [
                     const NavigationDestination(
                       icon: Icon(
-                        Icons.dashboard_outlined,
+                        Icons.home_outlined,
                         color: AppTheme.adminInk,
                       ),
                       selectedIcon: Icon(
-                        Icons.dashboard_rounded,
+                        Icons.home_rounded,
                         color: AppTheme.adminInk,
                       ),
-                      label: 'Administration',
+                      label: 'Home',
                     ),
                     NavigationDestination(
                       icon: Badge(
@@ -95,7 +91,7 @@ class CpmsBottomNavBar extends StatelessWidget {
                           color: AppTheme.adminInk,
                         ),
                       ),
-                      label: 'Alerts',
+                      label: 'Notifications',
                     ),
                     const NavigationDestination(
                       icon: Icon(
@@ -121,7 +117,7 @@ class CpmsBottomNavBar extends StatelessWidget {
       width: double.infinity,
       decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1)),
+        border: Border(top: BorderSide(color: AppTheme.softSurface, width: 1)),
       ),
       padding: const EdgeInsets.only(top: 8, bottom: 12),
       child: SafeArea(
@@ -134,23 +130,22 @@ class CpmsBottomNavBar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                if (showAlerts)
-                  _buildNavItem(
-                    context: context,
-                    accent: accent,
-                    index: 1,
-                    icon: Icons.notifications_none_outlined,
-                    label: 'Alerts',
-                    hasBadge: hasAlerts,
-                    isActive: currentIndex == 1,
-                  ),
                 _buildNavItem(
                   context: context,
                   accent: accent,
                   index: 2,
-                  icon: workspace?.icon ?? Icons.grid_view_rounded,
-                  label: workspace?.label ?? 'Modules',
+                  icon: Icons.home_outlined,
+                  label: 'Home',
                   isActive: currentIndex == 2,
+                ),
+                _buildNavItem(
+                  context: context,
+                  accent: accent,
+                  index: 1,
+                  icon: Icons.notifications_none_outlined,
+                  label: 'Notifications',
+                  hasBadge: hasAlerts,
+                  isActive: currentIndex == 1,
                 ),
                 _buildNavItem(
                   context: context,
@@ -203,7 +198,7 @@ class CpmsBottomNavBar extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Icon(icon, color: const Color(0xFF94A3B8), size: 22),
+                    child: Icon(icon, color: AppTheme.muted, size: 22),
                   ),
                   if (hasBadge)
                     Positioned(
@@ -226,7 +221,7 @@ class CpmsBottomNavBar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                color: isActive ? accent : const Color(0xFF94A3B8),
+                color: isActive ? accent : AppTheme.muted,
               ),
             ),
           ],

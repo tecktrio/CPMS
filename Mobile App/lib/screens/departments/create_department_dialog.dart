@@ -1,6 +1,6 @@
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -35,7 +35,9 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
 
     final dept = context.read<DepartmentProvider>();
     if (dept.systemPermissions.isEmpty) {
-      dept.loadSystemPermissions();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) dept.loadSystemPermissions();
+      });
     }
   }
 
@@ -100,7 +102,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
     } else {
@@ -158,7 +160,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                             isEditing
                                 ? 'Update name, description, and manage allocated permissions.'
                                 : 'Define role boundaries and operational permissions.',
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                           ),
                         ],
                       ),
@@ -206,7 +208,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandGreen,
+                        color: AppTheme.ink,
                       ),
                     ),
                   ],
@@ -215,11 +217,11 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
 
                 // Permissions Modules Checkboxes
                 Expanded(
-                  child: deptProvider.isLoading && modules.isEmpty
-                      ? const CpmsLoadingView()
+                  child: deptProvider.isLoadingSystemPermissions && modules.isEmpty
+                      ? const SkeletonRows()
                       : Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppTheme.workspaceBorder),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: ListView(
@@ -236,7 +238,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                   ),
                                 ),
                                 children: perms.map((p) {
@@ -244,14 +246,14 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                                   return CheckboxListTile(
                                     dense: true,
                                     value: isChecked,
-                                    activeColor: AppTheme.brandGreen,
+                                    activeColor: AppTheme.ink,
                                     title: Text(
                                       p.displayName,
                                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                                     ),
                                     subtitle: Text(
                                       p.description,
-                                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
                                     ),
                                     onChanged: (val) {
                                       setState(() {
@@ -292,17 +294,17 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 const SizedBox(height: 16),
 
                 // Actions
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                Wrap(
+                  runSpacing: 8, alignment: WrapAlignment.end,
                   children: [
                     TextButton(
                       onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 12),
+
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),

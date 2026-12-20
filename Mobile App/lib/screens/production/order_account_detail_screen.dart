@@ -1,3 +1,4 @@
+import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../purchase_orders/carton_breakdown_table.dart';
 import '../purchase_orders/purchase_order_panels.dart';
@@ -5,7 +6,7 @@ import '../../models/production_assignment_model.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 
 
 import '../../widgets/cpms_page_title.dart';
@@ -46,8 +47,7 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
     unawaited(_load());
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!_refreshing && ModalRoute.of(context)?.isCurrent != false) {
-        final client = context.read<TenantProvider>().apiClient;
-        unawaited(client.runInBackground(_load));
+        unawaited(_load());
       }
     });
   }
@@ -126,7 +126,7 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
               ),
             )
           : _detail == null
-          ? const CpmsLoadingView()
+          ? const SkeletonRows()
           : _AccountOrder(detail: _detail!),
     );
   }
@@ -155,7 +155,7 @@ class _AccountOrder extends StatelessWidget {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 920),
+        constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [

@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 
 class EditDepartmentScreen extends StatefulWidget {
   final DepartmentModel? existingDepartment;
@@ -126,7 +126,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
       Navigator.pop(context, true);
@@ -184,12 +184,12 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Form(
@@ -203,7 +203,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFFAFAFA),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                  border: Border.all(color: AppTheme.softSurface),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,7 +240,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                             'Update name, description, and manage allocated administrative permissions.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               height: 1.35,
                             ),
                           ),
@@ -261,7 +261,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -286,31 +286,31 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 decoration: InputDecoration(
                   hintText: 'e.g. Cold Room Keeper',
                   hintStyle: const TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.softSurface,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide:
-                        const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                        const BorderSide(color: AppTheme.ink, width: 1.5),
                   ),
                   prefixIcon: const Icon(
                     Icons.apartment,
                     size: 20,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                   ),
                 ),
                 validator: (val) {
@@ -331,7 +331,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -340,7 +340,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF94A3B8),
+                      color: AppTheme.muted,
                     ),
                   ),
                 ],
@@ -358,33 +358,33 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 decoration: InputDecoration(
                   hintText: 'The people who manage cold rooms',
                   hintStyle: const TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                     fontSize: 14,
                     fontWeight: FontWeight.w400,
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.softSurface,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide:
-                        const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                        const BorderSide(color: AppTheme.ink, width: 1.5),
                   ),
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(bottom: 40),
                     child: Icon(
                       Icons.notes,
                       size: 20,
-                      color: Color(0xFF94A3B8),
+                      color: AppTheme.muted,
                     ),
                   ),
                 ),
@@ -412,7 +412,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                         'Fine-grained operational access controls',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppTheme.secondaryInk,
                         ),
                       ),
                     ],
@@ -439,8 +439,8 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
               const SizedBox(height: 14),
 
               // 5. Collapsible Module Permission Accordions
-              if (deptProvider.isLoading && permissionsByModule.isEmpty)
-                const CpmsLoadingView()
+              if (deptProvider.isLoadingSystemPermissions && permissionsByModule.isEmpty)
+                const SkeletonRows()
               else
                 ...permissionsByModule.entries.map((entry) {
                   final moduleName = entry.key;
@@ -456,7 +456,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Column(
                       children: [
@@ -478,7 +478,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                     shape: BoxShape.circle,
                                     color: hasAnySelected
                                         ? const Color(0xFF087451)
-                                        : const Color(0xFF94A3B8),
+                                        : AppTheme.muted,
                                   ),
                                 ),
                                 const SizedBox(width: 10),
@@ -497,7 +497,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF94A3B8),
+                                    color: AppTheme.muted,
                                   ),
                                 ),
                                 const Spacer(),
@@ -505,7 +505,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                   isExpanded
                                       ? Icons.keyboard_arrow_up
                                       : Icons.keyboard_arrow_down,
-                                  color: const Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   size: 20,
                                 ),
                               ],
@@ -515,7 +515,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
 
                         // Expanded Permission List
                         if (isExpanded) ...[
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppTheme.softSurface),
                           ...permissions.map((perm) {
                             final isChecked =
                                 _selectedPermissions.contains(perm.permissionId);
@@ -551,7 +551,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                               perm.description,
                                               style: const TextStyle(
                                                 fontSize: 12,
-                                                color: Color(0xFF64748B),
+                                                color: AppTheme.secondaryInk,
                                                 height: 1.3,
                                               ),
                                             ),
@@ -573,7 +573,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                                         border: Border.all(
                                           color: isChecked
                                               ? Colors.black
-                                              : const Color(0xFFCBD5E1),
+                                              : AppTheme.strongBorder,
                                           width: 1.5,
                                         ),
                                       ),
@@ -605,12 +605,10 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandGreen,
+                    backgroundColor: AppTheme.ink,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: _isSubmitting ? null : _submit,
                   child: _isSubmitting
@@ -647,7 +645,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                   child: const Text(
                     'Cancel',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -663,7 +661,7 @@ class _EditDepartmentScreenState extends State<EditDepartmentScreen> {
                   'Developed by Bigburry Hypersystems',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

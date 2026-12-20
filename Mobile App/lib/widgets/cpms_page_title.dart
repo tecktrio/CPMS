@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 class CpmsPageTitle extends StatelessWidget {
   const CpmsPageTitle(this.title, {super.key, required this.icon, this.accent});
 
@@ -17,14 +19,24 @@ class CpmsPageTitle extends StatelessWidget {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9),
+            color: AppTheme.softSurface,
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, size: 18, color: color),
         ),
         const SizedBox(width: 10),
         Flexible(
-          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: AppTheme.ink,
+            ),
+          ),
         ),
       ],
     );

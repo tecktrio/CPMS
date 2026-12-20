@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Search input shared by CPMS workspaces.
@@ -31,24 +32,12 @@ class CpmsSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = accentColor;
     return Container(
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(accent == null ? 8 : 16),
-        border: Border.all(
-          color: accent?.withValues(alpha: 0.20) ?? const Color(0xFFE2E8F0),
-          width: 1.2,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        color: AppTheme.softSurface,
+        borderRadius: BorderRadius.circular(height / 2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -57,7 +46,7 @@ class CpmsSearchBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Icon(
               Icons.search,
-              color: accent ?? const Color(0xFF94A3B8),
+              color: accentColor ?? AppTheme.ink,
               size: 20,
             ),
           ),
@@ -74,14 +63,12 @@ class CpmsSearchBar extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                   decoration: InputDecoration(
                     hintText: hintText,
-                    hintStyle: TextStyle(
-                      color: accent == null
-                          ? const Color(0xFFCBD5E1)
-                          : const Color(0xFF566761),
+                    hintStyle: const TextStyle(
+                      color: AppTheme.secondaryInk,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w400,
                     ),
@@ -108,7 +95,7 @@ class CpmsSearchBar extends StatelessWidget {
               return IconButton(
                 icon: const Icon(
                   Icons.clear,
-                  color: Color(0xFF94A3B8),
+                  color: AppTheme.muted,
                   size: 18,
                 ),
                 tooltip: 'Clear search',

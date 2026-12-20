@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import 'available_staff_picker.dart';
 import 'package:flutter/material.dart';
@@ -109,7 +110,7 @@ class _UpdateUserDepartmentsScreenState
                 ? 'Staff user $displayName department reassigned successfully!'
                 : 'Staff user $displayName added to department successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
       if (widget.embedded) {
@@ -173,12 +174,12 @@ class _UpdateUserDepartmentsScreenState
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Form(
@@ -192,7 +193,7 @@ class _UpdateUserDepartmentsScreenState
                 decoration: BoxDecoration(
                   color: const Color(0xFFFAFAFA),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                  border: Border.all(color: AppTheme.softSurface),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +202,7 @@ class _UpdateUserDepartmentsScreenState
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD1F1DC),
+                        color: AppTheme.workspaceBorder,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       alignment: Alignment.center,
@@ -234,7 +235,7 @@ class _UpdateUserDepartmentsScreenState
                                     : 'Add a staff member to this department.',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               height: 1.35,
                             ),
                           ),
@@ -256,7 +257,7 @@ class _UpdateUserDepartmentsScreenState
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -266,15 +267,15 @@ class _UpdateUserDepartmentsScreenState
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 20,
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                         child: Text(
                           (widget.existingUser!.fullName.isNotEmpty
                                   ? widget.existingUser!.fullName[0]
@@ -300,7 +301,7 @@ class _UpdateUserDepartmentsScreenState
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
+                                color: AppTheme.ink,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -310,7 +311,7 @@ class _UpdateUserDepartmentsScreenState
                                   : widget.existingUser!.emailAddress,
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                           ],
@@ -322,7 +323,7 @@ class _UpdateUserDepartmentsScreenState
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppTheme.softSurface,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Row(
@@ -331,7 +332,7 @@ class _UpdateUserDepartmentsScreenState
                             Icon(
                               Icons.lock,
                               size: 12,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                             ),
                             SizedBox(width: 4),
                             Text(
@@ -339,7 +340,7 @@ class _UpdateUserDepartmentsScreenState
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF475569),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                           ],
@@ -388,7 +389,7 @@ class _UpdateUserDepartmentsScreenState
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: _selectedDepartmentId != null
-                          ? const Color(0xFF043A2B)
+                          ? AppTheme.ink
                           : Colors.black,
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -429,18 +430,18 @@ class _UpdateUserDepartmentsScreenState
               const SizedBox(height: 14),
 
               // 5. Department Cards List
-              if (allDepartments.isEmpty)
+              if (tenant.isLoadingDepartments && allDepartments.isEmpty) const SkeletonRows() else if (allDepartments.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(24),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: const Text(
                     'No departments created yet. Create a department first.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
                   ),
                 )
               else if (filteredDepartments.isEmpty)
@@ -449,7 +450,7 @@ class _UpdateUserDepartmentsScreenState
                   alignment: Alignment.center,
                   child: Text(
                     'No departments matching "$_searchQuery"',
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
                   ),
                 )
               else
@@ -461,13 +462,13 @@ class _UpdateUserDepartmentsScreenState
                     margin: const EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppTheme.brandGreenBg
+                          ? AppTheme.softSurface
                           : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF043A2B)
-                            : const Color(0xFFE2E8F0),
+                            ? AppTheme.ink
+                            : AppTheme.workspaceBorder,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -498,7 +499,7 @@ class _UpdateUserDepartmentsScreenState
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
                                         color: isSelected
-                                            ? const Color(0xFF043A2B)
+                                            ? AppTheme.ink
                                             : Colors.black,
                                       ),
                                     ),
@@ -508,7 +509,7 @@ class _UpdateUserDepartmentsScreenState
                                         dept.description,
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          color: Color(0xFF64748B),
+                                          color: AppTheme.secondaryInk,
                                         ),
                                       ),
                                     ],
@@ -522,13 +523,13 @@ class _UpdateUserDepartmentsScreenState
                                 height: 22,
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFF043A2B)
+                                      ? AppTheme.ink
                                       : Colors.white,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isSelected
-                                        ? const Color(0xFF043A2B)
-                                        : const Color(0xFFCBD5E1),
+                                        ? AppTheme.ink
+                                        : AppTheme.strongBorder,
                                     width: 1.5,
                                   ),
                                 ),
@@ -562,9 +563,7 @@ class _UpdateUserDepartmentsScreenState
                     backgroundColor: AppTheme.adminPeople,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: _canSubmit ? _submit : null,
                   child: _isSubmitting
@@ -600,7 +599,7 @@ class _UpdateUserDepartmentsScreenState
                   child: const Text(
                     'Cancel',
                     style: TextStyle(
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -616,7 +615,7 @@ class _UpdateUserDepartmentsScreenState
                   'Developed by Bigburry Hypersystems',
                   style: TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

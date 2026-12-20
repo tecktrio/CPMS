@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../widgets/cpms_form_page.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/order_split_view.dart';
 import '../../widgets/success_screen.dart';
@@ -129,7 +129,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     }
     _pollingAssignedWork = true;
     try {
-      await _api.runInBackground(_refresh);
+      await _refresh();
     } finally {
       _pollingAssignedWork = false;
     }
@@ -189,13 +189,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await runWithLoadingPage<void>(
-        context,
-        operation: () async {
-          await action();
-          if (mounted) await _refresh();
-        },
-      );
+      await action();
+      if (mounted) await _refresh();
       if (mounted && successTitle != null && successMessage != null) {
         await openCpmsPage<void>(
           context: context,
@@ -318,7 +313,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           return CpmsFormPage(
             inline: true,
             title: Text(title),
-            content: waiting ? const CpmsLoadingView() : Text(message),
+            content: waiting ? const SkeletonRows() : Text(message),
             actions: [
               TextButton(
                 onPressed: _closeAssignment,
@@ -583,7 +578,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           future: destinations,
                           builder: (context, snapshot) {
                             if (snapshot.connectionState != ConnectionState.done) {
-                              return const CpmsLoadingView();
+                              return const SkeletonRows();
                             }
                             if (snapshot.hasError) {
                               return TextButton(
@@ -723,21 +718,29 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       DateTime.tryParse(workText(b, 'po_date')), workText(b, 'po_number'),
     ));
     final accent = widget.workspace.color;
+    final searchBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(32),
+      borderSide: BorderSide.none,
+    );
     final searchField = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 12),
       child: PoSearchControls(
         search: TextField(
           controller: _searchController,
           decoration: InputDecoration(
-            isDense: true,
-            prefixIcon: const Icon(Icons.search, size: 20),
-            hintText: 'Find by PO number or customer',
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xffcbd7e5)),
+              filled: true,
+              fillColor: AppTheme.softSurface,
+              hintText: MediaQuery.sizeOf(context).width < 500
+                  ? 'Search POs'
+                  : 'Search by PO number or customer',
+              hintStyle: const TextStyle(color: AppTheme.secondaryInk),
+              prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
+              border: searchBorder,
+              enabledBorder: searchBorder,
+              focusedBorder: searchBorder.copyWith(
+                borderSide: const BorderSide(width: 2),
+              ),
             ),
-          ),
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
         ),
@@ -747,9 +750,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         onSortChanged: (value) => setState(() => _sort = value),
       ),
     );
-    final hasSelectedOrder =
-        _orders?.any((order) => workText(order, 'po_id') == _selectedOrderId) ??
-        false;
+    final selectedOrder = _orders
+        ?.where((order) => workText(order, 'po_id') == _selectedOrderId)
+        .firstOrNull;
+    final hasSelectedOrder = selectedOrder != null;
+    final planningTitle = _assignmentStage?.pageTitle ??
+        (selectedOrder == null
+            ? widget.workspace.title
+            : 'Purchase order ${workText(selectedOrder, 'po_number')}');
     final handlesOrderBack =
         hasSelectedOrder &&
         (_planning ||
@@ -777,7 +785,22 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 )
               : null,
           automaticallyImplyLeading: !widget.embedded,
-          title: CpmsPageTitle(
+          leading: handlesOrderBack
+              ? BackButton(onPressed: _backToPlanningOverview)
+              : null,
+          centerTitle: _planning ? false : null,
+          title: _planning
+              ? Text(
+                  planningTitle,
+                  maxLines: 2,
+                  style: TextStyle(
+                    fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: AppTheme.ink,
+                  ),
+                )
+              : CpmsPageTitle(
             widget.workspace.title,
             icon: widget.workspace.icon,
             accent: accent,
@@ -802,12 +825,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         body: LayoutBuilder(
           builder: (context, constraints) {
             final split =
-                (_planning || widget.embedded) &&
+                widget.embedded && !_planning &&
                 constraints.maxWidth >= OrderSplitView.minimumWidth;
             return Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: split ? double.infinity : 920,
+                  maxWidth: split ? double.infinity : AppTheme.pageMaxWidth,
                 ),
                 child: Column(
                   children: [
@@ -831,42 +854,20 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           }
                           final orders = _orders;
                           if (orders == null) {
-                            return const CpmsLoadingView();
+                            return const SkeletonRows();
                           }
                           if (split) return _splitOrders(matching, searchField);
                           if ((_planning || widget.embedded) &&
-                              _selectedOrderId != null) {
-                            final order = orders
-                                .where(
-                                  (order) =>
-                                      workText(order, 'po_id') ==
-                                      _selectedOrderId,
-                                )
-                                .firstOrNull;
-                            if (order != null) {
-                              if (_planning) {
-                                return _planningPane(order, compact: true);
-                              }
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: TextButton.icon(
-                                      onPressed: _backToPlanningOverview,
-                                      icon: const Icon(Icons.chevron_left),
-                                      label: const Text('Purchase orders'),
-                                    ),
-                                  ),
-                                  Expanded(child: _orderDetail(order)),
-                                ],
-                              );
-                            }
+                              selectedOrder != null) {
+                            return _planning
+                                ? _planningPane(selectedOrder)
+                                : _orderDetail(selectedOrder);
                           }
                           return RefreshIndicator(
                             onRefresh: _refresh,
                             child: ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                              key: _planning ? const PageStorageKey('planning-orders') : null,
+                              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 0, AppTheme.pageHorizontalPadding, 20),
                               physics: const AlwaysScrollableScrollPhysics(),
                               itemCount: matching.length + 1,
                               itemBuilder: (context, index) {
@@ -891,6 +892,33 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                           ),
                                         ],
                                       ),
+                                    ),
+                                  );
+                                }
+                                if (_planning) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    child: Row(
+                                      children: [
+                                        const Expanded(
+                                          child: Text(
+                                            'Purchase orders',
+                                            style: TextStyle(
+                                              fontSize: 25,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: -0.8,
+                                              color: AppTheme.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          '${matching.length}',
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            color: AppTheme.secondaryInk,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   );
                                 }
@@ -952,35 +980,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 final order = orders[index];
                 return ListTile(
                   selected: order == selected,
-                  selectedTileColor: _planning
-                      ? const Color(0xfff5f0e8)
-                      : widget.workspace.color.withValues(alpha: 0.10),
-                  selectedColor: _planning
-                      ? const Color(0xff75401f)
-                      : widget.workspace.color,
-                  title: _planning
-                      ? _planningOrderNumber(workText(order, 'po_number'))
-                      : Text(workText(order, 'po_number')),
-                  subtitle: Text(
-                    _planning
-                        ? _planningOrderSummary(order, order == selected)
-                        : _orderSummary(order),
-                  ),
-                  trailing: _planning ? _planningStatus(order) : null,
-                  shape: _planning
-                      ? Border(
-                          left: BorderSide(
-                            color: order == selected
-                                ? const Color(0xffad580e)
-                                : Colors.transparent,
-                            width: 4,
-                          ),
-                          bottom: const BorderSide(color: Color(0xffedf1f5)),
-                        )
-                      : null,
-                  onTap: _planning && _saving
-                      ? null
-                      : () => _selectOrder(order),
+                  selectedTileColor: widget.workspace.color.withValues(alpha: 0.10),
+                  selectedColor: widget.workspace.color,
+                  title: Text(workText(order, 'po_number')),
+                  subtitle: Text(_orderSummary(order)),
+                  onTap: () => _selectOrder(order),
                 );
               },
             ),
@@ -989,27 +993,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       ],
     );
     final detail = selected == null ? null : _orderDetail(selected);
-    if (_planning) {
-      return LayoutBuilder(
-        builder: (context, constraints) => Row(
-          children: [
-            SizedBox(
-              width:
-                  constraints.maxWidth * (_selectedItemId == null ? .30 : .25),
-              child: sidebar,
-            ),
-            const VerticalDivider(width: 1, color: Color(0xffdbe4ef)),
-            Expanded(
-              child:
-                  detail ??
-                  const Center(
-                    child: Text('Select a purchase order to view its details.'),
-                  ),
-            ),
-          ],
-        ),
-      );
-    }
     return OrderSplitView(orders: sidebar, detail: detail);
   }
 
@@ -1040,97 +1023,97 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     });
   }
 
-  Widget _planningOrderNumber(String number) => Row(
-    children: [
-      const Text(
-        'PO #',
-        style: TextStyle(fontSize: 11, color: Color(0xff566a85)),
+  Widget _planningOrderCard(WorkRecord order, String number) {
+    final count = workRecords(order['items']).length;
+    final summary = [
+      workText(order, 'customer_name'),
+      workDate(order['po_date']),
+      '$count ${count == 1 ? 'item' : 'items'}',
+    ].where((part) => part.isNotEmpty).join(' · ');
+    final status = workStatus(order['status'] ?? '');
+    final active = status == 'in production';
+    final badge = DecoratedBox(
+      decoration: BoxDecoration(
+        color: active ? const Color(0xffdcf5e7) : const Color(0xffeeeeee),
+        borderRadius: BorderRadius.circular(24),
       ),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Tooltip(
-          message: 'PO number: $number',
-          child: Text(number, maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          status.isEmpty ? 'No status' : status[0].toUpperCase() + status.substring(1),
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+            color: active ? const Color(0xff075e38) : AppTheme.ink,
+          ),
         ),
       ),
-    ],
-  );
-
-  String _planningOrderSummary(WorkRecord order, bool selected) => [
-    workText(order, 'customer_name'),
-    workDate(order['po_date']),
-    if (selected && _selectedItemId != null)
-      '${workRecords(order['items']).length} items',
-  ].where((part) => part.isNotEmpty).join(' · ');
-
-  Widget _planningStatus(WorkRecord order) {
-    final status = workStatus(order['status'] ?? '');
-    final color = switch (status) {
-      'confirmed' => const Color(0xff9a4700),
-      'scheduled' => const Color(0xff065841),
-      _ => const Color(0xff50627a),
-    };
-    return _planningBadge(status, color);
+    );
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: const Border(bottom: BorderSide(color: Color(0xffe2e2e2))),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 560 ||
+              MediaQuery.textScalerOf(context).scale(14) > 20;
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+            leading: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.softSurface,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.inventory_2_rounded, color: AppTheme.ink),
+            ),
+            title: Tooltip(
+              message: 'PO number: $number',
+              child: Text(
+                number,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.ink,
+                ),
+              ),
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                Text(summary, style: const TextStyle(color: AppTheme.secondaryInk)),
+                if (compact) ...[const SizedBox(height: 8), badge],
+              ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!compact) ...[badge, const SizedBox(width: 18)],
+                const Icon(Icons.arrow_forward, color: AppTheme.ink, size: 21),
+              ],
+            ),
+            onTap: _saving ? null : () => _selectOrder(order),
+          );
+        },
+      ),
+    );
   }
 
-  Widget _planningPane(WorkRecord order, {bool compact = false}) {
+  Widget _planningPane(WorkRecord order) {
     final items = workRecords(order['items']);
     final item = items
         .where((item) => workText(item, 'item_id') == _selectedItemId)
         .firstOrNull;
-    final number = workText(order, 'po_number');
     final stage = _assignmentStage;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (item != null || compact)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: _saving
-                      ? null
-                      : stage == null
-                      ? _backToPlanningOverview
-                      : () => setState(() {
-                          _pendingAssignment = null;
-                          _assignmentStage = null;
-                        }),
-                  icon: const Icon(Icons.chevron_left, size: 18),
-                  label: Text(
-                    stage != null
-                        ? 'Back to item details'
-                        : item != null
-                        ? '$number Overview'
-                        : 'Purchase orders / $number',
-                  ),
-                ),
-                if (item != null)
-                  Text(
-                    stage == null
-                        ? '${workText(item, 'item_name')} (${workText(item, 'item_id')})'
-                        : '$number Overview / ${workText(item, 'item_name')}',
-                  ),
-                if (stage != null)
-                  _planningBadge(stage.pageTitle, const Color(0xff065841)),
-              ],
-            ),
-          ),
-        if (item != null || compact)
-          const Divider(height: 1, color: Color(0xffdbe4ef)),
-        Expanded(
-          child: item == null
-              ? _planningOverview(order, items)
-              : stage == null
-              ? _planningItemOverview(order, item)
-              : _planningAssignmentPage(order, item, stage),
-        ),
-      ],
-    );
+    return item == null
+        ? _planningOverview(order, items)
+        : stage == null
+        ? _planningItemOverview(order, item)
+        : _planningAssignmentPage(order, item, stage);
   }
 
   int _productionPacketsCompleted(WorkRecord item) {
@@ -1184,11 +1167,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         .toList();
     return ListView(
       key: PageStorageKey(('planning', workText(order, 'po_id'))),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 640 ? 4 : 2;
+            final columns = constraints.maxWidth >= 800 ? 4
+                : constraints.maxWidth >= 280 ? 2 : 1;
             final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
             return Wrap(
               spacing: 12,
@@ -1206,21 +1190,37 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
+        Text(
+          'Order items (${matching.length})',
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            color: AppTheme.ink,
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: _itemSearchController,
                 decoration: InputDecoration(
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.search),
-                  hintText:
-                      'Search items, QA, or supervisor in ${workText(order, 'po_number')}…',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xffdbe4ef)),
+                  filled: true,
+                  fillColor: AppTheme.softSurface,
+                  prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
+                  hintText: MediaQuery.sizeOf(context).width < 500
+                      ? 'Search items'
+                      : 'Search items, QA, or supervisor',
+                  hintStyle: const TextStyle(color: AppTheme.secondaryInk),
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(32)),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(32)),
+                    borderSide: BorderSide(width: 2),
                   ),
                 ),
                 onChanged: (value) =>
@@ -1251,43 +1251,43 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         const SizedBox(height: 14),
         for (final (index, item) in matching.indexed) ...[
           Material(
-            color: index.isOdd ? const Color(0xfff7f9fb) : Colors.transparent,
+            color: Colors.white,
             child: InkWell(
               onTap: () =>
                   setState(() => _selectedItemId = workText(item, 'item_id')),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Flexible(
+                        Expanded(
                           child: Text(
                             workText(item, 'item_name'),
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: 18,
+                              color: AppTheme.ink,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
                         const Icon(
-                          Icons.chevron_right,
+                          Icons.arrow_forward,
                           size: 19,
-                          color: Color(0xff8a9bb1),
+                          color: AppTheme.ink,
                         ),
                       ],
                     ),
                     const SizedBox(height: 5),
                     Text(
                       '${_count(item, 'total_packets')} ordered packets',
-                      style: const TextStyle(color: Color(0xff566a85)),
+                      style: const TextStyle(color: AppTheme.secondaryInk),
                     ),
                     if (item['carton_groups'] != null)
                       _cartonTable(item),
                     const SizedBox(height: 10),
-                    const Divider(color: Color(0xffedf1f5)),
                     _planningPipeline(item),
                   ],
                 ),
@@ -1296,7 +1296,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           ),
           if (index < matching.length - 1) ...[
             const Divider(height: 1, color: Color(0xffdbe4ef)),
-            const SizedBox(height: 16),
           ],
         ],
         if (matching.isEmpty)
@@ -1318,74 +1317,63 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         : metric.value <= 0
         ? 'Pending'
         : qaWaiting ?? 'In progress';
-    return _planningPanel(
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _planningProgressMark(metric, large: true),
-            const SizedBox(height: 6),
-            Text(
-              metric.label,
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.softSurface,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            metric.title,
+            style: const TextStyle(
+              color: AppTheme.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${metric.percent}%',
+            style: TextStyle(
+              color: metric.complete ? metric.color : AppTheme.ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 28,
+              letterSpacing: -1,
+            ),
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: metric.fraction,
+            minHeight: 5,
+            borderRadius: BorderRadius.circular(8),
+            backgroundColor: const Color(0xffdcdcdc),
+            color: metric.color,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            qaWaiting != null
+                ? '${metric.value} of ${metric.total} checked'
+                : '${metric.value} / ${metric.total} ${metric.unit}',
+            style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+          ),
+          const SizedBox(height: 3),
+          Tooltip(
+            message: status,
+            child: Text(
+              status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .55,
-                color: Color(0xff34445a),
+              style: TextStyle(
+                color: metric.color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 14),
-            LinearProgressIndicator(
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(4),
-              backgroundColor: const Color(0xffedf2f7),
-              color: metric.complete
-                  ? const Color(0xff076B4C)
-                  : const Color(0xffad580e),
-              value: metric.fraction,
-            ),
-            const SizedBox(height: 9),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    qaWaiting != null
-                        ? '${metric.value} of ${metric.total} checked'
-                        : '${metric.value} / ${metric.total} ${metric.unit}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xff657790),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Tooltip(
-                    message: status,
-                    child: Text(
-                      status,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: metric.complete
-                            ? metric.color
-                            : const Color(0xff7c8fa9),
-                        fontWeight: metric.complete ? FontWeight.w600 : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1406,78 +1394,50 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       _PlanningProgress('EXPORT', _count(item, 'shipped_cartons'), total),
     ];
     return Wrap(
-      spacing: 14,
-      runSpacing: 10,
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        for (final (index, stage) in stages.indexed)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                label:
-                    '${stage.label}: ${stage.complete
-                        ? 'completed'
-                        : stage.value > 0
-                        ? '${stage.percent} percent'
-                        : 'pending'}',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _planningProgressMark(stage),
-                    const SizedBox(height: 3),
-                    Text(
-                      stage.label,
+        for (final stage in stages)
+          Semantics(
+            label: '${stage.title}, ${stage.complete ? "completed" : stage.value > 0 ? "${stage.percent} percent" : "pending"}',
+            excludeSemantics: true,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: stage.complete
+                    ? const Color(0xffdcf5e7)
+                    : AppTheme.softSurface,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    stage.complete ? Icons.check_circle
+                        : stage.value > 0 ? Icons.timelapse : Icons.circle_outlined,
+                    color: stage.color,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      stage.title,
                       style: TextStyle(
                         color: stage.color,
+                        fontWeight: FontWeight.w600,
                         fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .7,
                       ),
                     ),
+                  ),
+                  if (!stage.complete && stage.value > 0) ...[
+                    const SizedBox(width: 5),
+                    Text('${stage.percent}%', style: const TextStyle(fontSize: 12)),
                   ],
-                ),
+                ],
               ),
-              if (index < stages.length - 1) ...[
-                const SizedBox(width: 14),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 15,
-                  color: Color(0xffcbd7e5),
-                ),
-              ],
-            ],
+            ),
           ),
       ],
-    );
-  }
-
-  Widget _planningProgressMark(
-    _PlanningProgress progress, {
-    bool large = false,
-  }) {
-    final height = large ? 38.0 : 22.0;
-    return SizedBox(
-      height: height,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        widthFactor: 1,
-        child: progress.complete || progress.value <= 0
-            ? Icon(
-                progress.complete ? Icons.check_rounded : Icons.close_rounded,
-                size: large ? 32 : 18,
-                color: progress.color,
-              )
-            : Text(
-                '${progress.percent}%',
-                style: TextStyle(
-                  color: large ? const Color(0xff111b2d) : progress.color,
-                  fontSize: large ? 30 : 19,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
-                ),
-              ),
-      ),
     );
   }
 
@@ -1602,7 +1562,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               _cartonTable(item),
             if (overview) ...[
               const SizedBox(height: 14),
-              const Divider(color: Color(0xffedf1f5)),
+              const Divider(color: AppTheme.workspaceBorder),
               const SizedBox(height: 12),
               _planningPipeline(item),
             ],
@@ -1659,15 +1619,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             _remainingPackets(item) < _productionPacketTarget(item),
       _ => item['${stage.staffKey}_assignment'] != null,
     };
-    const green = Color(0xff07634A);
-    const muted = Color(0xff657790);
+    const accent = AppTheme.ink;
+    const muted = AppTheme.secondaryInk;
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           stage.cardTitle,
           style: const TextStyle(
-            color: Color(0xff172336),
+            color: AppTheme.ink,
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
@@ -1682,7 +1642,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   color: assigned
                       ? stage == _AssignmentStage.quality
                             ? const Color(0xffad580e)
-                            : green
+                            : accent
                       : muted,
                   fontWeight: assigned ? FontWeight.w600 : FontWeight.normal,
                 ),
@@ -1699,10 +1659,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       child: OutlinedButton(
         onPressed: () => setState(() => _assignmentStage = stage),
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xffE0F2E9),
-          foregroundColor: green,
-          side: const BorderSide(color: Color(0xff95DBBE)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          backgroundColor: AppTheme.softSurface,
+          foregroundColor: accent,
+          side: const BorderSide(color: AppTheme.workspaceBorder),
+          shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
@@ -1723,7 +1683,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: green,
+            backgroundColor: accent,
             foregroundColor: Colors.white,
             child: Text(
               '$step',
@@ -1804,7 +1764,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ColoredBox(
-                    color: const Color(0xfff5f7fa),
+                    color: AppTheme.softSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Wrap(
@@ -1825,7 +1785,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                               ),
                               const Text(
                                 'ASSIGNED PACKETS',
-                                style: TextStyle(color: Color(0xff566a85)),
+                                style: TextStyle(color: AppTheme.secondaryInk),
                               ),
                             ],
                           ),
@@ -2007,14 +1967,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       );
     }
 
-    if (_planning) {
-      return ListTile(
-        title: _planningOrderNumber(number),
-        subtitle: Text(_planningOrderSummary(order, false)),
-        trailing: _planningStatus(order),
-        onTap: () => _selectOrder(order),
-      );
-    }
+    if (_planning) return _planningOrderCard(order, number);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -2332,8 +2285,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     children: [
       CircleAvatar(
         radius: 13,
-        backgroundColor: const Color(0xffe1e7ef),
-        foregroundColor: const Color(0xff34455b),
+        backgroundColor: AppTheme.workspaceBorder,
+        foregroundColor: AppTheme.secondaryInk,
         child: Text(
           name.isEmpty ? '—' : name.characters.first.toUpperCase(),
           style: const TextStyle(fontSize: 11),
@@ -2569,41 +2522,36 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     if (_exportingHistory) return;
     _exportingHistory = true;
     try {
-      final bytes = await runWithLoadingPage(
-        context,
-        operation: () async {
-          final regular = await PdfGoogleFonts.interRegular();
-          final bold = await PdfGoogleFonts.interBold();
-          final document = pw.Document();
-          document.addPage(
-            pw.MultiPage(
-              maxPages: rows.length + 1,
-              pageFormat: PdfPageFormat.a4,
-              theme: pw.ThemeData.withFont(base: regular, bold: bold),
-              header: (_) => pw.Padding(
-                padding: const pw.EdgeInsets.only(bottom: 12),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text(
-                      title,
-                      style: pw.TextStyle(
-                        fontSize: 18,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                    pw.Text(heading),
-                  ],
+      final regular = await PdfGoogleFonts.interRegular();
+      final bold = await PdfGoogleFonts.interBold();
+      final document = pw.Document();
+      document.addPage(
+        pw.MultiPage(
+          maxPages: rows.length + 1,
+          pageFormat: PdfPageFormat.a4,
+          theme: pw.ThemeData.withFont(base: regular, bold: bold),
+          header: (_) => pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 12),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  title,
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                 ),
-              ),
-              build: (_) => [
-                pw.TableHelper.fromTextArray(headers: columns, data: rows),
+                pw.Text(heading),
               ],
             ),
-          );
-          return document.save();
-        },
+          ),
+          build: (_) => [
+            pw.TableHelper.fromTextArray(headers: columns, data: rows),
+          ],
+        ),
       );
+      final bytes = await document.save();
       if (!mounted) return;
       await FileDownloader.download(
         bytes: bytes,
@@ -2899,8 +2847,8 @@ class _PackingItemCardState extends State<_PackingItemCard> {
     final canEdit = widget.editable && !done && shipped == 0 && ordered > 0;
     final finalize = checked && quantity == ordered && ordered > 0;
     final changed = split ? !listEquals(_packets, _savedPackets(item)) : quantity != packed;
-    const ink = Color(0xff162237);
-    const muted = Color(0xff566a85);
+    const ink = AppTheme.ink;
+    const muted = AppTheme.secondaryInk;
     const border = Color(0xffdbe4ef);
     final action = _departmentItemAction(
       done
@@ -3023,10 +2971,10 @@ Widget _departmentItemAction(String label, VoidCallback? onPressed) =>
       icon: const Icon(Icons.check, size: 17),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.brandGreen,
+        backgroundColor: AppTheme.ink,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: const StadiumBorder(),
       ),
     );
 
@@ -3046,8 +2994,8 @@ class _DepartmentItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final due = workDate(item['target_date']);
-    const ink = Color(0xff162237);
-    const muted = Color(0xff566a85);
+    const ink = AppTheme.ink;
+    const muted = AppTheme.secondaryInk;
     const border = Color(0xffdbe4ef);
     return Card.outlined(
       margin: const EdgeInsets.only(bottom: 12),
@@ -3061,7 +3009,7 @@ class _DepartmentItemCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ColoredBox(
-            color: const Color(0xfff8fafc),
+            color: AppTheme.softSurface,
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
@@ -3071,11 +3019,11 @@ class _DepartmentItemCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xffD6F0E3),
-                  border: Border.all(color: const Color(0xff9EDBBC)),
+                  color: AppTheme.softSurface,
+                  border: Border.all(color: AppTheme.workspaceBorder),
                   borderRadius: BorderRadius.circular(5),
                 ),
-                child: Icon(icon, color: Color(0xff103E29), size: 18),
+                child: Icon(icon, color: AppTheme.ink, size: 18),
               ),
               title: Text(
                 workText(item, 'item_name'),
@@ -3122,11 +3070,17 @@ class _PlanningProgress {
       total <= 0 ? 0 : (value / total).clamp(0, 1).toDouble();
   int get percent => complete ? 100 : (fraction * 100).floor().clamp(0, 99);
 
+  String get title => switch (label) {
+    'QA' => 'QA',
+    'QA INSPECTION' => 'QA inspection',
+    _ => label[0] + label.substring(1).toLowerCase(),
+  };
+
   Color get color => complete
       ? const Color(0xff07634A)
       : value > 0
-      ? const Color(0xff89401c)
-      : const Color(0xff8295af);
+      ? AppTheme.ink
+      : AppTheme.secondaryInk;
 }
 
 enum _AssignmentStage {

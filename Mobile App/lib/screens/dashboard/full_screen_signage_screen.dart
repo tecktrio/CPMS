@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'signage_embed_banner.dart' show defaultSignageBannerUrl;
 
 class FullScreenSignageScreen extends StatefulWidget {
@@ -89,7 +89,7 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
         )
         ..loadRequest(Uri.parse(widget.url));
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = 'Display unavailable. Open it in your browser.';
       _isLoading = false;
     }
   }
@@ -128,8 +128,8 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandGreen,
-                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppTheme.ink,
                       ),
                       onPressed: () async {
                         final uri = Uri.parse(widget.url);
@@ -145,16 +145,10 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
               ),
             ),
 
-          // 2. Loading Indicator
           if (_isLoading && _controller != null)
-            Positioned.fill(
-              child: ColoredBox(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                child: const SafeArea(child: CpmsLoadingView()),
-              ),
-            ),
-
-         
+            const Positioned(top: 0, left: 0, right: 0, child: SafeArea(
+              child: CpmsSkeleton(height: 4),
+            )),
         ],
       ),
     );

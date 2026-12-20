@@ -32,20 +32,20 @@ class ItemsHubScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F5EE),
+              color: AppTheme.softSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.brandGreenBorder),
+              border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: const Row(
               children: [
-                Icon(Icons.inventory_2_outlined, color: AppTheme.brandGreen, size: 28),
+                Icon(Icons.inventory_2_outlined, color: AppTheme.ink, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -53,11 +53,11 @@ class ItemsHubScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Items & Materials Operations',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.brandGreen),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.ink),
                       ),
                       Text(
                         'Choose an operation page based on your allocated permissions.',
-                        style: TextStyle(fontSize: 12, color: AppTheme.brandGreen),
+                        style: TextStyle(fontSize: 12, color: AppTheme.ink),
                       ),
                     ],
                   ),
@@ -74,7 +74,7 @@ class ItemsHubScreen extends StatelessWidget {
               description: 'Create raw materials, finished goods, and packaging item masters.',
               permissionId: AppPermissions.itemCreate,
               icon: Icons.add_box_outlined,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
               onTap: () {
                 Navigator.push(
                   context,
@@ -90,7 +90,7 @@ class ItemsHubScreen extends StatelessWidget {
               description: 'Search items, view live on-hand quantities, and monitor reorder levels.',
               permissionId: AppPermissions.itemRead,
               icon: Icons.format_list_bulleted,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
               onTap: () {
                 Navigator.push(
                   context,
@@ -156,23 +156,23 @@ class ItemsHubScreen extends StatelessWidget {
                   children: [
                     Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     const SizedBox(height: 2),
-                    Text(description, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(description, style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk)),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         'Requires: $permissionId',
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 10, color: AppTheme.secondaryInk, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.muted),
             ],
           ),
         ),

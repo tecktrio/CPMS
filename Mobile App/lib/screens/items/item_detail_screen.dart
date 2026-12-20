@@ -1,3 +1,4 @@
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
@@ -17,12 +18,14 @@ import 'edit_item_screen.dart';
 class ItemDetailScreen extends StatefulWidget {
   final ItemModel item;
   final bool embedded;
+  final VoidCallback? onBack;
   final VoidCallback? onDeleted;
 
   const ItemDetailScreen({
     super.key,
     required this.item,
     this.embedded = false,
+    this.onBack,
     this.onDeleted,
   });
 
@@ -80,7 +83,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Item image updated successfully!'),
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
             ),
           );
         } else {
@@ -121,7 +124,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           'Are you sure you want to permanently delete "${item.itemName}"? The item can only be deleted if no other records reference it.',
           style: const TextStyle(
             fontSize: 14,
-            color: Color(0xFF64748B),
+            color: AppTheme.secondaryInk,
             height: 1.4,
           ),
         ),
@@ -131,7 +134,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             child: const Text(
               'Cancel',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppTheme.secondaryInk,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -142,9 +145,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              shape: const StadiumBorder(),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -157,7 +158,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         ? 'Item deleted successfully'
                         : (inventory.errorMessage ?? 'Delete failed')),
                     backgroundColor:
-                        ok ? AppTheme.brandGreen : Colors.red.shade700,
+                        ok ? AppTheme.ink : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -209,7 +210,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF94A3B8),
+            color: AppTheme.muted,
             letterSpacing: 0.5,
           ),
         ),
@@ -219,7 +220,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
           ),
         ),
       ],
@@ -273,12 +274,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   child: Image.network(
                     ApiConstants.resolveImageUrl(currentItem.imageUrl)!,
                     width: double.infinity,
+                    frameBuilder: CpmsSkeleton.imageFrame(double.infinity),
                     height: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => const Center(
                       child: Icon(
                         Icons.broken_image_outlined,
-                        color: Color(0xFF94A3B8),
+                        color: AppTheme.muted,
                         size: 36,
                       ),
                     ),
@@ -331,7 +333,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             borderRadius: BorderRadius.circular(14),
             child: CustomPaint(
               painter: DashedBorderPainter(
-                color: const Color(0xFFCBD5E1),
+                color: AppTheme.strongBorder,
                 strokeWidth: 1.5,
                 radius: 14,
               ),
@@ -358,12 +360,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             height: 42,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Color(0xFFF1F5F9),
+                              color: AppTheme.softSurface,
                             ),
                             alignment: Alignment.center,
                             child: const Icon(
                               Icons.camera_alt_outlined,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               size: 20,
                             ),
                           ),
@@ -373,7 +375,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppTheme.ink,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -382,7 +384,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                         ],
@@ -425,7 +427,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: widget.embedded
+        leading: widget.onBack != null
+            ? BackButton(onPressed: widget.onBack)
+            : widget.embedded
             ? null
             : IconButton(
                 icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
@@ -452,7 +456,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: RefreshIndicator(
@@ -466,11 +470,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         },
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: isWide ? 28 : 16,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.pageHorizontalPadding,
                 vertical: 24,
               ),
               child: Column(
@@ -478,6 +482,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 children: [
                   // 1. Top Hero Card
                   Container(
+                    key: const ValueKey('item-overview'),
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
@@ -507,7 +512,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 24,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
+                                        color: AppTheme.ink,
                                         letterSpacing: -0.5,
                                       ),
                                     ),
@@ -528,7 +533,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 style: const TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  color: AppTheme.ink,
                                   letterSpacing: -0.5,
                                 ),
                               ),
@@ -564,7 +569,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             Icon(
                               Icons.description_outlined,
                               size: 18,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                             ),
                             SizedBox(width: 8),
                             Text(
@@ -572,7 +577,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF334155),
+                                color: AppTheme.ink,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -587,8 +592,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             fontSize: 14,
                             height: 1.5,
                             color: currentItem.description.isNotEmpty
-                                ? const Color(0xFF334155)
-                                : const Color(0xFF94A3B8),
+                                ? AppTheme.ink
+                                : AppTheme.muted,
                             fontWeight: currentItem.description.isNotEmpty
                                 ? FontWeight.w500
                                 : FontWeight.w400,
@@ -627,7 +632,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 Icon(
                                   Icons.science_outlined,
                                   size: 18,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                 ),
                                 SizedBox(width: 8),
                                 Text(
@@ -635,7 +640,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF334155),
+                                    color: AppTheme.ink,
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -646,17 +651,17 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE7F5EE),
+                                  color: AppTheme.softSurface,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                      color: AppTheme.brandGreenBorder),
+                                      color: AppTheme.workspaceBorder),
                                 ),
                                 child: Text(
                                   '${currentItem.ingredients.length} ${currentItem.ingredients.length == 1 ? 'Raw Material' : 'Raw Materials'}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                   ),
                                 ),
                               ),
@@ -668,7 +673,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                   color: AppTheme.workspaceBorder),
@@ -679,7 +684,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 Icon(
                                   Icons.info_outline,
                                   size: 20,
-                                  color: Color(0xFF94A3B8),
+                                  color: AppTheme.muted,
                                 ),
                                 SizedBox(width: 12),
                                 Expanded(
@@ -692,7 +697,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF475569),
+                                          color: AppTheme.secondaryInk,
                                         ),
                                       ),
                                       SizedBox(height: 3),
@@ -701,7 +706,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w400,
-                                          color: Color(0xFF94A3B8),
+                                          color: AppTheme.muted,
                                         ),
                                       ),
                                     ],
@@ -715,7 +720,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                   color: AppTheme.workspaceBorder),
@@ -724,7 +729,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               'No raw materials assigned as ingredients yet. Tap Edit Item Details to select ingredients.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -762,7 +767,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 color: const Color(0xFFFAFAFA),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                    color: const Color(0xFFF1F5F9)),
+                                    color: AppTheme.softSurface),
                               ),
                               child: Row(
                                 children: [
@@ -780,7 +785,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     child: const Icon(
                                       Icons.eco_outlined,
                                       size: 18,
-                                      color: AppTheme.brandGreen,
+                                      color: AppTheme.ink,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -805,7 +810,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                           style: const TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF64748B),
+                                            color: AppTheme.secondaryInk,
                                           ),
                                         ),
                                       ],
@@ -847,15 +852,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                         letterSpacing: 0.5,
                       ),
                     ),
                     const SizedBox(height: 14),
 
                     // Buttons Row Aligned to Right
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                    Wrap(
+                      runSpacing: 8, alignment: WrapAlignment.end,
                       children: [
                         Wrap(
                           alignment: WrapAlignment.end,
@@ -884,9 +889,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     horizontal: 20,
                                     vertical: 14,
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                                  shape: const StadiumBorder(),
                                 ),
                                 onPressed: () async {
                                   if (widget.embedded) {
@@ -932,9 +935,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     horizontal: 20,
                                     vertical: 14,
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                                  shape: const StadiumBorder(),
                                 ),
                                 onPressed: () => _confirmDelete(currentItem),
                               ),
@@ -963,7 +964,7 @@ class DashedBorderPainter extends CustomPainter {
   final double radius;
 
   DashedBorderPainter({
-    this.color = const Color(0xFFCBD5E1),
+    this.color = AppTheme.strongBorder,
     this.strokeWidth = 1.5,
     this.dash = 6,
     this.gap = 4,

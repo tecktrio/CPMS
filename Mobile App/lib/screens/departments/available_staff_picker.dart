@@ -2,7 +2,7 @@ import '../../widgets/cpms_filter_menu.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -183,7 +183,7 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
             ),
           ),
         if (_loading)
-          const CpmsLoadingView()
+          const SkeletonRows()
         else if (_failed)
           Row(
             children: [

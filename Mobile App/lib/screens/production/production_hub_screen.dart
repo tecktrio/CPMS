@@ -4,7 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
@@ -84,36 +84,36 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
   Color _getStatusBg(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return AppTheme.brandGreenBg;
+        return AppTheme.softSurface;
       case 'IN_PRODUCTION':
         return const Color(0xFFFFFBEB);
       case 'SHIPPED':
-        return const Color(0xFFEFF6FF);
+        return AppTheme.softSurface;
       case 'DELIVERED':
-        return const Color(0xFFE2F5EB);
+        return AppTheme.softSurface;
       case 'CANCELLED':
         return const Color(0xFFFEF2F2);
       case 'DRAFT':
       default:
-        return const Color(0xFFF8FAFC);
+        return AppTheme.softSurface;
     }
   }
 
   Color _getStatusBorder(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return AppTheme.brandGreenBorder;
+        return AppTheme.workspaceBorder;
       case 'IN_PRODUCTION':
         return const Color(0xFFFDE68A);
       case 'SHIPPED':
-        return AppTheme.brandGreenBorder;
+        return AppTheme.workspaceBorder;
       case 'DELIVERED':
-        return const Color(0xFF97DFB8);
+        return AppTheme.strongBorder;
       case 'CANCELLED':
         return const Color(0xFFFECACA);
       case 'DRAFT':
       default:
-        return const Color(0xFFE2E8F0);
+        return AppTheme.workspaceBorder;
     }
   }
 
@@ -124,14 +124,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
       case 'IN_PRODUCTION':
         return const Color(0xFFD97706);
       case 'SHIPPED':
-        return AppTheme.brandGreen;
+        return AppTheme.ink;
       case 'DELIVERED':
         return const Color(0xFF066A4D);
       case 'CANCELLED':
         return const Color(0xFFDC2626);
       case 'DRAFT':
       default:
-        return const Color(0xFF64748B);
+        return AppTheme.secondaryInk;
     }
   }
 
@@ -204,7 +204,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.softSurface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -213,7 +213,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         title: Text(
           widget.queue?.title ?? (isSupervisor ? 'Production lines' : 'Production Hub'),
           style: const TextStyle(
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
             fontSize: 22,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
@@ -231,31 +231,31 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+          child: Divider(height: 1, color: AppTheme.workspaceBorder),
         ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: RefreshIndicator(
-            color: const Color(0xFF0F172A),
+            color: AppTheme.ink,
             onRefresh: _loadData,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 20),
               children: [
                 // Search and Filter Bar
                 _buildOrdersFilterBar(),
                 const SizedBox(height: 18),
 
-                if (poProvider.isLoading && nonDraftOrders.isEmpty)
-                  const CpmsLoadingView()
+                if (poProvider.isLoadingPurchaseOrders && nonDraftOrders.isEmpty)
+                  const SkeletonRows()
                 else if (nonDraftOrders.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(32),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Column(
                       children: [
@@ -267,7 +267,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.ink,
                           ),
                         ),
                         if (widget.queue == null) const SizedBox(height: 4),
@@ -276,7 +276,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                           ),
                         ),
                       ],
@@ -402,7 +402,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppTheme.workspaceBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -420,85 +420,75 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    // PO Title + Status Badge
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Text(
-                            'PO #${po.poNumber}',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            onTap: canManageProd
-                                ? () => ProductionStatusDialogs
-                                    .showStatusChangeModal(
-                                      context,
-                                      po,
-                                      onUpdated: () => context
-                                          .read<PurchaseOrderProvider>()
-                                          .loadPurchaseOrders(),
-                                    )
-                                : null,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: _getStatusBg(po.status),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: _getStatusBorder(po.status),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    po.status
-                                        .replaceAll('_', ' ')
-                                        .toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: _getStatusTextColor(po.status),
-                                    ),
-                                  ),
-                                  if (canManageProd) ...[
-                                    const SizedBox(width: 4),
-                                    Icon(
-                                      Icons.keyboard_arrow_down,
-                                      size: 14,
-                                      color: _getStatusTextColor(po.status),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'PO #${po.poNumber}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.ink,
+                        letterSpacing: -0.3,
                       ),
                     ),
-
+                    InkWell(
+                      onTap: canManageProd
+                          ? () => ProductionStatusDialogs
+                              .showStatusChangeModal(
+                                context,
+                                po,
+                                onUpdated: () => context
+                                    .read<PurchaseOrderProvider>()
+                                    .loadPurchaseOrders(),
+                              )
+                          : null,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _getStatusBg(po.status),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _getStatusBorder(po.status),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              po.status
+                                  .replaceAll('_', ' ')
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: _getStatusTextColor(po.status),
+                              ),
+                            ),
+                            if (canManageProd) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 14,
+                                color: _getStatusTextColor(po.status),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                     // Export Full Production, QA, Supervisors & Users Report Button
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 8),
                         backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        side: const BorderSide(color: AppTheme.workspaceBorder),
+                        shape: const StadiumBorder(),
                       ),
                       onPressed: () async {
                         final prodProv = context.read<ProductionProvider>();
@@ -546,17 +536,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         );
                       },
                       icon: const Icon(Icons.file_download_outlined,
-                          size: 14, color: Color(0xFF0F172A)),
+                          size: 14, color: AppTheme.ink),
                       label: const Text(
                         'Export',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.ink,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
 
                     // Update Status Button
                     if (canManageProd)
@@ -565,10 +554,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 8),
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                          side: const BorderSide(color: AppTheme.workspaceBorder),
+                          shape: const StadiumBorder(),
                         ),
                         onPressed: () =>
                             ProductionStatusDialogs.showStatusChangeModal(
@@ -579,13 +566,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                               .loadPurchaseOrders(),
                         ),
                         icon: const Icon(Icons.sync_alt,
-                            size: 14, color: Color(0xFF0F172A)),
+                            size: 14, color: AppTheme.ink),
                         label: const Text(
                           'Status',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.ink,
                           ),
                         ),
                       ),
@@ -596,13 +583,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 // Customer Line
                 RichText(
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                    style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
                     children: [
                       const TextSpan(text: 'Customer: '),
                       TextSpan(
                         text: po.customerName.isNotEmpty ? po.customerName : 'kdm',
                         style: const TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.ink,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -615,30 +602,30 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 Row(
                   children: [
                     const Icon(Icons.calendar_today_outlined,
-                        size: 14, color: Color(0xFF94A3B8)),
+                        size: 14, color: AppTheme.muted),
                     const SizedBox(width: 4),
                     Text(
                       'Ordered: ${_dateFormat.format(po.poDate)}',
                       style: const TextStyle(
-                          fontSize: 12.5, color: Color(0xFF64748B)),
+                          fontSize: 12.5, color: AppTheme.secondaryInk),
                     ),
                     if (po.expectedShippingDate != null) ...[
                       const SizedBox(width: 8),
-                      const Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+                      const Text('•', style: TextStyle(color: AppTheme.strongBorder)),
                       const SizedBox(width: 8),
                       const Icon(Icons.local_shipping_outlined,
-                          size: 14, color: Color(0xFF94A3B8)),
+                          size: 14, color: AppTheme.muted),
                       const SizedBox(width: 4),
                       RichText(
                         text: TextSpan(
-                          style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk),
                           children: [
                             const TextSpan(text: 'Shipping: '),
                             TextSpan(
                               text: _dateFormat.format(po.expectedShippingDate!),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                color: AppTheme.ink,
                               ),
                             ),
                           ],
@@ -680,14 +667,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 ? shippingProgress
                                 : prodProgress,
                     minHeight: 4,
-                    backgroundColor: const Color(0xFFF1F5F9),
+                    backgroundColor: AppTheme.softSurface,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       isPacker
-                          ? AppTheme.brandGreen
+                          ? AppTheme.ink
                           : isQc
-                              ? AppTheme.brandGreen
+                              ? AppTheme.ink
                               : isExport
-                                  ? const Color(0xFF6366F1)
+                                  ? AppTheme.ink
                                   : AppTheme.successGreen,
                     ),
                   ),
@@ -702,7 +689,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.brandGreen,
+                          color: AppTheme.ink,
                         ),
                       )
                     else if (isQc)
@@ -711,7 +698,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.brandGreen,
+                          color: AppTheme.ink,
                         ),
                       )
                     else if (isExport)
@@ -720,7 +707,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF6366F1),
+                          color: AppTheme.ink,
                         ),
                       )
                     else ...[
@@ -738,7 +725,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                           ),
                         ),
                     ],
@@ -748,7 +735,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             ),
           ),
 
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: AppTheme.softSurface),
 
           // Collapsible Line Items Header
           InkWell(
@@ -770,14 +757,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                   Row(
                     children: [
                       const Icon(Icons.format_list_bulleted,
-                          size: 16, color: Color(0xFF475569)),
+                          size: 16, color: AppTheme.secondaryInk),
                       const SizedBox(width: 8),
                       Text(
                         'LINE ITEMS (${visibleItems.length})',
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF475569),
+                          color: AppTheme.secondaryInk,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -788,7 +775,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         ? Icons.keyboard_arrow_down
                         : Icons.keyboard_arrow_up,
                     size: 18,
-                    color: const Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                 ],
               ),
@@ -810,10 +797,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         decoration: const BoxDecoration(
-                          color: Color(0xFFF8FAFC),
+                          color: AppTheme.softSurface,
                           border: Border(
-                            top: BorderSide(color: Color(0xFFF1F5F9)),
-                            bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                            top: BorderSide(color: AppTheme.softSurface),
+                            bottom: BorderSide(color: AppTheme.workspaceBorder),
                           ),
                         ),
                         child: Row(
@@ -825,7 +812,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -836,7 +823,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -850,7 +837,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -864,7 +851,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -879,7 +866,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF64748B),
+                                    color: AppTheme.secondaryInk,
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -895,7 +882,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: visibleItems.length,
                         separatorBuilder: (_, _) =>
-                            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            const Divider(height: 1, color: AppTheme.softSurface),
                         itemBuilder: (context, idx) {
                           final item = visibleItems[idx];
                           final unitSubtitle = item.specification.isNotEmpty
@@ -916,9 +903,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       width: 28,
                                       height: 28,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF8FAFC),
+                                        color: AppTheme.softSurface,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                        border: Border.all(color: AppTheme.workspaceBorder),
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
@@ -926,7 +913,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF64748B),
+                                          color: AppTheme.secondaryInk,
                                         ),
                                       ),
                                     ),
@@ -943,7 +930,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
-                                          color: Color(0xFF0F172A),
+                                          color: AppTheme.ink,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -951,7 +938,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         unitSubtitle,
                                         style: const TextStyle(
                                           fontSize: 11.5,
-                                          color: Color(0xFF64748B),
+                                          color: AppTheme.secondaryInk,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
@@ -968,17 +955,17 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: item.completedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBg
+                                          ? AppTheme.softSurface
                                           : item.completedCartons > 0
                                               ? const Color(0xFFFFFBEB)
-                                              : const Color(0xFFF8FAFC),
+                                              : AppTheme.softSurface,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
                                         color: item.completedCartons >= item.cartons
-                                            ? AppTheme.brandGreenBorder
+                                            ? AppTheme.workspaceBorder
                                             : item.completedCartons > 0
                                                 ? const Color(0xFFFDE68A)
-                                                : const Color(0xFFE2E8F0),
+                                                : AppTheme.workspaceBorder,
                                       ),
                                     ),
                                     child: Row(
@@ -993,7 +980,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                               ? AppTheme.successGreen
                                               : item.completedCartons > 0
                                                   ? const Color(0xFFD97706)
-                                                  : const Color(0xFF64748B),
+                                                  : AppTheme.secondaryInk,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
@@ -1009,7 +996,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 ? AppTheme.successGreen
                                                 : item.completedCartons > 0
                                                     ? const Color(0xFFB45309)
-                                                    : const Color(0xFF64748B),
+                                                    : AppTheme.secondaryInk,
                                           ),
                                         ),
                                       ],
@@ -1022,7 +1009,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: AppTheme.strongBorder),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -1040,13 +1027,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.completedCartons > 0
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           onTap: () => _showEditProducedDialog(po, item),
                                           child: Padding(
@@ -1056,12 +1043,12 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                               style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF0F172A),
+                                                color: AppTheme.ink,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
                                           onTap: item.completedCartons < item.cartons
@@ -1075,8 +1062,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.completedCartons < item.cartons
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
@@ -1097,17 +1084,17 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: item.packedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBg
+                                          ? AppTheme.softSurface
                                           : item.packedCartons > 0
-                                              ? const Color(0xFFEFF6FF)
-                                              : const Color(0xFFF8FAFC),
+                                              ? AppTheme.softSurface
+                                              : AppTheme.softSurface,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
                                         color: item.packedCartons >= item.cartons
-                                            ? AppTheme.brandGreenBorder
+                                            ? AppTheme.workspaceBorder
                                             : item.packedCartons > 0
-                                                ? AppTheme.brandGreenBorder
-                                                : const Color(0xFFE2E8F0),
+                                                ? AppTheme.workspaceBorder
+                                                : AppTheme.workspaceBorder,
                                       ),
                                     ),
                                     child: Row(
@@ -1121,8 +1108,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                           color: item.packedCartons >= item.cartons
                                               ? AppTheme.successGreen
                                               : item.packedCartons > 0
-                                                  ? AppTheme.brandGreen
-                                                  : const Color(0xFF64748B),
+                                                  ? AppTheme.ink
+                                                  : AppTheme.secondaryInk,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
@@ -1137,8 +1124,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             color: item.packedCartons >= item.cartons
                                                 ? AppTheme.successGreen
                                                 : item.packedCartons > 0
-                                                    ? AppTheme.brandGreen
-                                                    : const Color(0xFF64748B),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.secondaryInk,
                                           ),
                                         ),
                                       ],
@@ -1151,7 +1138,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: AppTheme.strongBorder),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -1169,13 +1156,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.packedCartons > 0
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           onTap: () => _showEditPackedDialog(po, item),
                                           child: Padding(
@@ -1185,12 +1172,12 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                               style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF0F172A),
+                                                color: AppTheme.ink,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
                                           onTap: item.packedCartons < item.cartons
@@ -1204,8 +1191,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.packedCartons < item.cartons
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
@@ -1225,10 +1212,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: item.qcPassed ? AppTheme.brandGreenBg : const Color(0xFFFFFBEB),
+                                      color: item.qcPassed ? AppTheme.softSurface : const Color(0xFFFFFBEB),
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
-                                        color: item.qcPassed ? AppTheme.brandGreenBorder : const Color(0xFFFDE68A),
+                                        color: item.qcPassed ? AppTheme.workspaceBorder : const Color(0xFFFDE68A),
                                       ),
                                     ),
                                     child: Row(
@@ -1265,10 +1252,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       height: 30,
                                       padding: const EdgeInsets.symmetric(horizontal: 10),
                                       decoration: BoxDecoration(
-                                        color: item.qcPassed ? const Color(0xFFF8FAFC) : AppTheme.brandGreen,
+                                        color: item.qcPassed ? AppTheme.softSurface : AppTheme.ink,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
-                                          color: item.qcPassed ? const Color(0xFFCBD5E1) : AppTheme.brandGreen,
+                                          color: item.qcPassed ? AppTheme.strongBorder : AppTheme.ink,
                                         ),
                                       ),
                                       alignment: Alignment.center,
@@ -1278,7 +1265,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                           Icon(
                                             item.qcPassed ? Icons.edit_outlined : Icons.verified_outlined,
                                             size: 13,
-                                            color: item.qcPassed ? const Color(0xFF334155) : Colors.white,
+                                            color: item.qcPassed ? AppTheme.ink : Colors.white,
                                           ),
                                           const SizedBox(width: 5),
                                           Text(
@@ -1286,7 +1273,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             style: TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
-                                              color: item.qcPassed ? const Color(0xFF334155) : Colors.white,
+                                              color: item.qcPassed ? AppTheme.ink : Colors.white,
                                             ),
                                           ),
                                         ],
@@ -1306,17 +1293,17 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: item.shippedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBg
+                                          ? AppTheme.softSurface
                                           : item.shippedCartons > 0
-                                              ? AppTheme.brandGreenBg
-                                              : const Color(0xFFF8FAFC),
+                                              ? AppTheme.softSurface
+                                              : AppTheme.softSurface,
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
                                         color: item.shippedCartons >= item.cartons
-                                            ? AppTheme.brandGreenBorder
+                                            ? AppTheme.workspaceBorder
                                             : item.shippedCartons > 0
-                                                ? AppTheme.brandGreenBorder
-                                                : const Color(0xFFE2E8F0),
+                                                ? AppTheme.workspaceBorder
+                                                : AppTheme.workspaceBorder,
                                       ),
                                     ),
                                     child: Row(
@@ -1330,8 +1317,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                           color: item.shippedCartons >= item.cartons
                                               ? AppTheme.successGreen
                                               : item.shippedCartons > 0
-                                                  ? const Color(0xFF4F46E5)
-                                                  : const Color(0xFF64748B),
+                                                  ? AppTheme.ink
+                                                  : AppTheme.secondaryInk,
                                         ),
                                         const SizedBox(width: 5),
                                         Text(
@@ -1346,8 +1333,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             color: item.shippedCartons >= item.cartons
                                                 ? AppTheme.successGreen
                                                 : item.shippedCartons > 0
-                                                    ? const Color(0xFF4F46E5)
-                                                    : const Color(0xFF64748B),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.secondaryInk,
                                           ),
                                         ),
                                       ],
@@ -1360,7 +1347,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     decoration: BoxDecoration(
                                       color: Colors.white,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                                      border: Border.all(color: AppTheme.strongBorder),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -1378,13 +1365,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.shippedCartons > 0
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           onTap: () => _showEditShippedDialog(po, item),
                                           child: Padding(
@@ -1394,12 +1381,12 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                               style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF0F172A),
+                                                color: AppTheme.ink,
                                               ),
                                             ),
                                           ),
                                         ),
-                                        Container(height: 18, width: 1, color: const Color(0xFFE2E8F0)),
+                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
                                         InkWell(
                                           borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
                                           onTap: item.shippedCartons < item.cartons
@@ -1413,8 +1400,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: item.shippedCartons < item.cartons
-                                                    ? const Color(0xFF0F172A)
-                                                    : const Color(0xFFCBD5E1),
+                                                    ? AppTheme.ink
+                                                    : AppTheme.strongBorder,
                                               ),
                                             ),
                                           ),
@@ -1435,10 +1422,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                           ? AppTheme.successGreen
                                           : const Color(0xFFB45309),
                                       bgColor: item.completedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBg
+                                          ? AppTheme.softSurface
                                           : const Color(0xFFFFFBEB),
                                       borderColor: item.completedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBorder
+                                          ? AppTheme.workspaceBorder
                                           : const Color(0xFFFDE68A),
                                       icon: Icons.handyman_outlined,
                                     ),
@@ -1446,42 +1433,42 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                     _buildStageBadge(
                                       label: 'QC: ${item.qcPassed ? 'PASSED' : 'PENDING'}',
                                       color: item.qcPassed
-                                          ? AppTheme.brandGreen
-                                          : const Color(0xFF64748B),
+                                          ? AppTheme.ink
+                                          : AppTheme.secondaryInk,
                                       bgColor: item.qcPassed
-                                          ? const Color(0xFFE7F5EE)
-                                          : const Color(0xFFF8FAFC),
+                                          ? AppTheme.softSurface
+                                          : AppTheme.softSurface,
                                       borderColor: item.qcPassed
-                                          ? const Color(0xFF97DFB8)
-                                          : const Color(0xFFE2E8F0),
+                                          ? AppTheme.strongBorder
+                                          : AppTheme.workspaceBorder,
                                       icon: Icons.check_circle_outline,
                                     ),
                                     const SizedBox(width: 8),
                                     _buildStageBadge(
                                       label: 'Packed: ${item.packedCartons}/${item.cartons}',
                                       color: item.packedCartons >= item.cartons
-                                          ? AppTheme.brandGreen
-                                          : const Color(0xFF64748B),
+                                          ? AppTheme.ink
+                                          : AppTheme.secondaryInk,
                                       bgColor: item.packedCartons >= item.cartons
-                                          ? const Color(0xFFEFF6FF)
-                                          : const Color(0xFFF8FAFC),
+                                          ? AppTheme.softSurface
+                                          : AppTheme.softSurface,
                                       borderColor: item.packedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBorder
-                                          : const Color(0xFFE2E8F0),
+                                          ? AppTheme.workspaceBorder
+                                          : AppTheme.workspaceBorder,
                                       icon: Icons.inventory_2_outlined,
                                     ),
                                     const SizedBox(width: 8),
                                     _buildStageBadge(
                                       label: 'Shipped: ${item.shippedCartons}/${item.cartons}',
                                       color: item.shippedCartons >= item.cartons
-                                          ? AppTheme.brandGreen
-                                          : const Color(0xFF64748B),
+                                          ? AppTheme.ink
+                                          : AppTheme.secondaryInk,
                                       bgColor: item.shippedCartons >= item.cartons
-                                          ? const Color(0xFFEFF6FF)
-                                          : const Color(0xFFF8FAFC),
+                                          ? AppTheme.softSurface
+                                          : AppTheme.softSurface,
                                       borderColor: item.shippedCartons >= item.cartons
-                                          ? AppTheme.brandGreenBorder
-                                          : const Color(0xFFE2E8F0),
+                                          ? AppTheme.workspaceBorder
+                                          : AppTheme.workspaceBorder,
                                       icon: Icons.local_shipping_outlined,
                                     ),
                                   ],
@@ -1491,6 +1478,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                             // Assigned Supervisors Summary Row
                             Builder(
                               builder: (context) {
+                                if (context.watch<ProductionProvider>().isLoadingAllAssignments) return const CpmsSkeleton(width: 150);
                                 final itemAssignments = context
                                     .watch<ProductionProvider>()
                                     .assignmentsForItem(po.poId, item.itemId);
@@ -1514,11 +1502,11 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 4),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFEFF6FF),
+                                            color: AppTheme.softSurface,
                                             borderRadius:
                                                 BorderRadius.circular(5),
                                             border: Border.all(
-                                                color: AppTheme.brandGreenBorder),
+                                                color: AppTheme.workspaceBorder),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
@@ -1526,7 +1514,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                               const Icon(
                                                 Icons.person_outline,
                                                 size: 12,
-                                                color: Color(0xFF1D4ED8),
+                                                color: AppTheme.ink,
                                               ),
                                               const SizedBox(width: 4),
                                               Text(
@@ -1534,7 +1522,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 style: const TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w700,
-                                                  color: AppTheme.brandGreen,
+                                                  color: AppTheme.ink,
                                                 ),
                                               ),
                                             ],
@@ -1581,16 +1569,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF1F5F9),
+                                          color: AppTheme.softSurface,
                                           borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                                          border: Border.all(color: AppTheme.workspaceBorder),
                                         ),
                                         child: Text(
                                           '${item.packetPerCarton}',
                                           style: const TextStyle(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w800,
-                                            color: Color(0xFF0F172A),
+                                            color: AppTheme.ink,
                                           ),
                                         ),
                                       ),
@@ -1600,7 +1588,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF64748B),
+                                          color: AppTheme.secondaryInk,
                                         ),
                                       ),
                                     ],
@@ -1620,7 +1608,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
-                                          color: Color(0xFF0F172A),
+                                          color: AppTheme.ink,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -1628,7 +1616,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         '${item.packetPerCarton * item.cartons} pkts',
                                         style: const TextStyle(
                                           fontSize: 11.5,
-                                          color: Color(0xFF94A3B8),
+                                          color: AppTheme.muted,
                                         ),
                                       ),
                                     ],
@@ -1644,7 +1632,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
                                         if (canAssignTask)
-                                          Builder(
+                                          Expanded(child: Builder(
                                             builder: (context) {
                                               final existing = context
                                                   .watch<ProductionProvider>()
@@ -1678,39 +1666,36 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                       ? Icons.manage_accounts_outlined
                                                       : Icons.person_add_alt_1_outlined,
                                                   size: 14,
-                                                  color: const Color(0xFF0F172A),
+                                                  color: AppTheme.ink,
                                                 ),
                                                 label: Text(
                                                   label,
                                                   style: const TextStyle(
-                                                    color: Color(0xFF0F172A),
+                                                    color: AppTheme.ink,
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 12,
                                                   ),
                                                 ),
                                                 style: OutlinedButton.styleFrom(
                                                   side: const BorderSide(
-                                                      color: Color(0xFFCBD5E1)),
+                                                      color: AppTheme.strongBorder),
                                                   backgroundColor:
-                                                      const Color(0xFFF8FAFC),
+                                                      AppTheme.softSurface,
                                                   padding: const EdgeInsets
                                                       .symmetric(
                                                       horizontal: 10,
                                                       vertical: 8),
-                                                  shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              6)),
+                                                  shape: const StadiumBorder(),
                                                 ),
                                               );
                                             },
-                                          ),
+                                          )),
                                         if (!isSupervisor && !isPacker && !isQc && !isExport && (canDoQc || canUpdatePacking || canUpdateShipping)) ...[
                                           const SizedBox(width: 4),
                                           PopupMenuButton<String>(
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                                            icon: const Icon(Icons.more_vert, size: 18, color: Color(0xFF64748B)),
+                                            icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
                                             onSelected: (val) {
                                               if (val == 'qc') {
                                                 ProductionStatusDialogs.showQcInspectionDialog(
@@ -1806,7 +1791,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1815,7 +1800,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Produced Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
             ),
@@ -1824,13 +1809,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () {
               final val = int.tryParse(controller.text.trim()) ?? item.completedCartons;
@@ -1887,7 +1872,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons | Currently packed: ${item.packedCartons}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1896,7 +1881,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Packed Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
             ),
@@ -1905,13 +1890,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () {
               final val = int.tryParse(controller.text.trim()) ?? item.packedCartons;
@@ -1969,7 +1954,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons | Currently shipped: ${item.shippedCartons}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1978,7 +1963,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Shipped Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
             ),
@@ -1987,13 +1972,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () {
               final val = int.tryParse(controller.text.trim()) ?? item.shippedCartons;

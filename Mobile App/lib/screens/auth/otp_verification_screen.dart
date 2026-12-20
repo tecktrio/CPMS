@@ -127,7 +127,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     if (success) {
       final tenants = authProvider.availableTenants;
       if (tenants.length == 1) {
-        await tenantProvider.selectTenant(tenants.first);
+        await tenantProvider.selectTenant(tenants.first, waitForPermissions: false);
         if (!mounted) return;
         Navigator.pushAndRemoveUntil(
           context,
@@ -168,7 +168,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('A new 6-digit code has been sent to your email.'),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
     } catch (e) {
@@ -228,7 +228,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         text: TextSpan(
                           style: const TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             height: 1.4,
                           ),
                           children: [
@@ -286,19 +286,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     filled: true,
                                     fillColor: isFocused
                                         ? Colors.white
-                                        : (hasValue ? const Color(0xFFF8FAFC) : const Color(0xFFF1F5F9)),
+                                        : (hasValue ? AppTheme.softSurface : AppTheme.softSurface),
                                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                                     enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(14),
                                       borderSide: BorderSide(
-                                        color: hasValue ? AppTheme.brandGreen : const Color(0xFFE2E8F0),
+                                        color: hasValue ? AppTheme.ink : AppTheme.workspaceBorder,
                                         width: hasValue ? 1.5 : 1.0,
                                       ),
                                     ),
                                     focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(14),
                                       borderSide: const BorderSide(
-                                        color: AppTheme.brandGreen,
+                                        color: AppTheme.ink,
                                         width: 2.0,
                                       ),
                                     ),
@@ -320,20 +320,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppTheme.softSurface,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF64748B)),
+                                  const Icon(Icons.timer_outlined, size: 16, color: AppTheme.secondaryInk),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Resend code in ${_countdown}s',
                                     style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFF64748B),
+                                      color: AppTheme.secondaryInk,
                                     ),
                                   ),
                                 ],
@@ -346,7 +346,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandGreen,
+                                  color: AppTheme.ink,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Row(
@@ -379,9 +379,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                            shape: const StadiumBorder(),
                           ),
                           onPressed: (isComplete && !auth.isLoading) ? _handleVerify : null,
                           child: auth.isLoading

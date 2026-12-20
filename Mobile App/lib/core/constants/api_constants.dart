@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 class ApiConstants {
-  // Configured server IP for network / physical device connectivity
-  static const String serverHost = String.fromEnvironment(
-    'SERVER_HOST',
-    defaultValue: 'http://32.236.228.113:3000',
-  );
+  static const _configuredHost = String.fromEnvironment('SERVER_HOST');
+
+  static String get serverHost => _configuredHost.isNotEmpty
+      ? _configuredHost.replaceFirst(RegExp(r'/+$'), '')
+      : kIsWeb
+      ? Uri.base.origin
+      : 'http://32.236.228.113:3000';
 
   static String get baseUrl => '$serverHost/api/v1';
 

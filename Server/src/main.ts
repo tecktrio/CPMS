@@ -15,6 +15,11 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('port', 3000);
+  const webDir = configService.get<string>('CPMS_WEB_DIR');
+
+  if (webDir) {
+    app.useStaticAssets(webDir, { prefix: '/app/' });
+  }
 
   // Serve static assets for uploaded files
   app.useStaticAssets(join(process.cwd(), 'uploads'), {

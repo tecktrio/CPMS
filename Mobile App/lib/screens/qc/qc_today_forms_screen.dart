@@ -6,7 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/qc_daily_form_definitions.dart';
 import '../../providers/qc_daily_report_provider.dart';
 import '../../services/qc_daily_report_export_service.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/export_options_dialog.dart';
@@ -103,7 +103,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
         actions: [
           IconButton(
             tooltip: 'Export Summary',
-            onPressed: () {
+            onPressed: provider.isLoadingDay ? null : () {
               ExportOptionsDialog.show(
                 context,
                 title: "Today's QA Forms",
@@ -125,27 +125,27 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
             },
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
             ),
           ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: () => provider.loadDailyReports(_dateKey),
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.brandGreen),
+            icon: const Icon(Icons.refresh_rounded, color: AppTheme.ink),
           ),
         ],
       ),
       body: ColoredBox(
         color: AppTheme.workspaceCanvas,
         child: RefreshIndicator(
-          color: AppTheme.brandGreen,
+          color: AppTheme.ink,
           onRefresh: () => provider.loadDailyReports(_dateKey),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 980),
+              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+                padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
                 children: [
                   _buildDateHeader(),
                   const SizedBox(height: 8),
@@ -175,11 +175,11 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                                 const EdgeInsets.symmetric(horizontal: 4),
                             label: Text(cat),
                             selected: _selectedCategory == cat,
-                            selectedColor: AppTheme.brandGreen,
+                            selectedColor: AppTheme.ink,
                             backgroundColor: Colors.white,
                             side: BorderSide(
                               color: _selectedCategory == cat
-                                  ? AppTheme.brandGreen
+                                  ? AppTheme.ink
                                   : AppTheme.workspaceBorder,
                             ),
                             labelStyle: TextStyle(
@@ -187,7 +187,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                               fontWeight: FontWeight.w700,
                               color: _selectedCategory == cat
                                   ? Colors.white
-                                  : const Color(0xFF475569),
+                                  : AppTheme.secondaryInk,
                             ),
                             onSelected: (_) =>
                                 setState(() => _selectedCategory = cat),
@@ -198,12 +198,6 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  if (provider.isLoading && provider.recordsByFormId.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: CpmsLoadingView(),
-                    )
-                  else
                     for (final (index, form) in filteredForms.indexed) ...[
                       _TodayFormCard(
                         index: index + 1,
@@ -255,7 +249,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
             icon: const Icon(
               Icons.chevron_left_rounded,
               size: 20,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
             ),
           ),
           Expanded(
@@ -270,7 +264,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                     const Icon(
                       Icons.calendar_today_outlined,
                       size: 14,
-                      color: AppTheme.brandGreen,
+                      color: AppTheme.ink,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -278,7 +272,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ],
@@ -294,7 +288,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
             icon: const Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
             ),
           ),
         ],
@@ -308,13 +302,14 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
     required int totalForms,
     required double ratio,
   }) {
+    final loading = context.watch<QcDailyReportProvider>().isLoadingDay;
     final percent = (ratio * 100).round();
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandGreenBorder),
+        border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,12 +319,12 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: AppTheme.brandGreenBg,
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.fact_check_outlined,
-                  color: AppTheme.brandGreen,
+                  color: AppTheme.ink,
                   size: 18,
                 ),
               ),
@@ -343,40 +338,40 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
+                        color: AppTheme.ink,
                       ),
                     ),
-                    Text(
+                    if (loading) const CpmsSkeleton() else Text(
                       '$completedCount of $totalForms forms completed'
                       '${inProgressCount > 0 ? ' · $inProgressCount in progress' : ''}',
                       style: const TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              Text(
+              if (loading) const CpmsSkeleton(width: 32) else Text(
                 '$percent%',
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.brandGreen,
+                  color: AppTheme.ink,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          ClipRRect(
+          if (loading) const CpmsSkeleton(height: 5) else ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: ratio.clamp(0.0, 1.0),
               minHeight: 5,
-              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundColor: AppTheme.workspaceBorder,
               valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppTheme.brandGreen),
+                  const AlwaysStoppedAnimation<Color>(AppTheme.ink),
             ),
           ),
         ],
@@ -400,6 +395,7 @@ class _TodayFormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loading = context.watch<QcDailyReportProvider>().isLoadingDay;
     final defaultTotals = form.calculateProgress(const {});
     final totalFields =
         (record != null && record!.totalFields > 0)
@@ -412,7 +408,7 @@ class _TodayFormCard extends StatelessWidget {
         totalFields > 0 ? (completedFields / totalFields).clamp(0.0, 1.0) : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
-      'COMPLETED' => ('Completed', AppTheme.brandGreen, AppTheme.brandGreenBg),
+      'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
       'IN_PROGRESS' => (
         'In Progress',
         const Color(0xFFD97706),
@@ -420,8 +416,8 @@ class _TodayFormCard extends StatelessWidget {
       ),
       _ => (
         'Not Started',
-        const Color(0xFF64748B),
-        const Color(0xFFF1F5F9),
+        AppTheme.secondaryInk,
+        AppTheme.softSurface,
       ),
     };
 
@@ -429,16 +425,14 @@ class _TodayFormCard extends StatelessWidget {
       color: Colors.white,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
-        onTap: onTap,
+        onTap: loading ? null : onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: status == 'COMPLETED'
-                  ? AppTheme.brandGreenBorder
-                  : AppTheme.workspaceBorder,
+              color: AppTheme.workspaceBorder,
             ),
           ),
           child: Column(
@@ -471,7 +465,7 @@ class _TodayFormCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.ink,
                           ),
                         ),
                         const SizedBox(height: 1),
@@ -480,7 +474,7 @@ class _TodayFormCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandGreen,
+                            color: AppTheme.ink,
                           ),
                         ),
                         Text(
@@ -489,14 +483,14 @@ class _TodayFormCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Container(
+                  if (loading) const CpmsSkeleton(width: 66) else Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 7,
                       vertical: 2,
@@ -517,7 +511,7 @@ class _TodayFormCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 7),
-              Row(
+              if (loading) const CpmsSkeleton(height: 8) else Row(
                 children: [
                   Expanded(
                     child: ClipRRect(
@@ -525,13 +519,13 @@ class _TodayFormCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: status == 'COMPLETED' ? 1.0 : ratio,
                         minHeight: 4,
-                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundColor: AppTheme.workspaceBorder,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           status == 'COMPLETED'
-                              ? AppTheme.brandGreen
+                              ? AppTheme.ink
                               : status == 'IN_PROGRESS'
                                   ? const Color(0xFFD97706)
-                                  : const Color(0xFF94A3B8),
+                                  : AppTheme.muted,
                         ),
                       ),
                     ),
@@ -549,7 +543,7 @@ class _TodayFormCard extends StatelessWidget {
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                   ),
                 ],
               ),

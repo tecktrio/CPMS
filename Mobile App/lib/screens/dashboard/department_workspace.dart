@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +58,7 @@ enum DepartmentWorkspace {
   final String title;
   final IconData icon;
 
-  Color get color => AppTheme.brandGreen;
+  Color get color => AppTheme.ink;
 
   static DepartmentWorkspace? resolve(TenantProvider tenant) {
     if (tenant.isTenantAdmin) return administrator;
@@ -145,31 +146,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           Icons.fact_check_outlined,
           const QcDailyReportsListScreen(),
         ),
-      ]);
-    } else if (widget.workspace == DepartmentWorkspace.productionManager) {
-      workspaceBody = _buildModulePicker(context, tenant, [
-        if (tenant.hasPermission(AppPermissions.productionRead))
-          (
-            widget.workspace.title,
-            widget.workspace.icon,
-            const OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
-          ),
-        if (tenant.hasPermission(AppPermissions.poRead))
-          (
-            'Manage purchase orders',
-            Icons.receipt_long_outlined,
-            const PurchaseOrdersListScreen(),
-          ),
-        if (tenant.hasPermission(AppPermissions.itemRead))
-          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
-        if (tenant.hasPermission(AppPermissions.storeroomRead))
-          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
-        if (tenant.hasPermission(AppPermissions.productionRead))
-          (
-            'QA Daily Reports',
-            Icons.fact_check_outlined,
-            const QcDailyReportsListScreen(readOnly: true),
-          ),
       ]);
     } else {
       final permission = switch (widget.workspace) {
@@ -307,10 +283,10 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
         onRefresh: widget.onRefresh,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 24, AppTheme.pageHorizontalPadding, 32),
               children: [
                 Row(
                   children: [
@@ -350,7 +326,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                             Text(
                               '$organization · ${widget.workspace.label}',
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: const Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                         ],
@@ -364,83 +340,88 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                   visible: !_enteredWorkspace,
                 ),
                 const SizedBox(height: 20),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isCompact = constraints.maxWidth < 540;
-                        final infoRow = Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 24,
+                if (tenant.isLoading && !tenant.hasLoadedPermissions && !tenant.isTenantAdmin)
+                  const SkeletonRows()
+                else if (widget.workspace == DepartmentWorkspace.productionManager)
+                  ..._moduleTiles(_productionActions(tenant))
+                else
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isCompact = constraints.maxWidth < 540;
+                          final infoRow = Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 24,
+                                backgroundColor: widget.workspace.color,
+                                foregroundColor: Colors.white,
+                                child: Icon(widget.workspace.icon, size: 24),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.workspace.label,
+                                      style: theme.textTheme.titleMedium?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.adminInk,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.workspace.title,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: AppTheme.secondaryInk,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                          final actionButton = FilledButton.icon(
+                            style: FilledButton.styleFrom(
                               backgroundColor: widget.workspace.color,
-                              foregroundColor: Colors.white,
-                              child: Icon(widget.workspace.icon, size: 24),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.workspace.label,
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: AppTheme.adminInk,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    widget.workspace.title,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 14,
                               ),
                             ),
-                          ],
-                        );
-                        final actionButton = FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: widget.workspace.color,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
+                            onPressed: () =>
+                                setState(() => _enteredWorkspace = true),
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 18,
                             ),
-                          ),
-                          onPressed: () =>
-                              setState(() => _enteredWorkspace = true),
-                          icon: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
-                          label: Text(buttonLabel),
-                        );
+                            label: Text(buttonLabel),
+                          );
 
-                        if (isCompact) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                          if (isCompact) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                infoRow,
+                                const SizedBox(height: 16),
+                                actionButton,
+                              ],
+                            );
+                          }
+                          return Row(
                             children: [
-                              infoRow,
-                              const SizedBox(height: 16),
+                              Expanded(child: infoRow),
+                              const SizedBox(width: 12),
                               actionButton,
                             ],
                           );
-                        }
-                        return Row(
-                          children: [
-                            Expanded(child: infoRow),
-                            const SizedBox(width: 12),
-                            actionButton,
-                          ],
-                        );
-                      },
+                        },
+                      ),
                     ),
                   ),
-                ),
                 if (widget.workspace == DepartmentWorkspace.quality) ...[
                   const SizedBox(height: 16),
                   _buildQaDailyReportsCard(context, theme),
@@ -473,8 +454,8 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: AppTheme.brandGreenBg,
-                  foregroundColor: AppTheme.brandGreen,
+                  backgroundColor: AppTheme.softSurface,
+                  foregroundColor: AppTheme.ink,
                   child: const Icon(
                     Icons.assignment_turned_in_outlined,
                     size: 24,
@@ -493,10 +474,10 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
+                      if (dailyProvider.isLoadingDay) const CpmsSkeleton() else Text(
                         subtitleText,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF64748B),
+                          color: AppTheme.secondaryInk,
                         ),
                       ),
                     ],
@@ -506,7 +487,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             );
             final actionButton = FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.brandGreen,
+                backgroundColor: AppTheme.ink,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 14,
@@ -547,6 +528,64 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     );
   }
 
+  List<(String, IconData, Widget)> _productionActions(TenantProvider tenant) =>
+      [
+        if (tenant.hasPermission(AppPermissions.productionRead))
+          (
+            widget.workspace.title,
+            widget.workspace.icon,
+            const OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
+          ),
+        if (tenant.hasPermission(AppPermissions.poRead))
+          (
+            'Manage purchase orders',
+            Icons.receipt_long_outlined,
+            const PurchaseOrdersListScreen(),
+          ),
+        if (tenant.hasPermission(AppPermissions.itemRead))
+          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+        if (tenant.hasPermission(AppPermissions.storeroomRead))
+          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
+        if (tenant.hasPermission(AppPermissions.productionRead))
+          (
+            'QA Daily Reports',
+            Icons.fact_check_outlined,
+            const QcDailyReportsListScreen(readOnly: true),
+          ),
+      ];
+
+  List<Widget> _moduleTiles(List<(String, IconData, Widget)> actions) => [
+      LayoutBuilder(
+        builder: (context, constraints) {
+          const gap = 12.0;
+          final columns = constraints.maxWidth >= 720
+              ? 3
+              : constraints.maxWidth >= 500
+              ? 2
+              : 1;
+          final width =
+              (constraints.maxWidth - (columns - 1) * gap) / columns;
+          return Wrap(
+            spacing: gap,
+            runSpacing: gap,
+            children: [
+              for (final (title, icon, screen) in actions)
+                SizedBox(
+                  width: width,
+                  child: _WorkspaceModuleTile(
+                    title: title,
+                    icon: icon,
+                    screen: screen,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+      if (actions.isEmpty)
+        const Text('No workflow access is available for this department.'),
+  ];
+
   Widget _buildModulePicker(
     BuildContext context,
     TenantProvider tenant,
@@ -565,10 +604,10 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
         onRefresh: widget.onRefresh,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 24, AppTheme.pageHorizontalPadding, 32),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -602,35 +641,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                   Text(organization, style: theme.textTheme.bodyMedium),
                 ],
                 const SizedBox(height: 24),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 12.0;
-                    final columns = constraints.maxWidth >= 720
-                        ? 3
-                        : constraints.maxWidth >= 500
-                        ? 2
-                        : 1;
-                    final width =
-                        (constraints.maxWidth - (columns - 1) * gap) / columns;
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final (title, icon, screen) in actions)
-                          SizedBox(
-                            width: width,
-                            child: _WorkspaceModuleTile(
-                              title: title,
-                              icon: icon,
-                              screen: screen,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                if (actions.isEmpty)
-                  const Text('No workflow access is available for this department.'),
+                ..._moduleTiles(actions),
                 if (widget.workspace == DepartmentWorkspace.administrator) ...[
                   const SizedBox(height: 16),
                   const _BannerManagementCard(),
@@ -674,6 +685,7 @@ class _WorkspaceModuleTile extends StatelessWidget {
         DepartmentWorkspace.sales.color,
         'Create and edit purchase orders',
       ),
+      QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QA reports'),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };
     final theme = Theme.of(context);
@@ -702,7 +714,7 @@ class _WorkspaceModuleTile extends StatelessWidget {
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                 ],
               ),
@@ -787,7 +799,7 @@ class _BannerManagementCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                             ),
                           ),
                         ],

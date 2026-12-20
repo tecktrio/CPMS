@@ -118,12 +118,12 @@ class ProductionStatusDialogs {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        _summaryChip('PO Requirement: ${item.cartons} ctns', const Color(0xFFF1F5F9), const Color(0xFF334155)),
-                        _summaryChip('Assigned: $totalAssigned ctns', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8)),
+                        _summaryChip('PO Requirement: ${item.cartons} ctns', AppTheme.softSurface, AppTheme.ink),
+                        _summaryChip('Assigned: $totalAssigned ctns', AppTheme.softSurface, AppTheme.ink),
                         _summaryChip(
                           remainingToAssign > 0 ? 'Remaining: $remainingToAssign ctns' : 'Fully Assigned',
-                          remainingToAssign > 0 ? const Color(0xFFFFFBEB) : AppTheme.brandGreenBg,
-                          remainingToAssign > 0 ? const Color(0xFFB45309) : AppTheme.brandGreen,
+                          remainingToAssign > 0 ? const Color(0xFFFFFBEB) : AppTheme.softSurface,
+                          remainingToAssign > 0 ? const Color(0xFFB45309) : AppTheme.ink,
                         ),
                       ],
                     ),
@@ -135,7 +135,7 @@ class ProductionStatusDialogs {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.ink,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -144,13 +144,13 @@ class ProductionStatusDialogs {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppTheme.softSurface,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppTheme.workspaceBorder),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.person_outline, size: 18, color: Color(0xFF0F172A)),
+                              const Icon(Icons.person_outline, size: 18, color: AppTheme.ink),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -161,21 +161,21 @@ class ProductionStatusDialogs {
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
+                                        color: AppTheme.ink,
                                       ),
                                     ),
                                     Text(
                                       'Assigned: ${a.assignedCartons} ctns • Produced: ${a.completedCartons}/${a.assignedCartons} (${a.status})${a.targetDate != null ? ' • Date: ${dateFmt.format(a.targetDate!)}' : ''}',
                                       style: const TextStyle(
                                         fontSize: 11,
-                                        color: Color(0xFF64748B),
+                                        color: AppTheme.secondaryInk,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     if (a.notes.isNotEmpty)
                                       Text(
                                         a.notes,
-                                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                                        style: const TextStyle(fontSize: 10.5, color: AppTheme.muted),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -183,7 +183,7 @@ class ProductionStatusDialogs {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 17, color: AppTheme.brandGreen),
+                                icon: const Icon(Icons.edit_outlined, size: 17, color: AppTheme.ink),
                                 tooltip: 'Reassign / Edit Qty',
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -231,7 +231,7 @@ class ProductionStatusDialogs {
                           ),
                         );
                       }),
-                      const Divider(height: 18, color: Color(0xFFE2E8F0)),
+                      const Divider(height: 18, color: AppTheme.workspaceBorder),
                     ],
 
                     const SizedBox(height: 6),
@@ -242,7 +242,7 @@ class ProductionStatusDialogs {
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF334155)),
+                          color: AppTheme.ink),
                     ),
                     const SizedBox(height: 6),
                 if (supervisorUsers.isEmpty)
@@ -272,7 +272,7 @@ class ProductionStatusDialogs {
                     isExpanded: true,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(6)),
+                          borderRadius: BorderRadius.circular(14)),
                       contentPadding:
                           const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
@@ -312,14 +312,14 @@ class ProductionStatusDialogs {
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF334155))),
+                            color: AppTheme.ink)),
                     Text(
                       'Max available: $remainingToAssign ctns',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: remainingToAssign > 0
-                            ? AppTheme.brandGreen
+                            ? AppTheme.ink
                             : const Color(0xFFDC2626),
                       ),
                     ),
@@ -338,7 +338,7 @@ class ProductionStatusDialogs {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF334155))),
+                        color: AppTheme.ink)),
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: canAssignMore
@@ -360,15 +360,15 @@ class ProductionStatusDialogs {
                         horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: canAssignMore
-                          ? const Color(0xFFF8FAFC)
-                          : const Color(0xFFF1F5F9),
+                          ? AppTheme.softSurface
+                          : AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: AppTheme.strongBorder),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.calendar_today_outlined,
-                            size: 16, color: Color(0xFF475569)),
+                            size: 16, color: AppTheme.secondaryInk),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -376,12 +376,12 @@ class ProductionStatusDialogs {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppTheme.ink,
                             ),
                           ),
                         ),
                         const Icon(Icons.edit_calendar_outlined,
-                            size: 16, color: Color(0xFF64748B)),
+                            size: 16, color: AppTheme.secondaryInk),
                       ],
                     ),
                   ),
@@ -391,21 +391,21 @@ class ProductionStatusDialogs {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.brandGreenBg,
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.brandGreenBorder),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: const Row(
                       children: [
                         Icon(Icons.check_circle_outline,
-                            size: 16, color: AppTheme.brandGreen),
+                            size: 16, color: AppTheme.ink),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '0 cartons left to assign. Edit or unassign an existing supervisor above to free cartons.',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: AppTheme.brandGreen,
+                              color: AppTheme.ink,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -419,7 +419,7 @@ class ProductionStatusDialogs {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF334155))),
+                        color: AppTheme.ink)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: notesController,
@@ -428,7 +428,7 @@ class ProductionStatusDialogs {
                   decoration: InputDecoration(
                     hintText: 'Target line, specific machinery, shift...',
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6)),
+                        borderRadius: BorderRadius.circular(14)),
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
@@ -441,15 +441,14 @@ class ProductionStatusDialogs {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Close',
-                  style: TextStyle(color: Color(0xFF64748B))),
+                  style: TextStyle(color: AppTheme.secondaryInk)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    canAssignMore ? Colors.black : const Color(0xFF94A3B8),
+                    canAssignMore ? AppTheme.ink : AppTheme.muted,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
+                shape: const StadiumBorder(),
               ),
               onPressed: !canAssignMore || selectedTargetDate == null
                   ? null
@@ -495,7 +494,7 @@ class ProductionStatusDialogs {
                             SnackBar(
                               content: Text(
                                   'Successfully assigned $qty cartons to supervisor.'),
-                              backgroundColor: AppTheme.brandGreen,
+                              backgroundColor: AppTheme.ink,
                             ),
                           );
                         }
@@ -546,9 +545,9 @@ class ProductionStatusDialogs {
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: enabled ? Colors.white : const Color(0xFFF1F5F9),
+        color: enabled ? Colors.white : AppTheme.softSurface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
+        border: Border.all(color: AppTheme.strongBorder),
       ),
       child: Row(
         children: [
@@ -561,12 +560,12 @@ class ProductionStatusDialogs {
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                border: Border(right: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(right: BorderSide(color: AppTheme.workspaceBorder)),
               ),
               child: Icon(
                 Icons.remove,
                 size: 18,
-                color: canDecrement ? Colors.black : const Color(0xFFCBD5E1),
+                color: canDecrement ? AppTheme.ink : AppTheme.strongBorder,
               ),
             ),
           ),
@@ -578,8 +577,8 @@ class ProductionStatusDialogs {
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: enabled
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF94A3B8),
+                      ? AppTheme.ink
+                      : AppTheme.muted,
                 ),
               ),
             ),
@@ -593,12 +592,12 @@ class ProductionStatusDialogs {
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: Color(0xFFE2E8F0))),
+                border: Border(left: BorderSide(color: AppTheme.workspaceBorder)),
               ),
               child: Icon(
                 Icons.add,
                 size: 18,
-                color: canIncrement ? Colors.black : const Color(0xFFCBD5E1),
+                color: canIncrement ? AppTheme.ink : AppTheme.strongBorder,
               ),
             ),
           ),
@@ -641,7 +640,7 @@ class ProductionStatusDialogs {
               children: [
                 Text(
                   'Produced so far: ${assignment.completedCartons} ctns',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                 ),
                 const SizedBox(height: 12),
                 const Text('Supervisor',
@@ -653,7 +652,7 @@ class ProductionStatusDialogs {
                     isExpanded: true,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(6)),
+                          borderRadius: BorderRadius.circular(14)),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
                     ),
@@ -715,14 +714,14 @@ class ProductionStatusDialogs {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
+                      border: Border.all(color: AppTheme.strongBorder),
                     ),
                     child: Row(
                       children: [
                         const Icon(Icons.calendar_today_outlined,
-                            size: 16, color: Color(0xFF475569)),
+                            size: 16, color: AppTheme.secondaryInk),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -744,7 +743,7 @@ class ProductionStatusDialogs {
                   maxLines: 2,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6)),
+                        borderRadius: BorderRadius.circular(14)),
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 8),
                   ),
@@ -756,11 +755,11 @@ class ProductionStatusDialogs {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel',
-                  style: TextStyle(color: Color(0xFF64748B))),
+                  style: TextStyle(color: AppTheme.secondaryInk)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandGreen,
+                backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
               ),
               onPressed: editedDate == null ? null : () async {
@@ -790,7 +789,7 @@ class ProductionStatusDialogs {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Assignment updated successfully.'),
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                       ),
                     );
                   }
@@ -823,7 +822,7 @@ class ProductionStatusDialogs {
           title: Row(
             children: [
               const Icon(Icons.verified_outlined,
-                  size: 20, color: AppTheme.brandGreen),
+                  size: 20, color: AppTheme.ink),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -845,7 +844,7 @@ class ProductionStatusDialogs {
                   'Total Cartons: ${item.cartons} | Produced: ${item.completedCartons}',
                   style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 16),
@@ -853,14 +852,14 @@ class ProductionStatusDialogs {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF334155))),
+                        color: AppTheme.ink)),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: qcStatus,
                   isExpanded: true,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6)),
+                        borderRadius: BorderRadius.circular(14)),
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
@@ -869,7 +868,7 @@ class ProductionStatusDialogs {
                         value: 'PASSED',
                         child: Text('PASSED (Approved)',
                             style: TextStyle(
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                                 fontWeight: FontWeight.w700))),
                     DropdownMenuItem(
                         value: 'CONDITIONAL_PASS',
@@ -899,14 +898,14 @@ class ProductionStatusDialogs {
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF334155))),
+                                  color: AppTheme.ink)),
                           const SizedBox(height: 6),
                           TextField(
                             controller: inspectedController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6)),
+                                  borderRadius: BorderRadius.circular(14)),
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 8),
                             ),
@@ -923,14 +922,14 @@ class ProductionStatusDialogs {
                               style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF334155))),
+                                  color: AppTheme.ink)),
                           const SizedBox(height: 6),
                           TextField(
                             controller: rejectedController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(6)),
+                                  borderRadius: BorderRadius.circular(14)),
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 8),
                             ),
@@ -945,7 +944,7 @@ class ProductionStatusDialogs {
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF334155))),
+                        color: AppTheme.ink)),
                 const SizedBox(height: 6),
                 TextField(
                   controller: remarksController,
@@ -953,7 +952,7 @@ class ProductionStatusDialogs {
                   decoration: InputDecoration(
                     hintText: 'Weight check, sealing, etc.',
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(6)),
+                        borderRadius: BorderRadius.circular(14)),
                     contentPadding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
@@ -965,14 +964,13 @@ class ProductionStatusDialogs {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel',
-                  style: TextStyle(color: Color(0xFF64748B))),
+                  style: TextStyle(color: AppTheme.secondaryInk)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandGreen,
+                backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
+                shape: const StadiumBorder(),
               ),
               onPressed: () async {
                 final insp = int.tryParse(inspectedController.text.trim()) ??
@@ -995,7 +993,7 @@ class ProductionStatusDialogs {
                       SnackBar(
                         content:
                             Text('QC report submitted: marked as $qcStatus.'),
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                       ),
                     );
                   }
@@ -1038,7 +1036,7 @@ class ProductionStatusDialogs {
         title: Row(
           children: [
             const Icon(Icons.inventory_2_outlined,
-                size: 20, color: Color(0xFF4338CA)),
+                size: 20, color: AppTheme.ink),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1057,21 +1055,21 @@ class ProductionStatusDialogs {
           children: [
             Text(
               'Total Cartons Required: ${item.cartons} | Produced: ${item.completedCartons}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 16),
             const Text('Total Packed Cartons',
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF334155))),
+                    color: AppTheme.ink)),
             const SizedBox(height: 6),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6)),
+                    borderRadius: BorderRadius.circular(14)),
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
@@ -1082,14 +1080,13 @@ class ProductionStatusDialogs {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel',
-                style: TextStyle(color: Color(0xFF64748B))),
+                style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () async {
               final packed = int.tryParse(controller.text.trim()) ?? 0;
@@ -1106,7 +1103,7 @@ class ProductionStatusDialogs {
                     SnackBar(
                       content: Text(
                           'Updated packing: $packed / ${item.cartons} cartons.'),
-                      backgroundColor: const Color(0xFF4338CA),
+                      backgroundColor: AppTheme.ink,
                     ),
                   );
                 }
@@ -1150,7 +1147,7 @@ class ProductionStatusDialogs {
           title: Row(
             children: [
               const Icon(Icons.local_shipping_outlined,
-                  size: 20, color: Color(0xFF1D4ED8)),
+                  size: 20, color: AppTheme.ink),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1169,21 +1166,21 @@ class ProductionStatusDialogs {
             children: [
               Text(
                 'Total Cartons: ${item.cartons} | Packed: ${item.packedCartons}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
               ),
               const SizedBox(height: 16),
               const Text('Total Shipped Cartons',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF334155))),
+                      color: AppTheme.ink)),
               const SizedBox(height: 6),
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6)),
+                      borderRadius: BorderRadius.circular(14)),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
@@ -1193,23 +1190,23 @@ class ProductionStatusDialogs {
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF334155))),
+                      color: AppTheme.ink)),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: itemStatus,
                 isExpanded: true,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6)),
+                      borderRadius: BorderRadius.circular(14)),
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'IN_PRODUCTION', child: Text('IN PRODUCTION')),
-                  DropdownMenuItem(value: 'SHIPPED', child: Text('SHIPPED')),
-                  DropdownMenuItem(
-                      value: 'DELIVERED', child: Text('DELIVERED')),
+                items: [
+                  for (final status in {if (item.itemStatus.isNotEmpty) item.itemStatus, 'IN_PRODUCTION', 'SHIPPED', 'DELIVERED'})
+                    DropdownMenuItem(
+                      value: status,
+                      child: Text(status.replaceAll('_', ' ')),
+                    ),
                 ],
                 onChanged: (val) {
                   if (val != null) setDialogState(() => itemStatus = val);
@@ -1221,14 +1218,13 @@ class ProductionStatusDialogs {
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Cancel',
-                  style: TextStyle(color: Color(0xFF64748B))),
+                  style: TextStyle(color: AppTheme.secondaryInk)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandGreen,
+                backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6)),
+                shape: const StadiumBorder(),
               ),
               onPressed: () async {
                 final shipped = int.tryParse(controller.text.trim()) ?? 0;
@@ -1246,7 +1242,7 @@ class ProductionStatusDialogs {
                       SnackBar(
                         content: Text(
                             'Updated shipping: $shipped / ${item.cartons} cartons ($itemStatus).'),
-                        backgroundColor: const Color(0xFF1D4ED8),
+                        backgroundColor: AppTheme.ink,
                       ),
                     );
                   }
@@ -1283,8 +1279,8 @@ class ProductionStatusDialogs {
         'label': 'Confirmed',
         'description': 'Order confirmed and queued for production',
         'icon': Icons.check_circle_outline,
-        'bg': const Color(0xFFE2F5EB),
-        'color': const Color(0xFF045940),
+        'bg': AppTheme.softSurface,
+        'color': AppTheme.ink,
       },
       {
         'code': 'IN_PRODUCTION',
@@ -1299,16 +1295,16 @@ class ProductionStatusDialogs {
         'label': 'Shipped',
         'description': 'Dispatched with carrier / logistics freight',
         'icon': Icons.local_shipping_outlined,
-        'bg': const Color(0xFFEFF6FF),
-        'color': const Color(0xFF1D4ED8),
+        'bg': AppTheme.softSurface,
+        'color': AppTheme.ink,
       },
       {
         'code': 'DELIVERED',
         'label': 'Delivered',
         'description': 'Received and signed by consignee',
         'icon': Icons.done_all,
-        'bg': const Color(0xFFE7F5EE),
-        'color': AppTheme.brandGreen,
+        'bg': AppTheme.softSurface,
+        'color': AppTheme.ink,
       },
       {
         'code': 'CANCELLED',
@@ -1349,7 +1345,7 @@ class ProductionStatusDialogs {
                     ),
                     IconButton(
                       icon: const Icon(Icons.close,
-                          size: 20, color: Color(0xFF64748B)),
+                          size: 20, color: AppTheme.secondaryInk),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -1358,7 +1354,7 @@ class ProductionStatusDialogs {
                 Text(
                   'Select a new status for PO #${po.poNumber}',
                   style:
-                      const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                 ),
                 const SizedBox(height: 14),
                 ...availableStatuses.map((st) {
@@ -1370,19 +1366,18 @@ class ProductionStatusDialogs {
                   final col = st['color'] as Color;
                   final isCurrent = po.status.toUpperCase() == code;
 
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color:
-                          isCurrent ? const Color(0xFFFAFAFA) : Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: isCurrent
-                            ? Colors.black
-                            : const Color(0xFFE5E5E5),
-                        width: isCurrent ? 1.5 : 1.0,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: isCurrent ? AppTheme.softSurface : Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: isCurrent ? AppTheme.ink : AppTheme.workspaceBorder,
+                          width: isCurrent ? 1.5 : 1,
+                        ),
                       ),
-                    ),
+                      clipBehavior: Clip.antiAlias,
                     child: ListTile(
                       dense: true,
                       contentPadding: const EdgeInsets.symmetric(
@@ -1431,7 +1426,7 @@ class ProductionStatusDialogs {
                       subtitle: Text(
                         desc,
                         style: const TextStyle(
-                            fontSize: 11, color: Color(0xFF71717A)),
+                            fontSize: 11, color: AppTheme.muted),
                       ),
                       trailing: isCurrent
                           ? const Icon(Icons.check,
@@ -1455,7 +1450,7 @@ class ProductionStatusDialogs {
                               SnackBar(
                                 content: Text(
                                     'PO #${po.poNumber} status updated to $label'),
-                                backgroundColor: AppTheme.brandGreenDark,
+                                backgroundColor: AppTheme.ink,
                               ),
                             );
                             onUpdated?.call();
@@ -1470,6 +1465,7 @@ class ProductionStatusDialogs {
                           }
                         }
                       },
+                    ),
                     ),
                   );
                 }),

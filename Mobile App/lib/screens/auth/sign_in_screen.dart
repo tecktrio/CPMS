@@ -46,7 +46,7 @@ class _SignInScreenState extends State<SignInScreen> {
         final tenants = authProvider.availableTenants;
         final tenantProvider = context.read<TenantProvider>();
         if (tenants.length == 1) {
-          await tenantProvider.selectTenant(tenants.first);
+          await tenantProvider.selectTenant(tenants.first, waitForPermissions: false);
           if (!mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
@@ -88,33 +88,33 @@ class _SignInScreenState extends State<SignInScreen> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF94A3B8),
+        color: AppTheme.muted,
         fontSize: 14,
         fontWeight: FontWeight.w400,
       ),
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.softSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
@@ -172,7 +172,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           'Cold Room Inventory & Production System',
                           style: TextStyle(
                             fontSize: 14,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -184,7 +184,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -203,7 +203,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             prefixIcon: const Icon(
                               Icons.alternate_email,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           validator: (val) {
@@ -221,7 +221,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -239,7 +239,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             prefixIcon: const Icon(
                               Icons.lock_outline,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -247,7 +247,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
                                 size: 20,
-                                color: const Color(0xFF94A3B8),
+                                color: AppTheme.muted,
                               ),
                               onPressed: () {
                                 setState(() {
@@ -285,7 +285,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                     content: Text(
                                       'Password reset successfully! Please sign in with your new password.',
                                     ),
-                                    backgroundColor: AppTheme.brandGreen,
+                                    backgroundColor: AppTheme.ink,
                                   ),
                                 );
                               }
@@ -295,7 +295,7 @@ class _SignInScreenState extends State<SignInScreen> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                             ),
                           ),
@@ -308,12 +308,10 @@ class _SignInScreenState extends State<SignInScreen> {
                           height: 52,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.brandGreen,
+                              backgroundColor: AppTheme.ink,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              shape: const StadiumBorder(),
                             ),
                             onPressed: auth.isLoading ? null : _handleSignIn,
                             child: auth.isLoading
@@ -348,7 +346,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   const Text(
                                     "Don't have an account? ",
                                     style: TextStyle(
-                                      color: Color(0xFF64748B),
+                                      color: AppTheme.secondaryInk,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -365,7 +363,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                     child: const Text(
                                       'Register',
                                       style: TextStyle(
-                                        color: AppTheme.brandGreen,
+                                        color: AppTheme.ink,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 13,
                                       ),
@@ -378,7 +376,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 'Developed by Bigburry Hypersystems',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF94A3B8),
+                                  color: AppTheme.muted,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

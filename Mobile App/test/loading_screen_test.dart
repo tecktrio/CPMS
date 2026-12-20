@@ -1,86 +1,132 @@
 import 'dart:async';
 
+import 'package:cpms_mobile/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cpms_mobile/core/network/api_client.dart';
-import 'package:cpms_mobile/widgets/cpms_loading_page.dart';
+import 'package:cpms_mobile/providers/inventory_provider.dart';
+import 'package:cpms_mobile/providers/qc_daily_report_provider.dart';
+import 'package:cpms_mobile/screens/qc/qc_today_forms_screen.dart';
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+
+class _DelayedClient extends ApiClient {
+  final requests = <Completer<dynamic>>[];
+  @override
+  Future<dynamic> get(String endpoint, {Map<String, String>? headers}) {
+    final request = Completer<dynamic>();
+    requests.add(request);
+    return request.future;
+  }
+}
+
+class _SavedSessionClient extends ApiClient {
+  final permissions = Completer<dynamic>();
+  @override
+  Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
+    if (endpoint == '/auth/me') return {'user_id': '1', 'full_name': 'Alex'};
+    if (endpoint == '/tenants')
+      return [
+        {'tenant_id': 'a', 'company_name': 'Market'},
+      ];
+    if (endpoint.contains('permissions')) return permissions.future;
+    return [];
+  }
+}
 
 void main() {
-  testWidgets('Loading covers navigation until foreground requests finish', (
+  testWidgets('Dashboard navigation works while permissions are pending', (
     tester,
   ) async {
-    final api = ApiClient();
-    final saveResponse = Completer<http.Response>();
-    final pageResponse = Completer<http.Response>();
-    Future<dynamic>? save;
-    Future<void>? page;
-    var destinationTaps = 0;
+    SharedPreferences.setMockInitialValues({
+      'cpms_auth_token': 'test',
+      'cpms_active_tenant': 'a',
+    });
+    final api = _SavedSessionClient()..setAuthToken('test');
+    await tester.pumpWidget(CpmsMobileApp(apiClient: api));
+    for (var frame = 0; frame < 8; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.byType(SkeletonRows), findsWidgets);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('PERSONAL DETAILS'), findsOneWidget);
+    api.permissions.complete({'permissions': []});
+    await tester.pumpAndSettle();
+    expect(find.text('PERSONAL DETAILS'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
+  test('Overlapping item and room reads finish independently', () async {
+    final api = _DelayedClient();
+    final inventory = InventoryProvider(apiClient: api);
+    addTearDown(inventory.dispose);
+    final items = inventory.loadItems();
+    final rooms = inventory.loadStoreRooms();
+    expect(inventory.isLoadingItems, isTrue);
+    expect(inventory.isLoadingStoreRooms, isTrue);
+    api.requests[0].complete([
+      {'item_id': 'a', 'item_name': 'Rice'},
+    ]);
+    await items;
+    expect(inventory.items.single.itemName, 'Rice');
+    expect(inventory.isLoadingItems, isFalse);
+    expect(inventory.isLoadingStoreRooms, isTrue);
+    final refresh = inventory.loadItems();
+    expect(inventory.isLoadingItems, isFalse);
+    api.requests[1].completeError(ApiException('Unavailable'));
+    api.requests[2].complete([
+      {'item_id': 'a', 'item_name': 'Rice'},
+    ]);
+    await Future.wait([rooms, refresh]);
+    expect(inventory.isLoadingStoreRooms, isFalse);
+    expect(inventory.storeRoomsError, contains('Unavailable'));
+  });
+
+  testWidgets('QA titles and navigation stay usable during independent reads', (
+    tester,
+  ) async {
+    final api = _DelayedClient();
+    final reports = QcDailyReportProvider(apiClient: api);
+    addTearDown(reports.dispose);
     await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) =>
-            CpmsLoadingOverlay(loading: api.loading, child: child!),
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () {
-                save = http.runWithClient(
-                  () => api.post('/save'),
-                  () => MockClient((_) => saveResponse.future),
-                );
-                page = http.runWithClient(
-                  () => api.loadPage('/next', onData: (_) {}),
-                  () => MockClient((_) => pageResponse.future),
-                );
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      body: TextButton(
-                        onPressed: () => destinationTaps++,
-                        child: const Text('Continue'),
-                      ),
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Open next page'),
-            ),
-          ),
+      ChangeNotifierProvider.value(
+        value: reports,
+        child: const MaterialApp(home: QcTodayFormsScreen()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Daily QA Completion'), findsOneWidget);
+    expect(find.byType(CpmsSkeleton), findsWidgets);
+    expect(find.text('Not Started'), findsNothing);
+    final range = reports.loadDailyReportsRange('2026-01-01', '2026-01-02');
+    await tester.tap(find.byTooltip('Previous day'));
+    await tester.pump();
+    api.requests[0].complete([]);
+    api.requests[1].complete([]);
+    await range;
+    await tester.pump();
+    expect(reports.isLoadingRange, isFalse);
+    expect(reports.isLoadingDay, isTrue);
+    expect(find.byType(CpmsSkeleton), findsWidgets);
+    api.requests[2].complete([]);
+    await tester.pumpAndSettle();
+    expect(find.byType(CpmsSkeleton), findsNothing);
+    expect(find.text('Not Started'), findsWidgets);
+  });
+
+  testWidgets('Reduced motion displays static skeletons', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
+          child: Scaffold(body: SkeletonRows()),
         ),
       ),
     );
-
-    await tester.tap(find.text('Open next page'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Hold on'), findsOneWidget);
-    final nextButton = find.text('Continue');
-    await tester.tap(nextButton, warnIfMissed: false);
-    expect(destinationTaps, 0);
-
-    saveResponse.complete(http.Response('{}', 200));
-    await save;
-    await tester.pump();
-    expect(find.text('Hold on'), findsOneWidget);
-
-    final failedPage = expectLater(page, throwsA(isA<ApiException>()));
-    pageResponse.complete(http.Response('{"message":"Unavailable"}', 500));
-    await failedPage;
     await tester.pumpAndSettle();
-    expect(find.text('Hold on'), findsNothing);
-    await tester.tap(nextButton);
-    expect(destinationTaps, 1);
-
-    final backgroundResponse = Completer<http.Response>();
-    final refresh = http.runWithClient(
-      () => api.runInBackground(() => api.loadPage('/next', onData: (_) {})),
-      () => MockClient((_) => backgroundResponse.future),
-    );
-    await tester.pump();
-    expect(find.text('Hold on'), findsNothing);
-    backgroundResponse.complete(http.Response('{}', 200));
-    await refresh;
+    expect(find.byType(CpmsSkeleton), findsOneWidget);
   });
 }

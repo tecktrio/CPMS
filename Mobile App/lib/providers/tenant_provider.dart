@@ -260,7 +260,7 @@ class TenantProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> selectTenant(TenantOption tenant, {String? initialDepartmentName}) async {
+  Future<void> selectTenant(TenantOption tenant, {String? initialDepartmentName, bool waitForPermissions = true}) async {
     _assignedDepartments = [];
     _tenantDepartments = [];
     _isLoadingDepartments = false;
@@ -279,7 +279,8 @@ class TenantProvider extends ChangeNotifier {
     }
     notifyListeners();
 
-    await loadTenantPermissions();
+    // The dashboard starts permission-gated reads as soon as it mounts.
+    if (waitForPermissions) await loadTenantPermissions();
   }
 
   Future<void> restoreSavedTenant(List<TenantOption> availableTenants) async {

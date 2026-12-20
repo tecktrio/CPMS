@@ -9,7 +9,7 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_title.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 
 String tenantUserDisplayName(TenantUserModel user) {
   if (user.fullName.trim().isNotEmpty) return user.fullName.trim();
@@ -52,6 +52,7 @@ class TenantUserDetailScreen extends StatefulWidget {
     required this.canUpdate,
     required this.canDelete,
     this.embedded = false,
+    this.onBack,
     this.onDeleted,
   });
 
@@ -59,6 +60,7 @@ class TenantUserDetailScreen extends StatefulWidget {
   final bool canUpdate;
   final bool canDelete;
   final bool embedded;
+  final VoidCallback? onBack;
   final VoidCallback? onDeleted;
 
   @override
@@ -182,9 +184,11 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
-      appBar: widget.embedded
+      appBar: widget.embedded && widget.onBack == null
           ? null
           : AppBar(
+              primary: !widget.embedded,
+              leading: widget.onBack == null ? null : BackButton(onPressed: widget.onBack),
               backgroundColor: AppTheme.adminCanvas,
               foregroundColor: AppTheme.adminInk,
               actions: [
@@ -203,8 +207,8 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                 accent: AppTheme.adminPeople,
               ),
             ),
-      body: _removing
-          ? const CpmsLoadingView()
+      body: user == null && context.watch<DepartmentProvider>().isLoadingTenantUsers
+          ? const SkeletonRows()
           : user == null
           ? const Center(
               child: Text('This user is no longer in the organization.'),

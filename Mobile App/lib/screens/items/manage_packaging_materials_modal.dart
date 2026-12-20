@@ -1,7 +1,7 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_form_page.dart';
@@ -61,7 +61,7 @@ class _ManagePackagingMaterialsModalState
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF64748B),
+                  color: AppTheme.secondaryInk,
                 ),
               ),
               const SizedBox(height: 6),
@@ -71,9 +71,9 @@ class _ManagePackagingMaterialsModalState
                 decoration: InputDecoration(
                   hintText: 'e.g. Duplex, Corrugated Box',
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: AppTheme.softSurface,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                 ),
@@ -317,9 +317,7 @@ class _ManagePackagingMaterialsModalState
                   elevation: 0,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text(
@@ -343,10 +341,9 @@ class _ManagePackagingMaterialsModalState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          if (_isLoading)
-            const CpmsLoadingView(),
+          if (_isLoading) const CpmsSkeleton(height: 3),
           Expanded(
-            child: ListView.separated(
+            child: inventory.isLoadingPackagingMaterials ? const SkeletonRows() : ListView.separated(
               itemCount: materials.length,
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (ctx, idx) {
@@ -366,11 +363,11 @@ class _ManagePackagingMaterialsModalState
                       fontSize: 14,
                     ),
                   ),
-                  subtitle: Text(
+                  subtitle: inventory.isLoadingItems ? const CpmsSkeleton(width: 100) : Text(
                     '$count item(s) using this material',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                     ),
                   ),
                   trailing: Row(
@@ -381,7 +378,7 @@ class _ManagePackagingMaterialsModalState
                           icon: const Icon(
                             Icons.edit_outlined,
                             size: 20,
-                            color: AppTheme.brandGreen,
+                            color: AppTheme.ink,
                           ),
                           tooltip: 'Edit Packaging Material Name',
                           onPressed: () =>
@@ -412,9 +409,7 @@ class _ManagePackagingMaterialsModalState
                   backgroundColor: AppTheme.adminItems,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.add, size: 20),
                 label: const Text(

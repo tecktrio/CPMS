@@ -6,7 +6,6 @@
     "background_color": "#104D2A",
     "theme_color": "#104D2A",
     "description": "Cyan Product Management System (CPMS)",
-    "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,3 +1,4 @@
+import 'pending_reads.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -723,7 +724,7 @@ class PackagingMaterialModel {
       };
 }
 
-class InventoryProvider extends ChangeNotifier {
+class InventoryProvider extends ChangeNotifier with PendingReads {
   final ApiClient apiClient;
 
   List<StoreRoomModel> _storeRooms = [];
@@ -957,7 +958,9 @@ class InventoryProvider extends ChangeNotifier {
 
   int _itemsRequest = 0;
 
-  Future<void> loadItems({bool silent = false}) async {
+  bool get isLoadingItems => isPending('Items') && _items.isEmpty;
+
+  Future<void> loadItems({bool silent = false}) => trackRead('Items', () async {
     final request = ++_itemsRequest;
     final tenant = apiClient.activeTenantId;
     final token = apiClient.authToken;
@@ -980,7 +983,7 @@ class InventoryProvider extends ChangeNotifier {
     } finally {
       if (isCurrent()) _setLoading(false);
     }
-  }
+  });
 
   Future<String?> uploadItemImage(List<int> bytes, String filename) async {
     try {
@@ -1106,7 +1109,9 @@ class InventoryProvider extends ChangeNotifier {
   // Item Categories Management
   // ---------------------------------------------------------------------------
 
-  Future<void> loadItemCategories({bool silent = false}) async {
+  bool get isLoadingItemCategories => isPending('ItemCategories') && _itemCategories.isEmpty;
+
+  Future<void> loadItemCategories({bool silent = false}) => trackRead('ItemCategories', () async {
     try {
       await apiClient.loadPage(
         ApiConstants.itemCategories,
@@ -1129,7 +1134,7 @@ class InventoryProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = e.toString();
     }
-  }
+  });
 
   Future<bool> createItemCategory({
     required String code,
@@ -1215,7 +1220,9 @@ class InventoryProvider extends ChangeNotifier {
   // Packaging Materials Management
   // ---------------------------------------------------------------------------
 
-  Future<void> loadPackagingMaterials({bool silent = false}) async {
+  bool get isLoadingPackagingMaterials => isPending('PackagingMaterials') && _packagingMaterials.isEmpty;
+
+  Future<void> loadPackagingMaterials({bool silent = false}) => trackRead('PackagingMaterials', () async {
     try {
       await apiClient.loadPage(
         ApiConstants.packagingMaterials,
@@ -1238,7 +1245,7 @@ class InventoryProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = e.toString();
     }
-  }
+  });
 
   Future<bool> createPackagingMaterial({
     required String name,

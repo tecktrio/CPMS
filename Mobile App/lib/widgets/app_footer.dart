@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Standard footer displayed across all screens in the application.
@@ -21,7 +22,7 @@ class AppFooter extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 11,
-            color: Color(0xFF94A3B8),
+            color: AppTheme.muted,
             fontWeight: FontWeight.w500,
             letterSpacing: 0.2,
           ),

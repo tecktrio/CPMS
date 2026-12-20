@@ -1,6 +1,6 @@
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'package:provider/provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -99,7 +99,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
       Navigator.pop(context);
@@ -134,7 +134,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Form(
@@ -145,9 +145,9 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE7F5EE),
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.brandGreenBorder),
+                  border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: Row(
                   children: [
@@ -207,21 +207,21 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE7F5EE),
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandGreenBorder),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Text(
                       '${_selectedPermissions.length} Selected',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandGreen),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.ink),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              if (deptProvider.isLoading)
-                const CpmsLoadingView()
+              if (deptProvider.isLoadingSystemPermissions)
+                const SkeletonRows()
               else
                 ListView.builder(
                   shrinkWrap: true,
@@ -235,7 +235,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        side: const BorderSide(color: AppTheme.workspaceBorder),
                       ),
                       child: ExpansionTile(
                         initiallyExpanded: true,
@@ -245,16 +245,16 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                         ),
                         subtitle: Text(
                           '${permsInModule.where((p) => _selectedPermissions.contains(p.permissionId)).length} of ${permsInModule.length} selected',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
                         ),
                         children: permsInModule.map((p) {
                           final isChecked = _selectedPermissions.contains(p.permissionId);
                           return CheckboxListTile(
                             dense: true,
                             title: Text(p.displayName, style: const TextStyle(fontSize: 13)),
-                            subtitle: Text(p.permissionId, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                            subtitle: Text(p.permissionId, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
                             value: isChecked,
-                            activeColor: AppTheme.brandGreen,
+                            activeColor: AppTheme.ink,
                             onChanged: (val) {
                               setState(() {
                                 if (val == true) {
@@ -299,7 +299,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandGreen,
+                    backgroundColor: AppTheme.ink,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),

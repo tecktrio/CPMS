@@ -13,7 +13,7 @@ import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/order_split_view.dart';
 import '../../services/data_export_service.dart';
@@ -305,7 +305,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
             }
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
                 child: RefreshIndicator(
               color: AppTheme.adminPeople,
               onRefresh: _loadData,
@@ -325,9 +325,9 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                     search,
                   const SizedBox(height: 20),
                   if (!showingUsers)
-                    if ((tenant.isLoadingDepartments || deptProvider.isLoading) &&
+                    if (tenant.isLoadingDepartments &&
                         departments.isEmpty)
-                      const CpmsLoadingView()
+                      const SkeletonRows()
                     else if (tenant.departmentsError != null ||
                         (filteredDepartments.isEmpty && !showUnassigned))
                       Text(
@@ -390,8 +390,8 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                       const SizedBox(height: 8),
                     ],
 
-                    if (deptProvider.isLoading && allUsers.isEmpty)
-                      const CpmsLoadingView()
+                    if (deptProvider.isLoadingTenantUsers)
+                      const SkeletonRows()
                     else if (allUsers.isEmpty)
                       SizedBox(
                         height: MediaQuery.of(context).size.height * 0.45,
@@ -420,7 +420,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                                   'Use Add user to add staff to this department.',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF64748B),
+                                    color: AppTheme.secondaryInk,
                                   ),
                                 ),
                               ],
@@ -435,7 +435,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                           child: Text(
                             'No users matching "$_searchQuery"',
                             style: const TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               fontSize: 13,
                             ),
                           ),
@@ -534,36 +534,14 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
           },
         );
       } else if (selectedUser != null) {
-        detailPane = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Material(
-              color: AppTheme.adminCanvas,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-                child: Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => setState(() => _selectedUserId = null),
-                      icon: const Icon(Icons.arrow_back, size: 18),
-                      label: Text('Back to $departmentTitle'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: TenantUserDetailScreen(
-                key: ValueKey(selectedUser.userId),
-                userId: selectedUser.userId,
-                canUpdate: canUpdateUser && !selectedUser.isOrganizationOwner,
-                canDelete: canDeleteUser && !selectedUser.isOrganizationOwner,
-                embedded: true,
-                onDeleted: () => setState(() => _selectedUserId = null),
-              ),
-            ),
-          ],
+        detailPane = TenantUserDetailScreen(
+          key: ValueKey(selectedUser.userId),
+          userId: selectedUser.userId,
+          canUpdate: canUpdateUser && !selectedUser.isOrganizationOwner,
+          canDelete: canDeleteUser && !selectedUser.isOrganizationOwner,
+          embedded: true,
+          onDeleted: () => setState(() => _selectedUserId = null),
+          onBack: () => setState(() => _selectedUserId = null),
         );
       } else {
         final userSearchBar = CpmsSearchBar(
@@ -584,7 +562,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
           onRefresh: _loadData,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
+              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
@@ -609,7 +587,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                                   ? '${allUsers.length} ${allUsers.length == 1 ? 'user' : 'users'}'
                                   : '${rightUsers.length} of ${allUsers.length} users',
                               style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: const Color(0xFF64748B)),
+                                  ?.copyWith(color: AppTheme.secondaryInk),
                             ),
                           ],
                         ),
@@ -621,8 +599,8 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                   const SizedBox(height: 14),
                   userSearchBar,
                   const SizedBox(height: 16),
-                  if (deptProvider.isLoading && allUsers.isEmpty)
-                    const CpmsLoadingView()
+                  if (deptProvider.isLoadingTenantUsers)
+                    const SkeletonRows()
                   else if (allUsers.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 48),
@@ -646,7 +624,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                                 'Use Add user to add staff to this department.',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                 ),
                               ),
                             ],
@@ -661,7 +639,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                         child: Text(
                           'No users matching "$_userSearchQuery"',
                           style: const TextStyle(
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             fontSize: 13,
                           ),
                         ),
@@ -715,9 +693,9 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
             child: RefreshIndicator(
               color: accent,
               onRefresh: _loadData,
-              child: (tenant.isLoadingDepartments || deptProvider.isLoading) &&
+              child: tenant.isLoadingDepartments &&
                       departments.isEmpty
-                  ? const CpmsLoadingView()
+                  ? const SkeletonRows()
                   : (tenant.departmentsError != null ||
                       (filteredDepartments.isEmpty && !showUnassigned))
                   ? ListView(
@@ -756,7 +734,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            subtitle: Text(
+                            subtitle: deptProvider.isLoadingTenantUsers ? const CpmsSkeleton(width: 72) : Text(
                               '${deptProvider.tenantUsers.where((u) => u.departmentIds.contains(department.departmentId)).length} users',
                             ),
                             onTap: () => _openDepartment(
@@ -801,7 +779,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: const Icon(Icons.groups_outlined, color: AppTheme.adminPeople),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('$count ${count == 1 ? 'user' : 'users'}'),
+        subtitle: context.watch<DepartmentProvider>().isLoadingTenantUsers ? const CpmsSkeleton(width: 72) : Text('$count ${count == 1 ? 'user' : 'users'}'),
         trailing: const Icon(Icons.chevron_right, color: AppTheme.adminPeople),
         onTap: () => _openDepartment(id),
       ),

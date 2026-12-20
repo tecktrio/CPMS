@@ -44,7 +44,7 @@ class _CreateStoreRoomDialogState extends State<CreateStoreRoomDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Cold room registered successfully'),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
     } else {

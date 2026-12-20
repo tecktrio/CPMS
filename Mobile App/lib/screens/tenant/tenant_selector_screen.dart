@@ -1,5 +1,5 @@
 import '../../core/theme/app_theme.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +11,9 @@ import '../dashboard/dashboard_screen.dart';
 import '../../widgets/app_footer.dart';
 
 class TenantSelectorScreen extends StatefulWidget {
-  const TenantSelectorScreen({super.key});
+  const TenantSelectorScreen({super.key, this.inAuthGate = false});
+
+  final bool inAuthGate;
 
   @override
   State<TenantSelectorScreen> createState() => _TenantSelectorScreenState();
@@ -25,20 +27,24 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final auth = context.read<AuthProvider>();
       final tenantProvider = context.read<TenantProvider>();
-      if (auth.availableTenants.length == 1) {
-        if (mounted) setState(() => _isSelecting = true);
-        tenantProvider.selectTenant(auth.availableTenants.first).then((_) {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const DashboardScreen()),
-            );
-          }
-        });
+      if (!auth.isInitializing && !tenantProvider.isTenantSelected && auth.availableTenants.length == 1) {
+        _selectTenant(tenantProvider, auth.availableTenants.first);
       }
     });
+  }
+
+  Future<void> _selectTenant(TenantProvider provider, TenantOption tenant) async {
+    if (_isSelecting) return;
+    setState(() => _isSelecting = true);
+    await provider.selectTenant(tenant, waitForPermissions: false);
+    if (!mounted || widget.inAuthGate) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+    );
   }
 
   Future<void> _handleRefresh() async {
@@ -54,19 +60,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
     setState(() => _isRefreshing = false);
 
     if (tenants.isNotEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Organization found! Loading workspace...'),
-          backgroundColor: AppTheme.brandGreen,
-        ),
-      );
-      setState(() => _isSelecting = true);
-      await tenantProvider.selectTenant(tenants.first);
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
-      );
+      await _selectTenant(tenantProvider, tenants.first);
     } else {
       final username = authProvider.user?.userName ?? '';
       ScaffoldMessenger.of(context).showSnackBar(
@@ -76,7 +70,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 ? 'No organization assigned yet. Please contact your tenant admin to add @$username.'
                 : 'No organization assigned yet. Please contact your tenant admin to add your username.',
           ),
-          backgroundColor: const Color(0xFF0F172A),
+          backgroundColor: AppTheme.ink,
         ),
       );
     }
@@ -90,7 +84,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
     final availableTenants = authProvider.availableTenants;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppTheme.softSurface,
       appBar: AppBar(
         title: const Text(
           'CPMS Workspace',
@@ -126,7 +120,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppTheme.brandGreen,
+          color: AppTheme.ink,
           onRefresh: _handleRefresh,
           child: Center(
             child: SingleChildScrollView(
@@ -143,7 +137,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppTheme.workspaceBorder),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.04),
@@ -152,8 +146,8 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                             ),
                           ],
                         ),
-                        child: _isSelecting
-                            ? const CpmsLoadingView()
+                        child: authProvider.isInitializing && authProvider.apiClient.authToken != null && availableTenants.isEmpty
+                            ? const SkeletonRows()
                             : (availableTenants.isNotEmpty
                                 ? _buildTenantList(availableTenants, tenantProvider)
                                 : _buildNoOrganizationView(user)),
@@ -183,9 +177,9 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           width: 76,
           height: 76,
           decoration: BoxDecoration(
-            color: AppTheme.brandGreenBg,
+            color: AppTheme.softSurface,
             shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.brandGreenBorder, width: 2),
+            border: Border.all(color: AppTheme.workspaceBorder, width: 2),
           ),
           child: const Icon(
             Icons.domain_verification_rounded,
@@ -204,7 +198,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 SnackBar(
                   content: Text('Username @$userName copied to clipboard'),
                   duration: const Duration(seconds: 2),
-                  backgroundColor: AppTheme.brandGreen,
+                  backgroundColor: AppTheme.ink,
                 ),
               );
             },
@@ -213,25 +207,25 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppTheme.softSurface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.alternate_email, size: 14, color: Color(0xFF64748B)),
+                  const Icon(Icons.alternate_email, size: 14, color: AppTheme.secondaryInk),
                   const SizedBox(width: 4),
                   Text(
                     userName,
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.ink,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.copy_rounded, size: 13, color: Color(0xFF94A3B8)),
+                  const Icon(Icons.copy_rounded, size: 13, color: AppTheme.muted),
                 ],
               ),
             ),
@@ -244,7 +238,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
             letterSpacing: -0.4,
           ),
         ),
@@ -257,7 +251,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
               : 'Contact your tenant admin to add your username to your organization\'s workspace.',
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Color(0xFF64748B),
+            color: AppTheme.secondaryInk,
             fontSize: 14,
             height: 1.45,
             fontWeight: FontWeight.w500,
@@ -269,21 +263,21 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: AppTheme.softSurface,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline, size: 18, color: AppTheme.brandGreen),
+              Icon(Icons.info_outline, size: 18, color: AppTheme.ink),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Once your administrator adds your account in the system, tap the refresh button below to enter your workspace.',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Color(0xFF475569),
+                    color: AppTheme.secondaryInk,
                     height: 1.4,
                   ),
                 ),
@@ -299,12 +293,10 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 50,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: const StadiumBorder(),
             ),
             onPressed: _isRefreshing ? null : _handleRefresh,
             icon: _isRefreshing
@@ -340,11 +332,11 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
               if (!mounted) return;
               Navigator.pushNamedAndRemoveUntil(context, '/signin', (route) => false);
             },
-            icon: const Icon(Icons.logout, size: 16, color: Color(0xFF64748B)),
+            icon: const Icon(Icons.logout, size: 16, color: AppTheme.secondaryInk),
             label: const Text(
               'Sign Out / Switch Account',
               style: TextStyle(
-                color: Color(0xFF64748B),
+                color: AppTheme.secondaryInk,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -365,30 +357,30 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
             letterSpacing: -0.4,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
           'Choose a workspace to continue',
-          style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
         ),
         const SizedBox(height: 20),
         ...tenants.map((t) {
           return Container(
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppTheme.workspaceBorder),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: ListTile(
+            child: Material(color: Colors.transparent, child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               leading: Container(
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppTheme.brandGreenBg,
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.business_rounded, color: AppTheme.successGreen, size: 22),
@@ -398,19 +390,13 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
               ),
               subtitle: t.isAdmin
-                  ? const Text('Administrator', style: TextStyle(fontSize: 11, color: AppTheme.brandGreen, fontWeight: FontWeight.w600))
+                  ? const Text('Administrator', style: TextStyle(fontSize: 11, color: AppTheme.ink, fontWeight: FontWeight.w600))
                   : null,
-              trailing: const Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
-              onTap: () async {
-                setState(() => _isSelecting = true);
-                await tenantProvider.selectTenant(t);
-                if (!mounted) return;
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const DashboardScreen()),
-                );
-              },
-            ),
+              trailing: _isSelecting && tenantProvider.activeTenant?.tenantId == t.tenantId
+                  ? const CpmsSkeleton(width: 32)
+                  : const Icon(Icons.chevron_right, color: AppTheme.muted),
+              onTap: _isSelecting ? null : () => _selectTenant(tenantProvider, t),
+            )),
           );
         }),
         const SizedBox(height: 12),
@@ -419,9 +405,9 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 44,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.brandGreen,
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              foregroundColor: AppTheme.ink,
+              side: const BorderSide(color: AppTheme.strongBorder),
+              shape: const StadiumBorder(),
             ),
             onPressed: _isRefreshing ? null : _handleRefresh,
             icon: const Icon(Icons.refresh, size: 18),

@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import '../../providers/purchase_order_provider.dart';
@@ -23,7 +24,7 @@ class CartonBreakdownTable extends StatelessWidget {
           ),
           children: [
             TableRow(
-              decoration: const BoxDecoration(color: Color(0xFFF1F5F9)),
+              decoration: const BoxDecoration(color: AppTheme.softSurface),
               children: [
                 _cell('Packets / carton', header: true),
                 _cell('Cartons', header: true),

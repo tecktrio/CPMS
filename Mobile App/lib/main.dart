@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
@@ -14,10 +15,9 @@ import 'providers/emergency_contacts_provider.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/dashboard/signage_embed_banner.dart';
-import 'screens/splash/splash_screen.dart';
 import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
-import 'widgets/cpms_loading_page.dart';
+import 'widgets/success_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,8 +25,11 @@ void main() async {
 
   final apiClient = ApiClient();
   final prefs = await SharedPreferences.getInstance();
-  final savedToken = prefs.getString('cpms_auth_token') ?? prefs.getString('cims_auth_token');
-  final savedTenantId = prefs.getString('cpms_active_tenant') ?? prefs.getString('cims_active_tenant');
+  final savedToken =
+      prefs.getString('cpms_auth_token') ?? prefs.getString('cims_auth_token');
+  final savedTenantId =
+      prefs.getString('cpms_active_tenant') ??
+      prefs.getString('cims_active_tenant');
 
   if (savedToken != null && savedToken.isNotEmpty) {
     apiClient.setAuthToken(savedToken);
@@ -79,8 +82,8 @@ class CpmsMobileApp extends StatelessWidget {
         title: 'Cyan CPMS Product Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        builder: (context, child) => CpmsLoadingOverlay(
-          loading: client.loading,
+        builder: (context, child) => RequestSuccessOverlay(
+          successfulWrites: client.successfulWrites,
           child: child!,
         ),
         home: const AuthGate(),
@@ -103,28 +106,14 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   bool _tenantRestorationAttempted = false;
-  bool _splashTasksCompleted = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _runSplashTasks();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppUpdateHelper.checkForImmediateUpdate();
     });
-  }
-
-  Future<void> _runSplashTasks() async {
-    await Future.wait([
-      Future<void>.delayed(const Duration(milliseconds: 1800)),
-      SignageEmbedBanner.preload().catchError((_) {}),
-    ]);
-    if (mounted) {
-      setState(() {
-        _splashTasksCompleted = true;
-      });
-    }
   }
 
   @override
@@ -147,23 +136,20 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
     if (auth.isAuthenticated &&
         !_tenantRestorationAttempted &&
-        auth.availableTenants.isNotEmpty &&
+        auth.availableTenants.length > 1 &&
         !tenant.isTenantSelected) {
       _tenantRestorationAttempted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        tenant.restoreSavedTenant(auth.availableTenants);
+        if (mounted && !tenant.isTenantSelected)
+          tenant.restoreSavedTenant(auth.availableTenants);
       });
     }
 
-    final isRestoringTenantPermissions = auth.isAuthenticated &&
-        tenant.isTenantSelected &&
-        (!tenant.hasLoadedPermissions || tenant.isLoading) &&
-        !tenant.isTenantAdmin;
-
-    if (!_splashTasksCompleted ||
-        auth.isInitializing ||
-        isRestoringTenantPermissions) {
-      return const SplashScreen();
+    if (auth.isInitializing && context.read<ApiClient>().authToken != null) {
+      return const TenantSelectorScreen(
+        key: ValueKey('restoring-session'),
+        inAuthGate: true,
+      );
     }
 
     if (!auth.isAuthenticated) {
@@ -174,6 +160,6 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       return const DashboardScreen();
     }
 
-    return const TenantSelectorScreen();
+    return const TenantSelectorScreen(inAuthGate: true);
   }
 }

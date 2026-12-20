@@ -1,4 +1,3 @@
-import '../../widgets/cpms_loading_page.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -67,7 +66,7 @@ class _SplashScreenState extends State<SplashScreen>
                             borderRadius: BorderRadius.circular(24),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTheme.darkGreen.withValues(alpha: 0.08),
+                                color: AppTheme.ink.withValues(alpha: 0.08),
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
@@ -82,11 +81,11 @@ class _SplashScreenState extends State<SplashScreen>
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
-                                  color: AppTheme.brandGreenBg,
+                                  color: AppTheme.softSurface,
                                   child: const Icon(
                                     Icons.inventory_2_rounded,
                                     size: 48,
-                                    color: AppTheme.darkGreen,
+                                    color: AppTheme.ink,
                                   ),
                                 );
                               },
@@ -99,12 +98,12 @@ class _SplashScreenState extends State<SplashScreen>
                           style: TextStyle(
                             fontSize: 30,
                             fontWeight: FontWeight.w900,
-                            color: AppTheme.darkGreen,
+                            color: AppTheme.ink,
                             letterSpacing: 2.0,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const CpmsLoadingView(),
+
                       ],
                     ),
                   ),
@@ -118,7 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF64748B),
+                  color: AppTheme.secondaryInk,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
                 ),

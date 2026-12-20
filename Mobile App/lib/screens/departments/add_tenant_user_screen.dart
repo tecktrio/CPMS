@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../core/theme/app_theme.dart';
 import 'available_staff_picker.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +73,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                 ? 'Staff user permissions updated successfully!'
                 : 'Staff user @${selectedUser!.userName} added successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
       Navigator.pop(context);
@@ -101,7 +102,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Form(
@@ -112,13 +113,13 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE7F5EE),
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.brandGreenBorder),
+                  border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.people_outline, color: AppTheme.brandGreen, size: 24),
+                    const Icon(Icons.people_outline, color: AppTheme.ink, size: 24),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -128,7 +129,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.brandGreen,
+                          color: AppTheme.ink,
                         ),
                       ),
                     ),
@@ -142,15 +143,15 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
                         radius: 20,
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                         child: Text(
                           (widget.existingUser!.fullName.isNotEmpty
                                   ? widget.existingUser!.fullName[0]
@@ -185,7 +186,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                                   : widget.existingUser!.emailAddress,
                               style: const TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                           ],
@@ -214,13 +215,13 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE7F5EE),
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandGreenBorder),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Text(
                       _selectedDepartmentId != null ? '1 Selected' : 'Required',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandGreen),
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.ink),
                     ),
                   ),
                 ],
@@ -228,11 +229,11 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
               const SizedBox(height: 8),
               const Text(
                 'Select the department this staff user belongs to. In this organization, each user is assigned to exactly one department.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
               ),
               const SizedBox(height: 12),
 
-              departments.isEmpty
+              tenant.isLoadingDepartments && departments.isEmpty ? const SkeletonRows(count: 2) : departments.isEmpty
                   ? Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -254,7 +255,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                             side: BorderSide(
-                              color: isChecked ? AppTheme.brandGreen : const Color(0xFFE2E8F0),
+                              color: isChecked ? AppTheme.ink : AppTheme.workspaceBorder,
                               width: isChecked ? 1.5 : 1,
                             ),
                           ),
@@ -275,7 +276,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                                       children: [
                                         Text(d.departmentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                                         const SizedBox(height: 2),
-                                        Text('${d.permissionIds.length} permissions granted', style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                        Text('${d.permissionIds.length} permissions granted', style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk)),
                                       ],
                                     ),
                                   ),
@@ -283,10 +284,10 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                                     width: 20,
                                     height: 20,
                                     decoration: BoxDecoration(
-                                      color: isChecked ? AppTheme.brandGreen : Colors.white,
+                                      color: isChecked ? AppTheme.ink : Colors.white,
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: isChecked ? AppTheme.brandGreen : const Color(0xFFCBD5E1),
+                                        color: isChecked ? AppTheme.ink : AppTheme.strongBorder,
                                         width: 1.5,
                                       ),
                                     ),
@@ -310,7 +311,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandGreen,
+                    backgroundColor: AppTheme.ink,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),

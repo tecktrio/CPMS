@@ -34,9 +34,9 @@ void main() {
     );
 
     for (final (label, icon, expectedBackground) in [
-      ('Save', Icons.save_outlined, AppTheme.brandGreen),
-      ('Update production', Icons.edit_outlined, AppTheme.brandGreenBg),
-      ('Next', Icons.arrow_forward, const Color(0xFFE2E8F0)),
+      ('Save', Icons.save_outlined, AppTheme.ink),
+      ('Update production', Icons.edit_outlined, AppTheme.softSurface),
+      ('Next', Icons.arrow_forward, AppTheme.workspaceBorder),
     ]) {
       final text = find.text(label);
       final richText = tester.widget<RichText>(

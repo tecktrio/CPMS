@@ -1,3 +1,4 @@
+import '../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class CpmsFormPage extends StatelessWidget {
@@ -68,7 +69,7 @@ class CpmsFormPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 24),
               children: fields,
             ),
           ),

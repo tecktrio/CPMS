@@ -45,7 +45,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Registration successful! OTP sent to your email.'),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
 
@@ -76,33 +76,33 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF94A3B8),
+        color: AppTheme.muted,
         fontSize: 14,
         fontWeight: FontWeight.w400,
       ),
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.softSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
@@ -178,7 +178,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const Text(
                           'Register to access your organization\'s inventory, store rooms, and production.',
                           style: TextStyle(
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -191,7 +191,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -208,7 +208,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             prefixIcon: const Icon(
                               Icons.person_outline,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           validator: (val) {
@@ -226,7 +226,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -245,7 +245,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             prefixIcon: const Icon(
                               Icons.alternate_email,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           validator: (val) {
@@ -269,7 +269,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -287,7 +287,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             prefixIcon: const Icon(
                               Icons.mail_outline,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           validator: (val) {
@@ -309,7 +309,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -317,7 +317,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               'Min. 6 characters',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -337,7 +337,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             prefixIcon: const Icon(
                               Icons.lock_outline,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                             suffixIcon: IconButton(
                               icon: Icon(
@@ -345,7 +345,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
                                 size: 20,
-                                color: const Color(0xFF94A3B8),
+                                color: AppTheme.muted,
                               ),
                               onPressed: () {
                                 setState(() {
@@ -369,12 +369,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           height: 52,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.brandGreen,
+                              backgroundColor: AppTheme.ink,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                              shape: const StadiumBorder(),
                             ),
                             onPressed: auth.isLoading ? null : _handleSignUp,
                             child: auth.isLoading
@@ -385,8 +383,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                : const FittedBox(fit: BoxFit.scaleDown, child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
                                         'Register & Send OTP',
@@ -403,7 +401,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                         color: Colors.white,
                                       ),
                                     ],
-                                  ),
+                                  )),
                           ),
                         ),
 
@@ -420,7 +418,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   const Text(
                                     'Already have an account? ',
                                     style: TextStyle(
-                                      color: Color(0xFF64748B),
+                                      color: AppTheme.secondaryInk,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -430,7 +428,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     child: const Text(
                                       'Sign In',
                                       style: TextStyle(
-                                        color: AppTheme.brandGreen,
+                                        color: AppTheme.ink,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 13,
                                         decoration: TextDecoration.underline,
@@ -444,7 +442,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 'Developed by Bigburry Hypersystems',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF94A3B8),
+                                  color: AppTheme.muted,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

@@ -9,7 +9,7 @@ import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/order_split_view.dart';
 import 'create_store_room_screen.dart';
@@ -159,7 +159,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: LayoutBuilder(
@@ -175,27 +175,27 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           }
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
+              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
               child: Column(
             children: [
               if (canCreate)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(isWide ? 24 : 16, 12, isWide ? 24 : 16, 0),
+                  padding: EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 12, AppTheme.pageHorizontalPadding, 0),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: createRoom,
                   ),
                 ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 12, AppTheme.pageHorizontalPadding, 0),
                 child: _roomSearch(),
               ),
               // Summary Metrics Row (Total Store Rooms, Active Rooms, Unique Items)
               Padding(
                 padding: EdgeInsets.fromLTRB(
-                  isWide ? 24 : 16,
+                  AppTheme.pageHorizontalPadding,
                   16,
-                  isWide ? 24 : 16,
+                  AppTheme.pageHorizontalPadding,
                   4,
                 ),
                 child: Row(
@@ -216,7 +216,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF71717A),
+                                color: AppTheme.muted,
                                 letterSpacing: 0.5,
                               ),
                               maxLines: 1,
@@ -228,7 +228,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                   MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(
+                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
                                   '${inventory.storeRooms.length}',
                                   style: const TextStyle(
                                     fontSize: 22,
@@ -244,7 +244,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                     color: AppTheme.adminStorageTint,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                        color: const Color(0xFFF1F5F9)),
+                                        color: AppTheme.softSurface),
                                   ),
                                   child: const Icon(
                                     Icons.warehouse_outlined,
@@ -275,7 +275,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF71717A),
+                                color: AppTheme.muted,
                                 letterSpacing: 0.5,
                               ),
                               maxLines: 1,
@@ -287,7 +287,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                   MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(
+                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
                                   '${inventory.storeRooms.where((r) => r.isActive).length}',
                                   style: const TextStyle(
                                     fontSize: 22,
@@ -303,7 +303,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                     color: AppTheme.adminStorageTint,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                        color: const Color(0xFFF1F5F9)),
+                                        color: AppTheme.softSurface),
                                   ),
                                   child: const Icon(
                                     Icons.meeting_room_outlined,
@@ -334,7 +334,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF71717A),
+                                color: AppTheme.muted,
                                 letterSpacing: 0.5,
                               ),
                               maxLines: 1,
@@ -346,7 +346,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                   MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(
+                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
                                   '${inventory.storeRooms.expand((r) => r.items.map((it) => it.itemId)).where((id) => id.isNotEmpty).toSet().length}',
                                   style: const TextStyle(
                                     fontSize: 22,
@@ -362,7 +362,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                     color: AppTheme.adminStorageTint,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                        color: const Color(0xFFF1F5F9)),
+                                        color: AppTheme.softSurface),
                                   ),
                                   child: const Icon(
                                     Icons.inventory_2_outlined,
@@ -381,13 +381,12 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               ),
               Expanded(
                 child: RefreshIndicator(
-            color: AppTheme.brandGreen,
+            color: AppTheme.ink,
             onRefresh: () async {
-              await inventory.loadStoreRooms();
-              await inventory.loadItems();
+              await Future.wait([inventory.loadStoreRooms(), inventory.loadItems()]);
             },
-            child: inventory.isLoading && inventory.storeRooms.isEmpty
-                ? const CpmsLoadingView()
+            child: inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty
+                ? const SkeletonRows()
                 : filteredRooms.isEmpty
                     ? Center(
                         child: SingleChildScrollView(
@@ -414,7 +413,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                 'Try a different search or filter.',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                 ),
                                 textAlign: TextAlign.center,
                               ),
@@ -438,7 +437,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               separatorBuilder: (_, _) => const Divider(
                                 height: 1,
                                 thickness: 1,
-                                color: Color(0xFFF1F5F9),
+                                color: AppTheme.softSurface,
                               ),
                               itemBuilder: (context, index) {
                                 if (index == filteredRooms.length) {
@@ -500,13 +499,12 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: inventory.isLoading && inventory.storeRooms.isEmpty
-                ? const CpmsLoadingView()
+            child: inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty
+                ? const SkeletonRows()
                 : RefreshIndicator(
                     color: accent,
                     onRefresh: () async {
-                      await inventory.loadStoreRooms();
-                      await inventory.loadItems();
+                      await Future.wait([inventory.loadStoreRooms(), inventory.loadItems()]);
                     },
                     child: filteredRooms.isEmpty
                         ? ListView(
@@ -591,7 +589,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         horizontal: isWide ? 20 : 12,
         vertical: 10,
       ),
-      color: const Color(0xFFF8FAFC),
+      color: AppTheme.softSurface,
       child: Row(
         children: [
           // Store Room Name Header
@@ -604,12 +602,12 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: AppTheme.secondaryInk,
                     letterSpacing: 0.2,
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_downward, size: 13, color: Color(0xFF64748B)),
+                Icon(Icons.arrow_downward, size: 13, color: AppTheme.secondaryInk),
               ],
             ),
           ),
@@ -622,7 +620,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -635,7 +633,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -648,7 +646,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -663,7 +661,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: AppTheme.secondaryInk,
                 letterSpacing: 0.2,
               ),
             ),
@@ -742,7 +740,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         style: const TextStyle(
           fontSize: 11,
           fontStyle: FontStyle.italic,
-          color: Color(0xFF94A3B8),
+          color: AppTheme.muted,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -761,16 +759,16 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: AppTheme.softSurface,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Text(
               '${entry.label} · ${_formatQty(entry.quantity)}${entry.unit.isNotEmpty ? ' ${entry.unit}' : ''}',
               style: const TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF334155),
+                color: AppTheme.ink,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -808,8 +806,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        hoverColor: const Color(0xFFF1F5F9),
-        splashColor: const Color(0xFFE2E8F0),
+        hoverColor: AppTheme.softSurface,
+        splashColor: AppTheme.workspaceBorder,
         onTap: () {
           Navigator.push(
             context,
@@ -835,14 +833,14 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.folder,
                         size: 20,
-                        color: Color(0xFF5F6368), // Google Drive folder grey
+                        color: AppTheme.muted, // Google Drive folder grey
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -856,7 +854,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppTheme.ink,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -868,7 +866,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w400,
-                                color: Color(0xFF64748B),
+                                color: AppTheme.secondaryInk,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -893,7 +891,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                         width: 22,
                         height: 22,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF202124),
+                          color: AppTheme.ink,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -905,7 +903,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF3C4043),
+                          color: AppTheme.secondaryInk,
                         ),
                       ),
                     ],
@@ -920,7 +918,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF334155),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -935,13 +933,13 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: room.isActive
-                              ? AppTheme.brandGreenBg
-                              : const Color(0xFFF1F5F9),
+                              ? AppTheme.softSurface
+                              : AppTheme.softSurface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: room.isActive
-                                ? AppTheme.brandGreenBorder
-                                : const Color(0xFFE2E8F0),
+                                ? AppTheme.workspaceBorder
+                                : AppTheme.workspaceBorder,
                           ),
                         ),
                         child: Text(
@@ -950,8 +948,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: room.isActive
-                                ? AppTheme.brandGreen
-                                : const Color(0xFF64748B),
+                                ? AppTheme.ink
+                                : AppTheme.secondaryInk,
                           ),
                         ),
                       ),
@@ -969,7 +967,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -980,7 +978,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               SizedBox(
                 width: 36,
                 child: IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

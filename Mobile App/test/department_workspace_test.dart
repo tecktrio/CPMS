@@ -250,11 +250,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final open = find.text('Open Production Workspace');
-    await tester.ensureVisible(open);
-    await tester.tap(open);
-    await tester.pumpAndSettle();
+    expect(find.text('Open Production Workspace'), findsNothing);
+    expect(find.text('QA Daily Reports'), findsOneWidget);
     expect(find.byType(OrderWorkScreen), findsNothing);
+    await tester.ensureVisible(find.text('Manage Production Line'));
     await tester.tap(find.text('Manage Production Line'));
     await tester.pumpAndSettle();
     final planning = find.byType(OrderWorkScreen);
@@ -262,6 +261,7 @@ void main() {
     Navigator.of(tester.element(planning)).pop();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Manage purchase orders'));
     await tester.tap(find.text('Manage purchase orders'));
     await tester.pumpAndSettle();
     final purchaseOrders = find.byType(PurchaseOrdersListScreen);
@@ -270,6 +270,7 @@ void main() {
     Navigator.of(tester.element(purchaseOrders)).pop();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Manage items'));
     await tester.tap(find.text('Manage items'));
     await tester.pumpAndSettle();
     final items = find.byType(ItemsListScreen);
@@ -277,6 +278,7 @@ void main() {
     Navigator.of(tester.element(items)).pop();
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Manage store rooms'));
     await tester.tap(find.text('Manage store rooms'));
     await tester.pumpAndSettle();
     expect(find.byType(StoreRoomsListScreen), findsOneWidget);
@@ -419,13 +421,23 @@ void main() {
       of: nav,
       matching: find.text('Settings'),
     );
-    final productionTab = find.descendant(
+    final homeTab = find.descendant(
       of: nav,
-      matching: find.text('Production'),
+      matching: find.text('Home'),
     );
     expect(settingsTab, findsOneWidget);
     final settingsNavSize = tester.getSize(nav);
-    await tester.tap(productionTab);
+    final notifications = find.descendant(
+      of: nav,
+      matching: find.text('Notifications'),
+    );
+    final middle = tester.getCenter(notifications).dx;
+    expect(tester.getCenter(homeTab).dx, lessThan(middle));
+    expect(tester.getCenter(settingsTab).dx, greaterThan(middle));
+    await tester.tap(notifications);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CpmsBottomNavBar>(nav).currentIndex, 1);
+    await tester.tap(homeTab);
     await tester.pumpAndSettle();
     expect(tester.widget<CpmsBottomNavBar>(nav).currentIndex, 2);
     expect(tester.getSize(nav), settingsNavSize);
@@ -724,7 +736,7 @@ void main() {
       expect(second, findsOneWidget);
       final planning = workspace == DepartmentWorkspace.productionManager;
       if (planning) {
-        expect(find.text('QA INSPECTION'), findsOneWidget);
+        expect(find.text('QA inspection'), findsOneWidget);
         expect(find.text('50%'), findsOneWidget);
         expect(find.text('1 of 2 checked'), findsOneWidget);
         expect(find.byTooltip('Additional line waiting'), findsOneWidget);
@@ -804,7 +816,7 @@ void main() {
         ]) {
           expect(find.text(label), findsOneWidget);
         }
-        expect(find.text('PRODUCTION'), findsNWidgets(2));
+        expect(find.text('Production'), findsNWidgets(2));
 
         await tester.tap(action);
         await tester.pumpAndSettle();
@@ -879,7 +891,7 @@ void main() {
           ('View QA history', 'QA completion history', 'Inspection passed'),
         ]) {
           if (tooltip == 'View QA history') {
-            await tester.tap(find.text('Back to item details'));
+            await tester.tap(find.byType(BackButton));
             await tester.pumpAndSettle();
             await tester.tap(find.byTooltip('Configure QA Inspection'));
             await tester.pumpAndSettle();
@@ -911,9 +923,9 @@ void main() {
           await tester.tap(find.widgetWithText(TextButton, 'Close'));
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.text('Back to item details'));
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('PO-124 Overview'));
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         expect(find.text('Private line'), findsOneWidget);
         expect(find.text('QA Inspection Assignment'), findsNothing);
@@ -958,7 +970,7 @@ void main() {
         expect(find.text('Loading QA assignees…'), findsNothing);
         expect(first, findsOneWidget);
         expect(second, findsOneWidget);
-        expect(find.text('Back to item details'), findsOneWidget);
+        expect(find.byType(BackButton), findsOneWidget);
         expect(find.byType(AlertDialog), findsNothing);
         final dialog = find.byType(CpmsFormPage);
         expect(
@@ -1047,7 +1059,7 @@ void main() {
         await tester.tap(cancelAssignment);
         await tester.pumpAndSettle();
         expect(reassign, findsOneWidget);
-        await tester.tap(find.text('Back to item details'));
+        await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         for (final (label, stage, person, userId, otherPerson) in [
           ('Packing', 'packing', 'Packing Tester', 'packer-1', 'Export Tester'),
@@ -1132,7 +1144,7 @@ void main() {
             'user_id': null,
             'previous_user_id': userId,
           });
-          await tester.tap(find.text('Back to item details'));
+          await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
         }
       }
@@ -1369,8 +1381,10 @@ void main() {
   });
 
   testWidgets('Planning shows completed packets before a carton is complete', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final client = _WorkClient(includeSecondOrder: true, planningCompletedPackets: 6);
     final tenant = _WorkspaceTenant(client, 'Production Manager', {});
 
@@ -1383,18 +1397,49 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Select a purchase order to view its details.'), findsOneWidget);
+    expect(find.text('PO-125'), findsOneWidget);
     final order = find.text('PO-124');
+    expect(find.ancestor(of: order, matching: find.byType(Card)), findsOneWidget);
+    tester.view.physicalSize = const Size(320, 700);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Card).first).width, lessThan(320));
+    expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, 'Search POs');
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = const Size(1200, 900);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '124');
+    await tester.pumpAndSettle();
+    expect(find.text('PO-125'), findsNothing);
     await tester.tap(order);
+    await tester.pumpAndSettle();
+    expect(find.text('QA inspection'), findsOneWidget);
+    tester.view.physicalSize = const Size(320, 700);
+    await tester.pumpAndSettle();
+    expect(find.text('Search items'), findsOneWidget);
+    await tester.ensureVisible(find.text('Private line'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.physicalSize = const Size(1200, 900);
     await tester.pumpAndSettle();
     final productionProgress = find.text('6 / 100 pkts');
     expect(productionProgress, findsOneWidget);
-    expect(tester.getTopRight(order).dx, lessThan(tester.getTopLeft(productionProgress).dx));
+    expect(find.text('PO-125'), findsNothing);
+    expect(find.text('Purchase orders / PO-124'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('124'), findsOneWidget);
+    expect(find.text('PO-125'), findsNothing);
+    await tester.tap(order);
+    await tester.pumpAndSettle();
     expect(find.text('4 / 100 pkts'), findsOneWidget);
     await tester.tap(find.text('Private line'));
     await tester.pumpAndSettle();
     expect(find.text('6%'), findsOneWidget);
     expect(find.text('4%'), findsOneWidget);
+    expect(find.text('PO-124 Overview'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(productionProgress, findsOneWidget);
   });
 
   testWidgets('Split packing saves packets per carton during production', (tester) async {
@@ -1501,7 +1546,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Mark packed').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('Hold on'), findsOneWidget);
+    expect(find.text('Hold on'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsWidgets);
     expect(find.byIcon(Icons.check_rounded), findsNothing);
     saveResponse.complete();
     await tester.pumpAndSettle();

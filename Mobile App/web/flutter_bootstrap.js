@@ -8,7 +8,9 @@ const params = new URLSearchParams(window.location.search);
 const forceWebgl = params.get('webgl') === '1';
 
 _flutter.loader.load({
-  config: forceWebgl
-    ? {}
-    : { renderer: 'canvaskit', canvasKitForceCpuOnly: true },
+  config: {
+    renderer: 'canvaskit',
+    canvasKitBaseUrl: new URL('canvaskit/', document.baseURI).href,
+    canvasKitForceCpuOnly: !forceWebgl,
+  },
 });

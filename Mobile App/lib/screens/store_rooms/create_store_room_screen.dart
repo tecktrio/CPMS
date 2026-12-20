@@ -113,7 +113,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF64748B),
+          color: AppTheme.secondaryInk,
           letterSpacing: 0.5,
         ),
       ),
@@ -128,33 +128,33 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF94A3B8),
+        color: AppTheme.muted,
         fontSize: 14,
         fontWeight: FontWeight.w400,
       ),
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.softSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
@@ -172,10 +172,10 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.black : const Color(0xFFF8FAFC),
+          color: isSelected ? AppTheme.ink : AppTheme.softSurface,
           borderRadius: BorderRadius.circular(2),
           border: Border.all(
-            color: isSelected ? Colors.black : const Color(0xFFE2E8F0),
+            color: isSelected ? AppTheme.ink : AppTheme.workspaceBorder,
           ),
         ),
         child: Text(
@@ -183,7 +183,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
+            color: isSelected ? Colors.white : AppTheme.secondaryInk,
           ),
         ),
       ),
@@ -230,17 +230,17 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              isWide ? 28 : 16,
+              AppTheme.pageHorizontalPadding,
               20,
-              isWide ? 28 : 16,
+              AppTheme.pageHorizontalPadding,
               40,
             ),
             child: Form(
@@ -292,7 +292,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                             'Cold, Chilled, or Dry Store',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -316,7 +316,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                       prefixIcon: const Icon(
                         Icons.meeting_room_outlined,
                         size: 20,
-                        color: Color(0xFF94A3B8),
+                        color: AppTheme.muted,
                       ),
                     ),
                     validator: (val) {
@@ -343,7 +343,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                       prefixIcon: const Icon(
                         Icons.notes_outlined,
                         size: 20,
-                        color: Color(0xFF94A3B8),
+                        color: AppTheme.muted,
                       ),
                     ),
                   ),
@@ -371,7 +371,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                           prefixIcon: const Icon(
                             Icons.thermostat_outlined,
                             size: 20,
-                            color: Color(0xFF94A3B8),
+                            color: AppTheme.muted,
                           ),
                         ),
                         validator: (val) {
@@ -399,8 +399,8 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                   const SizedBox(height: 24),
 
                   // Divisions & Sections Header
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    runSpacing: 8, alignment: WrapAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,7 +410,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -419,7 +419,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                             '${_divisionControllers.length} sections defined (racks, shelves, or zones)',
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -434,9 +434,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                             horizontal: 14,
                             vertical: 8,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                          shape: const StadiumBorder(),
                         ),
                         onPressed: _addDivision,
                         icon: const Icon(Icons.add, size: 16),
@@ -472,7 +470,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                                 prefixIcon: const Icon(
                                   Icons.grid_view_outlined,
                                   size: 18,
-                                  color: Color(0xFF94A3B8),
+                                  color: AppTheme.muted,
                                 ),
                               ),
                             ),
@@ -504,12 +502,12 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           decoration: const BoxDecoration(
             color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+            border: Border(top: BorderSide(color: AppTheme.softSurface)),
           ),
           child: Center(
             heightFactor: 1.0,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1100),
+              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
               child: SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -518,9 +516,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                     backgroundColor: AppTheme.adminStorage,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: _isSubmitting ? null : _submit,
                   child: _isSubmitting

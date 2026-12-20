@@ -1,3 +1,4 @@
+import 'pending_reads.dart';
 import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
@@ -395,7 +396,7 @@ class PurchaseOrderModel {
   }
 }
 
-class PurchaseOrderProvider with ChangeNotifier {
+class PurchaseOrderProvider with ChangeNotifier, PendingReads {
   final ApiClient apiClient;
 
   List<PurchaseOrderModel> _purchaseOrders = [];
@@ -412,7 +413,9 @@ class PurchaseOrderProvider with ChangeNotifier {
 
   // ===================== CUSTOMERS =====================
 
-  Future<void> loadCustomers() async {
+  bool get isLoadingCustomers => isPending('Customers') && _customers.isEmpty;
+
+  Future<void> loadCustomers() => trackRead('Customers', () async {
     try {
       await apiClient.loadPage(
         ApiConstants.customers,
@@ -437,7 +440,7 @@ class PurchaseOrderProvider with ChangeNotifier {
     } catch (e) {
       debugPrint('Failed to load customers: $e');
     }
-  }
+  });
 
   Future<CustomerModel?> createCustomer({
     required String customerName,
@@ -516,7 +519,9 @@ class PurchaseOrderProvider with ChangeNotifier {
 
   // ===================== PURCHASE ORDERS =====================
 
-  Future<void> loadPurchaseOrders() async {
+  bool get isLoadingPurchaseOrders => isPending('PurchaseOrders') && _purchaseOrders.isEmpty;
+
+  Future<void> loadPurchaseOrders() => trackRead('PurchaseOrders', () async {
     _isLoading = _purchaseOrders.isEmpty;
     _errorMessage = null;
     notifyListeners();
@@ -552,7 +557,7 @@ class PurchaseOrderProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
-  }
+  });
 
   Future<bool> createPurchaseOrder({
     required String poNumber,

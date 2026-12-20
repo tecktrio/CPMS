@@ -2,7 +2,7 @@ import '../../widgets/cpms_export_button.dart';
 
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/po_search_controls.dart';
@@ -75,36 +75,36 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
   Color _getStatusBg(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFFE2F5EB);
+        return AppTheme.softSurface;
       case 'IN_PRODUCTION':
         return const Color(0xFFFEF3C7);
       case 'SHIPPED':
-        return const Color(0xFFEFF6FF);
+        return AppTheme.softSurface;
       case 'DELIVERED':
-        return const Color(0xFFE7F5EE);
+        return AppTheme.softSurface;
       case 'CANCELLED':
         return const Color(0xFFFEF2F2);
       case 'DRAFT':
       default:
-        return const Color(0xFFF1F5F9);
+        return AppTheme.softSurface;
     }
   }
 
   Color _getStatusTextColor(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return const Color(0xFF045940);
+        return AppTheme.ink;
       case 'IN_PRODUCTION':
         return const Color(0xFFB45309);
       case 'SHIPPED':
-        return const Color(0xFF1D4ED8);
+        return AppTheme.ink;
       case 'DELIVERED':
-        return AppTheme.brandGreen;
+        return AppTheme.ink;
       case 'CANCELLED':
         return const Color(0xFFDC2626);
       case 'DRAFT':
       default:
-        return const Color(0xFF475569);
+        return AppTheme.secondaryInk;
     }
   }
 
@@ -157,25 +157,11 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => _selectedOrderId = null);
         },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _selectedOrderId = null),
-                icon: const Icon(Icons.chevron_left),
-                label: const Text('Purchase orders'),
-              ),
-            ),
-            Expanded(
-              child: PurchaseOrderDetailScreen(
-                key: ValueKey(selected.poId),
-                poId: selected.poId,
-                embedded: true,
-              ),
-            ),
-          ],
+        child: PurchaseOrderDetailScreen(
+          key: ValueKey(selected.poId),
+          poId: selected.poId,
+          embedded: true,
+          onBack: () => setState(() => _selectedOrderId = null),
         ),
       );
     }
@@ -189,7 +175,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
             filteredOrders,
             selected,
             isAdmin,
-            poProvider.isLoading && allOrders.isEmpty,
+            poProvider.isLoadingPurchaseOrders && allOrders.isEmpty,
             isSupervisor,
           )
         : null;
@@ -232,15 +218,15 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
       ),
       body: splitOrders ?? Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: Column(
             children: [
               // Search & Filter Controls
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      isWide ? 24 : 16,
+                      AppTheme.pageHorizontalPadding,
                       8,
-                      isWide ? 24 : 16,
+                      AppTheme.pageHorizontalPadding,
                       10,
                     ),
                     child: _buildSearchControls(isSupervisor),
@@ -249,7 +235,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   // Metrics Banner (Total Orders & Total Cartons - Uber Style)
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: isWide ? 24 : 16,
+                  horizontal: AppTheme.pageHorizontalPadding,
                 ),
                 child: Row(
                   children: [
@@ -269,7 +255,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                             border: Border.all(
                               color: _selectedStatus == 'ALL'
                                   ? Colors.black
-                                  : const Color(0xFFE5E5E5),
+                                  : AppTheme.workspaceBorder,
                             ),
                           ),
                           child: Column(
@@ -280,7 +266,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF71717A),
+                                  color: AppTheme.muted,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -290,7 +276,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
+                                  if (poProvider.isLoadingPurchaseOrders) const CpmsSkeleton(width: 44, height: 26) else Text(
                                     '${allOrders.length}',
                                     style: const TextStyle(
                                       fontSize: 28,
@@ -303,10 +289,10 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
+                                      color: AppTheme.softSurface,
                                       borderRadius: BorderRadius.circular(2),
                                       border: Border.all(
-                                          color: const Color(0xFFF1F5F9)),
+                                          color: AppTheme.softSurface),
                                     ),
                                     child: const Icon(
                                       Icons.description_outlined,
@@ -338,7 +324,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                             border: Border.all(
                               color: _selectedStatus == 'IN_PRODUCTION'
                                   ? Colors.black
-                                  : const Color(0xFFE5E5E5),
+                                  : AppTheme.workspaceBorder,
                             ),
                           ),
                           child: Column(
@@ -349,7 +335,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF71717A),
+                                  color: AppTheme.muted,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -359,7 +345,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
+                                  if (poProvider.isLoadingPurchaseOrders) const CpmsSkeleton(width: 44, height: 26) else Text(
                                     '$inProductionCount',
                                     style: const TextStyle(
                                       fontSize: 28,
@@ -372,10 +358,10 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
+                                      color: AppTheme.softSurface,
                                       borderRadius: BorderRadius.circular(2),
                                       border: Border.all(
-                                          color: const Color(0xFFF1F5F9)),
+                                          color: AppTheme.softSurface),
                                     ),
                                     child: const Icon(
                                       Icons.precision_manufacturing_outlined,
@@ -397,9 +383,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
               // Active Orders Section Header
                   Padding(
                     padding: EdgeInsets.fromLTRB(
-                      isWide ? 24 : 16,
+                      AppTheme.pageHorizontalPadding,
                       16,
-                      isWide ? 24 : 16,
+                      AppTheme.pageHorizontalPadding,
                       8,
                     ),
                     child: Row(
@@ -410,7 +396,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF71717A),
+                            color: AppTheme.muted,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -419,7 +405,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: Color(0xFF71717A),
+                            color: AppTheme.muted,
                           ),
                         ),
                       ],
@@ -428,8 +414,8 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
 
                   // Orders List / Grid
               Expanded(
-                child: poProvider.isLoading && allOrders.isEmpty
-                    ? const CpmsLoadingView()
+                child: poProvider.isLoadingPurchaseOrders && allOrders.isEmpty
+                    ? const SkeletonRows()
                     : RefreshIndicator(
                         onRefresh: _refreshData,
                         color: Colors.black,
@@ -448,13 +434,13 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                             width: 48,
                                             height: 48,
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFF4F4F5),
+                                              color: AppTheme.softSurface,
                                               borderRadius: BorderRadius.circular(4),
                                             ),
                                             child: const Icon(
                                               Icons.receipt_long_outlined,
                                               size: 24,
-                                              color: Color(0xFF94A3B8),
+                                              color: AppTheme.muted,
                                             ),
                                           ),
                                           const SizedBox(height: 12),
@@ -465,7 +451,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                             style: const TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF334155),
+                                              color: AppTheme.ink,
                                             ),
                                           ),
                                           if (canCreatePo) ...[
@@ -474,7 +460,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                               'Tap "+ Create PO" below to register an order.',
                                               style: TextStyle(
                                                 fontSize: 12,
-                                                color: Color(0xFF64748B),
+                                                color: AppTheme.secondaryInk,
                                               ),
                                             ),
                                           ],
@@ -490,7 +476,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                   const Divider(
                                     height: 1,
                                     thickness: 1,
-                                    color: Color(0xFFE2E8F0),
+                                    color: AppTheme.workspaceBorder,
                                   ),
                                   Expanded(
                                     child: ListView.separated(
@@ -502,7 +488,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                           const Divider(
                                         height: 1,
                                         thickness: 1,
-                                        color: Color(0xFFF1F5F9),
+                                        color: AppTheme.softSurface,
                                       ),
                                       itemBuilder: (context, idx) {
                                         if (idx == filteredOrders.length) {
@@ -525,7 +511,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           split ? FloatingActionButtonLocation.startFloat : null,
       floatingActionButton: canCreatePo
           ? FloatingActionButton.extended(
-              backgroundColor: AppTheme.brandGreenDark, // Dark Green
+              backgroundColor: AppTheme.ink,
               foregroundColor: Colors.white,
               elevation: 2,
               shape: RoundedRectangleBorder(
@@ -570,7 +556,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
           ),
           Expanded(
             child: loading
-                ? const CpmsLoadingView()
+                ? const SkeletonRows()
                 : RefreshIndicator(
                     onRefresh: _refreshData,
                     child: ListView.builder(
@@ -656,7 +642,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         horizontal: isWide ? 20 : 12,
         vertical: 10,
       ),
-      color: const Color(0xFFF8FAFC),
+      color: AppTheme.softSurface,
       child: Row(
         children: [
           // Order / Name Header
@@ -669,12 +655,12 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: AppTheme.secondaryInk,
                     letterSpacing: 0.2,
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_downward, size: 13, color: Color(0xFF64748B)),
+                Icon(Icons.arrow_downward, size: 13, color: AppTheme.secondaryInk),
               ],
             ),
           ),
@@ -687,7 +673,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -700,7 +686,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -713,7 +699,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                   letterSpacing: 0.2,
                 ),
               ),
@@ -728,7 +714,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: AppTheme.secondaryInk,
                 letterSpacing: 0.2,
               ),
             ),
@@ -747,8 +733,8 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        hoverColor: const Color(0xFFF1F5F9),
-        splashColor: const Color(0xFFE2E8F0),
+        hoverColor: AppTheme.softSurface,
+        splashColor: AppTheme.workspaceBorder,
         onTap: () {
           if (widget.embedded) {
             _selectOrder(po.poId);
@@ -778,14 +764,14 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.description_outlined,
                         size: 18,
-                        color: Color(0xFF475569),
+                        color: AppTheme.secondaryInk,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -799,7 +785,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              color: AppTheme.ink,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -815,7 +801,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w400,
-                                    color: Color(0xFF64748B),
+                                    color: AppTheme.secondaryInk,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -829,17 +815,17 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 1),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.brandGreenBg,
+                                    color: AppTheme.softSurface,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                        color: AppTheme.brandGreenBorder),
+                                        color: AppTheme.workspaceBorder),
                                   ),
                                   child: Text(
                                     '${po.totalCompletedCartons}/${po.totalCartons} done',
                                     style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: AppTheme.brandGreen,
+                                      color: AppTheme.ink,
                                     ),
                                   ),
                                 ),
@@ -863,7 +849,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                         width: 22,
                         height: 22,
                         decoration: const BoxDecoration(
-                          color: Color(0xFF202124),
+                          color: AppTheme.ink,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -875,7 +861,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xFF3C4043),
+                          color: AppTheme.secondaryInk,
                         ),
                       ),
                     ],
@@ -918,7 +904,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF334155),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -933,7 +919,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -944,7 +930,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
               SizedBox(
                 width: 36,
                 child: IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18, color: Color(0xFF64748B)),
+                  icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
           children: [
             const Text(
               'Enter a section, rack, or aisle name to partition this store room.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -70,18 +71,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: AppTheme.softSurface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
-                  borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                 ),
                 prefixIcon: const Icon(Icons.grid_view_outlined, size: 20),
               ),
@@ -91,7 +92,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
             ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -99,7 +100,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () async {
               final newDiv = divController.text.trim();
@@ -120,7 +121,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Added division "$newDiv" successfully'
                         : (inventory.errorMessage ?? 'Failed to add division')),
-                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                   ),
                 );
               }
@@ -162,7 +163,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
           children: [
             const Text(
               'Update the name of this division. All assigned items will be updated automatically.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 14),
             TextFormField(
@@ -171,18 +172,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFFF8FAFC),
+                fillColor: AppTheme.softSurface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
-                  borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                 ),
                 prefixIcon: const Icon(Icons.grid_view_outlined, size: 20),
               ),
@@ -192,18 +193,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: AppTheme.brandGreenBorder),
+                  border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 16, color: AppTheme.brandGreen),
+                    const Icon(Icons.info_outline, size: 16, color: AppTheme.ink),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$itemsInDiv allocated items will be safely moved to the updated division.',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandGreen),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.ink),
                       ),
                     ),
                   ],
@@ -232,7 +233,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+                    child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton(
@@ -241,7 +242,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: () async {
                       final updatedName = divController.text.trim();
@@ -265,7 +266,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             content: Text(ok
                                 ? 'Division updated to "$updatedName"'
                                 : (inventory.errorMessage ?? 'Failed to update division')),
-                            backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
+                            backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                           ),
                         );
                       }
@@ -386,7 +387,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                       ),
                     ],
                   ),
-                  const Divider(color: Color(0xFFF1F5F9)),
+                  const Divider(color: AppTheme.softSurface),
                   const SizedBox(height: 10),
                   Expanded(
                     child: SingleChildScrollView(
@@ -398,7 +399,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -408,18 +409,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                             decoration: InputDecoration(
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppTheme.softSurface,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
-                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                               ),
                             ),
                             validator: (v) =>
@@ -431,7 +432,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -442,18 +443,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                             decoration: InputDecoration(
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppTheme.softSurface,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
-                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                               ),
                             ),
                           ),
@@ -463,7 +464,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -484,17 +485,17 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                             decoration: InputDecoration(
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: AppTheme.softSurface,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(
                                     color: Colors.black, width: 1.5),
                               ),
@@ -509,7 +510,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                   letterSpacing: 0.5,
                                 ),
                               ),
@@ -546,14 +547,14 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                         hintText: 'Section name',
                                         isDense: true,
                                         filled: true,
-                                        fillColor: const Color(0xFFF8FAFC),
+                                        fillColor: AppTheme.softSurface,
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(14),
                                           borderSide:
                                               const BorderSide(color: AppTheme.workspaceBorder),
                                         ),
                                         enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(14),
                                           borderSide:
                                               const BorderSide(color: AppTheme.workspaceBorder),
                                         ),
@@ -594,9 +595,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                         backgroundColor: AppTheme.adminStorage,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
@@ -631,7 +630,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                   ? 'Store room updated successfully'
                                   : (inventory.errorMessage ?? 'Update failed')),
                               backgroundColor:
-                                  ok ? AppTheme.brandGreen : Colors.red.shade700,
+                                  ok ? AppTheme.ink : Colors.red.shade700,
                             ),
                           );
                         }
@@ -665,12 +664,12 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         ),
         content: Text(
           'Remove "${room.roomName}" from the store room list? It must have no remaining stock or active batches.',
-          style: const TextStyle(fontSize: 14, color: Color(0xFF64748B), height: 1.4),
+          style: const TextStyle(fontSize: 14, color: AppTheme.secondaryInk, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -678,7 +677,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -690,7 +689,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Store room deleted successfully'
                         : (inventory.errorMessage ?? 'Delete failed')),
-                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -799,18 +798,18 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         ),
         content: Text(
           'Are you sure you want to remove "${item.itemName}" from "${room.roomName}"? The item will remain in your tenant catalog.',
-          style: const TextStyle(fontSize: 14, color: Color(0xFF64748B), height: 1.4),
+          style: const TextStyle(fontSize: 14, color: AppTheme.secondaryInk, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              shape: const StadiumBorder(),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -824,7 +823,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                     content: Text(ok
                         ? 'Removed "${item.itemName}" from ${room.roomName}'
                         : (inventory.errorMessage ?? 'Failed to remove item')),
-                    backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
+                    backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                   ),
                 );
               }
@@ -924,13 +923,13 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         leading: widget.embedded
             ? null
             : IconButton(
-                icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 22),
+                icon: const Icon(Icons.arrow_back, color: AppTheme.ink, size: 22),
                 onPressed: () => Navigator.pop(context),
               ),
         title: CpmsPageTitle(currentRoom.roomName, icon: Icons.warehouse_outlined, accent: AppTheme.adminStorage),
         actions: [
           IconButton(
-            icon: const Icon(Icons.file_download_outlined, color: Color(0xFF0F172A), size: 20),
+            icon: const Icon(Icons.file_download_outlined, color: AppTheme.ink, size: 20),
             tooltip: 'Export Room Inventory',
             onPressed: filteredItems.isEmpty ? null : () {
               final safeName = currentRoom.roomName.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
@@ -953,7 +952,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF0F172A), size: 20),
+            icon: const Icon(Icons.refresh, color: AppTheme.ink, size: 20),
             tooltip: 'Refresh',
             onPressed: () {
               inventory.loadStoreRooms();
@@ -967,7 +966,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         ),
       ),
       body: RefreshIndicator(
-        color: const Color(0xFF0F172A),
+        color: AppTheme.ink,
         onRefresh: () async {
           await Future.wait([
             inventory.loadStoreRooms(),
@@ -976,10 +975,10 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1030,7 +1029,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                         style: const TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w800,
-                                          color: Color(0xFF0F172A),
+                                          color: AppTheme.ink,
                                           letterSpacing: -0.4,
                                         ),
                                       ),
@@ -1045,7 +1044,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                 currentRoom.description,
                                 style: const TextStyle(
                                   fontSize: 13.5,
-                                  color: Color(0xFF475569),
+                                  color: AppTheme.secondaryInk,
                                   height: 1.45,
                                 ),
                               ),
@@ -1077,7 +1076,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF64748B),
+                                        color: AppTheme.secondaryInk,
                                         letterSpacing: 0.6,
                                       ),
                                     ),
@@ -1096,7 +1095,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 28,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
+                                        color: AppTheme.ink,
                                       ),
                                     ),
                                   ),
@@ -1177,14 +1176,14 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.inventory_2_outlined, size: 20, color: Color(0xFF0F172A)),
+                                  const Icon(Icons.inventory_2_outlined, size: 20, color: AppTheme.ink),
                                   const SizedBox(width: 8),
                                   const Text(
                                     'STORE ROOM ITEMS',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF0F172A),
+                                      color: AppTheme.ink,
                                       letterSpacing: 0.6,
                                     ),
                                   ),
@@ -1192,7 +1191,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF0F172A),
+                                      color: AppTheme.ink,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
@@ -1215,7 +1214,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                     backgroundColor: AppTheme.adminStorage,
                                     foregroundColor: Colors.white,
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    shape: const StadiumBorder(),
                                     elevation: 0,
                                   ),
                                 ),
@@ -1259,7 +1258,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                         value: '__manage__',
                                         child: Row(
                                           children: [
-                                            Icon(Icons.add_circle_outline, size: 16, color: Color(0xFF0F172A)),
+                                            Icon(Icons.add_circle_outline, size: 16, color: AppTheme.ink),
                                             SizedBox(width: 8),
                                             Text('Add Division', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                                           ],
@@ -1270,7 +1269,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                           value: '__edit_first__',
                                           child: Row(
                                             children: [
-                                              Icon(Icons.edit_outlined, size: 16, color: Color(0xFF0F172A)),
+                                              Icon(Icons.edit_outlined, size: 16, color: AppTheme.ink),
                                               SizedBox(width: 8),
                                               Text('Edit Divisions', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                                             ],
@@ -1289,11 +1288,11 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.local_offer_outlined, size: 15, color: Color(0xFF64748B)),
+                                        const Icon(Icons.local_offer_outlined, size: 15, color: AppTheme.secondaryInk),
                                         const SizedBox(width: 6),
                                         Text(
                                           'Division: ${_selectedDivisionFilter ?? 'All'}',
-                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.ink),
                                         ),
                                       ],
                                     ),
@@ -1317,11 +1316,11 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(Icons.filter_alt_outlined, size: 15, color: Color(0xFF64748B)),
+                                        const Icon(Icons.filter_alt_outlined, size: 15, color: AppTheme.secondaryInk),
                                         const SizedBox(width: 6),
                                         Text(
                                           'Type: ${_selectedTypeFilter ?? 'All'}',
-                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.ink),
                                         ),
                                       ],
                                     ),
@@ -1361,7 +1360,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
 
                         // Table Header
                         Container(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppTheme.softSurface,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           child: Row(
                             children: [
@@ -1373,10 +1372,10 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                     children: [
                                       const Text(
                                         'Name',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.secondaryInk),
                                       ),
                                       const SizedBox(width: 4),
-                                      Icon(_sortAscending ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up, size: 14, color: const Color(0xFF475569)),
+                                      Icon(_sortAscending ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up, size: 14, color: AppTheme.secondaryInk),
                                     ],
                                   ),
                                 ),
@@ -1387,7 +1386,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                 width: 120,
                                 child: Align(
                                   alignment: Alignment.centerRight,
-                                  child: Text('In-Stock Qty', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                                  child: Text('In-Stock Qty', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.secondaryInk)),
                                 ),
                               ),
                             ],
@@ -1409,7 +1408,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                     _itemSearchQuery.isNotEmpty
                                         ? 'No items matching "$_itemSearchQuery"'
                                         : 'No items currently in this store room',
-                                    style: const TextStyle(fontSize: 14, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                    style: const TextStyle(fontSize: 14, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500),
                                   ),
                                 ],
                               ),
@@ -1420,7 +1419,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: filteredItems.length,
-                            separatorBuilder: (c, i) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                            separatorBuilder: (c, i) => const Divider(height: 1, color: AppTheme.softSurface),
                             itemBuilder: (ctx, index) {
                               final sri = filteredItems[index];
                               final item = inventory.items.firstWhere(
@@ -1466,7 +1465,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                               width: 34,
                                               height: 34,
                                               decoration: BoxDecoration(
-                                                color: isOrange ? const Color(0xFFFEF3C7) : const Color(0xFFD1F1DC),
+                                                color: isOrange ? const Color(0xFFFEF3C7) : AppTheme.workspaceBorder,
                                                 borderRadius: BorderRadius.circular(8),
                                               ),
                                               alignment: Alignment.center,
@@ -1486,7 +1485,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                                     style: const TextStyle(
                                                       fontSize: 13.5,
                                                       fontWeight: FontWeight.w700,
-                                                      color: Color(0xFF0F172A),
+                                                      color: AppTheme.ink,
                                                     ),
                                                   ),
                                                   const SizedBox(height: 2),
@@ -1494,7 +1493,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                                                     '${currentRoom.displayDivisionName(sri)} • Packets Per Carton: ${item.reorderThresholdQuantity > 0 ? item.reorderThresholdQuantity.toInt() : 14}',
                                                     style: const TextStyle(
                                                       fontSize: 11.5,
-                                                      color: Color(0xFF64748B),
+                                                      color: AppTheme.secondaryInk,
                                                     ),
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
@@ -1540,11 +1539,11 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             children: [
                               Text(
                                 'Showing ${filteredItems.length} of ${roomItems.length} items in this store room  •  $totalUnits units total allocated',
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500),
                               ),
                               const Text(
                                 'Page 1 of 1',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 12, color: AppTheme.muted, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -1571,7 +1570,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                             side: const BorderSide(color: Color(0xFFFECACA)),
                             backgroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: const StadiumBorder(),
                           ),
                         ),
                       if (canManage)
@@ -1582,7 +1581,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                           style: FilledButton.styleFrom(
                             backgroundColor: AppTheme.adminStorage,
                             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: const StadiumBorder(),
                             elevation: 0,
                           ),
                         ),
@@ -1597,7 +1596,7 @@ class _StoreRoomDetailScreenState extends State<StoreRoomDetailScreen> {
                       'Developed by Bigburry Hypersystems',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF94A3B8),
+                        color: AppTheme.muted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1728,7 +1727,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                       children: [
                         const Text(
                           'Search catalog or ',
-                          style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                         ),
                         GestureDetector(
                           onTap: () async {
@@ -1744,7 +1743,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                             'register new item',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.brandGreen,
+                              color: AppTheme.ink,
                               fontWeight: FontWeight.w700,
                               decoration: TextDecoration.underline,
                             ),
@@ -1763,7 +1762,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
           ),
         ),
 
-        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+        const Divider(height: 1, color: AppTheme.softSurface),
 
         // Search Field
         Padding(
@@ -1795,7 +1794,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
 
         // Items List
         Expanded(
-          child: filtered.isEmpty
+          child: inventory.isLoadingItems ? const SkeletonRows() : filtered.isEmpty
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1809,7 +1808,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                       const SizedBox(height: 4),
                       const Text(
                         'Try adjusting your search query or filters',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                       ),
                       const SizedBox(height: 12),
                       TextButton.icon(
@@ -1828,7 +1827,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.brandGreen,
+                            color: AppTheme.ink,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -1862,8 +1861,8 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
                           color: isAlreadyInRoom
-                              ? const Color(0xFFCBD5E1)
-                              : const Color(0xFFE2E8F0),
+                              ? AppTheme.strongBorder
+                              : AppTheme.workspaceBorder,
                         ),
                       ),
                       child: ListTile(
@@ -1881,6 +1880,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                 ? Image.network(
                                     resolvedImg,
                                     width: 44,
+                                    frameBuilder: CpmsSkeleton.imageFrame(44),
                                     height: 44,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) => const Icon(
@@ -1911,7 +1911,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: AppTheme.softSurface,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -1919,23 +1919,23 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF475569),
+                                    color: AppTheme.secondaryInk,
                                   ),
                                 ),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandGreenBg,
+                                  color: AppTheme.softSurface,
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: AppTheme.brandGreenBorder),
+                                  border: Border.all(color: AppTheme.workspaceBorder),
                                 ),
                                 child: Text(
                                   item.specification,
                                   style: const TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                   ),
                                 ),
                               ),
@@ -1943,7 +1943,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
+                                    color: AppTheme.softSurface,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -1951,7 +1951,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                     style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF64748B),
+                                      color: AppTheme.secondaryInk,
                                     ),
                                   ),
                                 )
@@ -1959,7 +1959,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFD1F1DC),
+                                    color: AppTheme.workspaceBorder,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: const Text(
@@ -2002,14 +2002,12 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                         ),
                         trailing: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isAlreadyInRoom ? const Color(0xFFF1F5F9) : AppTheme.brandGreen,
-                            foregroundColor: isAlreadyInRoom ? const Color(0xFF475569) : Colors.white,
+                            backgroundColor: isAlreadyInRoom ? AppTheme.softSurface : AppTheme.ink,
+                            foregroundColor: isAlreadyInRoom ? AppTheme.secondaryInk : Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
                             minimumSize: const Size(88, 42),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
+                            shape: const StadiumBorder(),
                           ),
                           onPressed: () {
                             setState(() {
@@ -2084,7 +2082,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppTheme.softSurface,
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: AppTheme.workspaceBorder),
             ),
@@ -2112,7 +2110,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                       const SizedBox(height: 2),
                       Text(
                         '${item.specification.isNotEmpty ? '${item.specification} • ' : ''}Stock: ${item.totalAvailableStock.toStringAsFixed(1)} ${item.measurementUnit}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
                       ),
                     ],
                   ),
@@ -2128,7 +2126,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
+              color: AppTheme.secondaryInk,
               letterSpacing: 0.5,
             ),
           ),
@@ -2153,7 +2151,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: currentSelectedDiv,
-                    icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF64748B)),
+                    icon: const Icon(Icons.keyboard_arrow_down, color: AppTheme.secondaryInk),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -2161,23 +2159,23 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                     ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: AppTheme.softSurface,
                       prefixIcon: const Icon(
                         Icons.grid_view_outlined,
                         size: 20,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
@@ -2190,7 +2188,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: isCustom ? FontWeight.w800 : FontWeight.w600,
-                            color: isCustom ? AppTheme.brandGreen : Colors.black,
+                            color: isCustom ? AppTheme.ink : AppTheme.ink,
                           ),
                         ),
                       );
@@ -2209,20 +2207,20 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: AppTheme.softSurface,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(4),
-                          borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                         ),
-                        prefixIcon: const Icon(Icons.edit_note, size: 20, color: Color(0xFF64748B)),
+                        prefixIcon: const Icon(Icons.edit_note, size: 20, color: AppTheme.secondaryInk),
                       ),
                     ),
                   ],
@@ -2238,7 +2236,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF64748B),
+              color: AppTheme.secondaryInk,
               letterSpacing: 0.5,
             ),
           ),
@@ -2247,7 +2245,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
             item.quantity > 1
                 ? 'Each item = ${item.quantity.toStringAsFixed(item.quantity.truncateToDouble() == item.quantity ? 0 : 2)} ${item.measurementUnit}'
                 : 'Enter item count stored in this room',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            style: const TextStyle(fontSize: 11, color: AppTheme.muted),
           ),
           const SizedBox(height: 8),
           TextFormField(
@@ -2256,16 +2254,16 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             decoration: InputDecoration(
               filled: true,
-              fillColor: const Color(0xFFF8FAFC),
-              prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20, color: Color(0xFF94A3B8)),
+              fillColor: AppTheme.softSurface,
+              prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20, color: AppTheme.muted),
               suffixText: null,
               suffixStyle: null,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(14),
                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
               ),
             ),
@@ -2297,7 +2295,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                 backgroundColor: AppTheme.adminStorage,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                shape: const StadiumBorder(),
               ),
               onPressed: _isAssigning
                   ? null
@@ -2335,7 +2333,7 @@ class _AddItemToRoomModalState extends State<_AddItemToRoomModal> {
                           content: Text(ok
                               ? 'Saved "${item.itemName}" in ${widget.room.roomName} ($targetDiv, $qty ${item.measurementUnit})'
                               : (inventory.errorMessage ?? 'Failed to assign item')),
-                          backgroundColor: ok ? AppTheme.brandGreen : Colors.red.shade700,
+                          backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                         ),
                       );
                     },

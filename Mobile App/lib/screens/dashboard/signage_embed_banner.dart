@@ -1,3 +1,5 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
+import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
@@ -64,12 +66,17 @@ class SignageEmbedBanner extends StatefulWidget {
 
 class _SignageEmbedBannerState extends State<SignageEmbedBanner> {
   WebViewController? _mobileController;
+  bool _waiting = false;
 
   @override
   void initState() {
     super.initState();
-    SignageEmbedBanner.preload(widget.url);
+    final ready = SignageEmbedBanner.preload(widget.url);
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+      _waiting = true;
+      ready.whenComplete(() {
+        if (mounted) setState(() => _waiting = false);
+      });
       _mobileController = SignageEmbedBanner._mobileControllers[widget.url];
     }
   }
@@ -91,7 +98,9 @@ class _SignageEmbedBannerState extends State<SignageEmbedBanner> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (kIsWeb)
+                  if (_waiting)
+                    const CpmsSkeleton(height: double.infinity, label: 'Loading banner')
+                  else if (kIsWeb)
                     buildPlatformSignageEmbed(widget.url)
                   else if (_mobileController != null)
                     WebViewWidget(controller: _mobileController!)
@@ -101,7 +110,7 @@ class _SignageEmbedBannerState extends State<SignageEmbedBanner> {
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: const Color(0xFF0F172A),
+                          color: AppTheme.ink,
                           child: const Center(
                             child: Icon(
                               Icons.precision_manufacturing_outlined,

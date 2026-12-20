@@ -6,14 +6,12 @@ import '../../core/theme/app_theme.dart';
 import '../../models/qc_daily_form_definitions.dart';
 import '../../providers/qc_daily_report_provider.dart';
 import '../../services/qc_daily_report_export_service.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/export_options_dialog.dart';
 import 'qc_daily_form_screen.dart';
 import 'qc_today_forms_screen.dart';
-
-enum _ReportDateFilter { last30Days, singleDay, customRange }
 
 class QcDailyReportsListScreen extends StatefulWidget {
   const QcDailyReportsListScreen({
@@ -31,13 +29,12 @@ class QcDailyReportsListScreen extends StatefulWidget {
 }
 
 class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
-  _ReportDateFilter _dateFilter = _ReportDateFilter.last30Days;
   DateTime _selectedDate = DateTime.now();
-  DateTimeRange? _dateRange;
-  String _selectedCategory = 'All';
   String _selectedStatus = 'ALL'; // ALL, COMPLETED, IN_PROGRESS
   String _searchQuery = '';
   final TextEditingController _searchCtrl = TextEditingController();
+
+  String get _dateKey => DateFormat('yyyy-MM-dd').format(_selectedDate);
 
   @override
   void initState() {
@@ -54,32 +51,10 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     super.dispose();
   }
 
-  (String from, String to, String label) _currentRange() {
-    final fmt = DateFormat('yyyy-MM-dd');
-    final now = DateTime.now();
-    switch (_dateFilter) {
-      case _ReportDateFilter.singleDay:
-        final d = fmt.format(_selectedDate);
-        return (d, d, d);
-      case _ReportDateFilter.customRange:
-        final r = _dateRange ??
-            DateTimeRange(
-              start: now.subtract(const Duration(days: 6)),
-              end: now,
-            );
-        final f = fmt.format(r.start);
-        final t = fmt.format(r.end);
-        return (f, t, '$f to $t');
-      case _ReportDateFilter.last30Days:
-        final f = fmt.format(now.subtract(const Duration(days: 30)));
-        final t = fmt.format(now);
-        return (f, t, 'Last 30 Days ($f to $t)');
-    }
-  }
-
   Future<void> _reload() async {
-    final (from, to, _) = _currentRange();
-    await context.read<QcDailyReportProvider>().loadDailyReportsRange(from, to);
+    await context
+        .read<QcDailyReportProvider>()
+        .loadDailyReportsRange(_dateKey, _dateKey);
   }
 
   Future<void> _pickSingleDay() async {
@@ -90,44 +65,19 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
       lastDate: DateTime.now().add(const Duration(days: 30)),
     );
     if (picked != null && mounted) {
-      setState(() {
-        _dateFilter = _ReportDateFilter.singleDay;
-        _selectedDate = picked;
-      });
-      _reload();
-    }
-  }
-
-  Future<void> _pickDateRange() async {
-    final now = DateTime.now();
-    final picked = await showDateRangePicker(
-      context: context,
-      initialDateRange: _dateRange ??
-          DateTimeRange(
-            start: now.subtract(const Duration(days: 6)),
-            end: now,
-          ),
-      firstDate: DateTime(2024),
-      lastDate: now.add(const Duration(days: 30)),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _dateFilter = _ReportDateFilter.customRange;
-        _dateRange = picked;
-      });
+      setState(() => _selectedDate = picked);
       _reload();
     }
   }
 
   void _openExport(List<QcDailyReportRecord> records) {
-    final (from, to, label) = _currentRange();
     ExportOptionsDialog.show(
       context,
       title: 'QA Daily Reports',
-      subtitle: label,
-      baseFileName: 'qa_reports_${from}_$to',
+      subtitle: _dateKey,
+      baseFileName: 'qa_reports_$_dateKey',
       onGeneratePdf: () => QcDailyReportExportService.generateRangePdf(
-        rangeLabel: label,
+        rangeLabel: _dateKey,
         records: records,
       ),
       onGenerateCsv: () => QcDailyReportExportService.generateRangeCsv(
@@ -139,7 +89,9 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
   Future<void> _openTodayForms() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const QcTodayFormsScreen()),
+      MaterialPageRoute(
+        builder: (_) => QcTodayFormsScreen(initialDate: _selectedDate),
+      ),
     );
     if (mounted) _reload();
   }
@@ -171,9 +123,6 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     final filteredRecords = provider.rangeRecords.where((rec) {
       final form = formMap[rec.formId];
       if (form == null) return false;
-      if (_selectedCategory != 'All' && form.category != _selectedCategory) {
-        return false;
-      }
       if (_selectedStatus != 'ALL' && rec.status != _selectedStatus) {
         return false;
       }
@@ -185,48 +134,26 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
           rec.submittedByName.toLowerCase().contains(query);
     }).toList();
 
-    final (_, _, rangeLabel) = _currentRange();
-
     final body = ColoredBox(
       color: AppTheme.workspaceCanvas,
       child: RefreshIndicator(
-        color: AppTheme.brandGreen,
+        color: AppTheme.ink,
         onRefresh: _reload,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
               children: [
-                if (!widget.readOnly) ...[
-                  _buildCreateTodayCard(),
-                  const SizedBox(height: 8),
-                ],
-                _buildDateFilterBar(rangeLabel),
+                _buildDateAndCreateRow(),
                 const SizedBox(height: 8),
                 CpmsSearchBar(
                   controller: _searchCtrl,
-                  hintText: 'Search reports by form, doc code, date, or user...',
+                  hintText: 'Search reports by form, doc code, or user...',
                   onChanged: (v) => setState(() => _searchQuery = v),
                 ),
                 const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final cat in qcDailyCategories) ...[
-                        _filterChip(
-                          label: cat,
-                          selected: _selectedCategory == cat,
-                          onTap: () => setState(() => _selectedCategory = cat),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -247,16 +174,16 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (provider.isLoading && provider.rangeRecords.isEmpty)
+                if (provider.isLoadingRange)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),
-                    child: CpmsLoadingView(),
+                    child: SkeletonRows(),
                   )
                 else if (filteredRecords.isEmpty)
                   _emptyBox(
                     widget.readOnly
-                        ? 'No QA reports found for this filter.'
-                        : 'No previous reports found. Tap "Create Today\'s Report" to start filling today\'s QA forms.',
+                        ? 'No QA reports found for $_dateKey.'
+                        : 'No reports found for $_dateKey. Tap "Create Today\'s Report" to start filling forms.',
                   )
                 else
                   for (final (index, rec) in filteredRecords.indexed) ...[
@@ -314,13 +241,13 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
             onPressed: () => _openExport(filteredRecords),
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
             ),
           ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.brandGreen),
+            icon: const Icon(Icons.refresh_rounded, color: AppTheme.ink),
           ),
         ],
       ),
@@ -328,72 +255,9 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     );
   }
 
-  Widget _buildCreateTodayCard() {
-    final todayStr = DateFormat('EEE, dd MMM yyyy').format(DateTime.now());
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandGreenBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.brandGreenBg,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(
-              Icons.add_task_rounded,
-              color: AppTheme.brandGreen,
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Today's Daily Checklists",
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
-                Text(
-                  '$todayStr · ${qcDailyForms.length} forms',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              textStyle: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            onPressed: _openTodayForms,
-            icon: const Icon(Icons.edit_note_rounded, size: 16),
-            label: const Text("Create Today's Report"),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDateFilterBar(String rangeLabel) {
+  Widget _buildDateAndCreateRow() {
+    final isToday = _dateKey == DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final formatted = DateFormat('dd MMM yyyy').format(_selectedDate);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
@@ -401,74 +265,68 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Flex(
+        direction: MediaQuery.sizeOf(context).width < 540 ? Axis.vertical : Axis.horizontal,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 13,
-                color: AppTheme.brandGreen,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  rangeLabel,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
-                  ),
+          Flexible(
+            child: InkWell(
+              onTap: _pickSingleDay,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.workspaceCanvas,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.workspaceBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 14,
+                      color: AppTheme.ink,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        isToday ? 'Today · $formatted' : formatted,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.arrow_drop_down_rounded,
+                      size: 18,
+                      color: AppTheme.secondaryInk,
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _filterChip(
-                label: 'Last 30 Days',
-                selected: _dateFilter == _ReportDateFilter.last30Days,
-                onTap: () {
-                  setState(() => _dateFilter = _ReportDateFilter.last30Days);
-                  _reload();
-                },
+          if (!widget.readOnly) ...[
+            const SizedBox(width: 8, height: 8),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                minimumSize: const Size(0, 36),
+                textStyle: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              _filterChip(
-                label: 'Today',
-                selected: _dateFilter == _ReportDateFilter.singleDay &&
-                    DateFormat('yyyy-MM-dd').format(_selectedDate) ==
-                        DateFormat('yyyy-MM-dd').format(DateTime.now()),
-                onTap: () {
-                  setState(() {
-                    _dateFilter = _ReportDateFilter.singleDay;
-                    _selectedDate = DateTime.now();
-                  });
-                  _reload();
-                },
-              ),
-              _filterChip(
-                label: _dateFilter == _ReportDateFilter.singleDay
-                    ? 'Date: ${DateFormat('dd MMM').format(_selectedDate)}'
-                    : 'Pick Date',
-                selected: _dateFilter == _ReportDateFilter.singleDay &&
-                    DateFormat('yyyy-MM-dd').format(_selectedDate) !=
-                        DateFormat('yyyy-MM-dd').format(DateTime.now()),
-                onTap: _pickSingleDay,
-              ),
-              _filterChip(
-                label: _dateFilter == _ReportDateFilter.customRange &&
-                        _dateRange != null
-                    ? '${DateFormat('dd MMM').format(_dateRange!.start)}–${DateFormat('dd MMM').format(_dateRange!.end)}'
-                    : 'Date Range',
-                selected: _dateFilter == _ReportDateFilter.customRange,
-                onTap: _pickDateRange,
-              ),
-            ],
-          ),
+              onPressed: _openTodayForms,
+              icon: const Icon(Icons.edit_note_rounded, size: 16),
+              label: const Text("Create Today's Report"),
+            ),
+          ],
         ],
       ),
     );
@@ -485,15 +343,15 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
       label: Text(label),
       selected: selected,
-      selectedColor: AppTheme.brandGreen,
+      selectedColor: AppTheme.ink,
       backgroundColor: Colors.white,
       side: BorderSide(
-        color: selected ? AppTheme.brandGreen : AppTheme.workspaceBorder,
+        color: selected ? AppTheme.ink : AppTheme.workspaceBorder,
       ),
       labelStyle: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        color: selected ? Colors.white : const Color(0xFF475569),
+        color: selected ? Colors.white : AppTheme.secondaryInk,
       ),
       onSelected: (_) => onTap(),
     );
@@ -513,7 +371,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 12,
-            color: Color(0xFF64748B),
+            color: AppTheme.secondaryInk,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -551,7 +409,7 @@ class _PreviousReportCard extends StatelessWidget {
         totalFields > 0 ? (completedFields / totalFields).clamp(0.0, 1.0) : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
-      'COMPLETED' => ('Completed', AppTheme.brandGreen, AppTheme.brandGreenBg),
+      'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
       'IN_PROGRESS' => (
         'In Progress',
         const Color(0xFFD97706),
@@ -559,8 +417,8 @@ class _PreviousReportCard extends StatelessWidget {
       ),
       _ => (
         'Not Started',
-        const Color(0xFF64748B),
-        const Color(0xFFF1F5F9),
+        AppTheme.secondaryInk,
+        AppTheme.softSurface,
       ),
     };
 
@@ -575,9 +433,7 @@ class _PreviousReportCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: status == 'COMPLETED'
-                  ? AppTheme.brandGreenBorder
-                  : AppTheme.workspaceBorder,
+              color: AppTheme.workspaceBorder,
             ),
           ),
           child: Column(
@@ -610,7 +466,7 @@ class _PreviousReportCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.ink,
                           ),
                         ),
                         const SizedBox(height: 1),
@@ -619,7 +475,7 @@ class _PreviousReportCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandGreen,
+                            color: AppTheme.ink,
                           ),
                         ),
                         if (record.submittedByName.isNotEmpty)
@@ -627,7 +483,7 @@ class _PreviousReportCard extends StatelessWidget {
                             'By ${record.submittedByName}',
                             style: const TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                             ),
                           ),
                       ],
@@ -663,13 +519,13 @@ class _PreviousReportCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: status == 'COMPLETED' ? 1.0 : ratio,
                         minHeight: 4,
-                        backgroundColor: const Color(0xFFE2E8F0),
+                        backgroundColor: AppTheme.workspaceBorder,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           status == 'COMPLETED'
-                              ? AppTheme.brandGreen
+                              ? AppTheme.ink
                               : status == 'IN_PROGRESS'
                                   ? const Color(0xFFD97706)
-                                  : const Color(0xFF94A3B8),
+                                  : AppTheme.muted,
                         ),
                       ),
                     ),
@@ -696,7 +552,7 @@ class _PreviousReportCard extends StatelessWidget {
                     icon: const Icon(
                       Icons.download_outlined,
                       size: 16,
-                      color: AppTheme.brandGreen,
+                      color: AppTheme.ink,
                     ),
                   ),
                   const SizedBox(width: 2),

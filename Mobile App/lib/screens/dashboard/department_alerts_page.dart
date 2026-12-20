@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -8,10 +9,10 @@ import '../items/item_detail_screen.dart';
 import '../store_rooms/store_room_detail_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
 
-const _ink = Color(0xff0f172a);
-const _soft = Color(0xff94a3b8);
+const _ink = AppTheme.ink;
+const _soft = AppTheme.muted;
 const _line = Color(0xffdbe4ef);
-const _canvas = Color(0xfff7f8fa);
+const _canvas = AppTheme.softSurface;
 
 class DepartmentAlertsPage extends StatefulWidget {
   const DepartmentAlertsPage({
@@ -124,7 +125,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
     );
   }
 
-  Widget _departmentList(List<ItemModel> alerts, bool wide) => ColoredBox(
+  Widget _departmentList(List<ItemModel> alerts, bool wide) => Material(
     color: Colors.white,
     child: ListView(
       primary: false,
@@ -141,7 +142,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
           ListTile(
             dense: true,
             selected: wide && department == _department,
-            selectedTileColor: const Color(0xffeef3f7),
+            selectedTileColor: AppTheme.softSurface,
             leading: Icon(department.icon, color: department.color, size: 20),
             title: Text(department.label, style: const TextStyle(fontSize: 15)),
             trailing:
@@ -214,7 +215,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                   children: [
                     Expanded(flex: 3, child: _search()),
                     const SizedBox(width: 8),
-                    Expanded(flex: 2, child: _storeRoomFilter(selectedRoom)),
+                    Expanded(flex: 2, child: widget.inventory.isLoadingStoreRooms && widget.inventory.storeRooms.isEmpty ? const CpmsSkeleton(height: 42) : _storeRoomFilter(selectedRoom)),
                   ],
                 ),
               ),
@@ -224,7 +225,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
               _alert(item),
               const SizedBox(height: 8),
             ],
-            _PendingAlertsPanel(
+            if (widget.inventory.isLoadingItems) const SkeletonRows() else _PendingAlertsPanel(
               searching: _query.isNotEmpty || selectedRoom != null,
               hasResults: visible.isNotEmpty,
             ),
@@ -259,7 +260,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
         decoration: BoxDecoration(
-          color: const Color(0xfff5f7f9),
+          color: AppTheme.softSurface,
           border: Border.all(color: _line),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -292,13 +293,13 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
       prefixIcon: const Icon(Icons.search, size: 20, color: _soft),
       isDense: true,
       filled: true,
-      fillColor: const Color(0xfff5f7f9),
+      fillColor: AppTheme.softSurface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: _line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: _line),
       ),
     ),
@@ -370,7 +371,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                       children: [
                         _fact('Current: ', 'Stock: $stock'),
                         const Text('•', style: TextStyle(color: _soft)),
-                        _fact('Location: ', location),
+                        if (widget.inventory.isLoadingStoreRooms && _roomFor(item) == null) const CpmsSkeleton(width: 90) else _fact('Location: ', location),
                         _fact('Min threshold: ', '$minimum units'),
                       ],
                     ),
@@ -381,8 +382,8 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
               decoration: const BoxDecoration(
-                color: Color(0xfff9fbfc),
-                border: Border(top: BorderSide(color: Color(0xffeef2f6))),
+                color: AppTheme.softSurface,
+                border: Border(top: BorderSide(color: AppTheme.softSurface)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,7 +413,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               decoration: const BoxDecoration(
                 color: _canvas,
-                border: Border(top: BorderSide(color: Color(0xffeef2f6))),
+                border: Border(top: BorderSide(color: AppTheme.softSurface)),
               ),
               child: Wrap(
                 spacing: 10,
@@ -425,9 +426,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                       foregroundColor: _ink,
                       backgroundColor: Colors.white,
                       side: const BorderSide(color: _line),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      shape: const StadiumBorder(),
                     ),
                     onPressed: acknowledged
                         ? null
@@ -439,11 +438,9 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                       style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         textStyle: const TextStyle(fontSize: 14),
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                        shape: const StadiumBorder(),
                       ),
                       onPressed: () => _openRoom(item),
                       icon: const Icon(Icons.warehouse_outlined, size: 18),
@@ -460,8 +457,8 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
 
   Widget _badge(
     String text, {
-    Color color = const Color(0xffeef3f7),
-    Color ink = const Color(0xff334155),
+    Color color = AppTheme.softSurface,
+    Color ink = AppTheme.ink,
   }) => DecoratedBox(
     decoration: BoxDecoration(
       color: color,
@@ -502,7 +499,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
           child: Text.rich(
             TextSpan(
               style: const TextStyle(
-                color: Color(0xff475569),
+                color: AppTheme.secondaryInk,
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -543,7 +540,7 @@ class _PendingAlertsPanel extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 21,
-            backgroundColor: const Color(0xffeef3f7),
+            backgroundColor: AppTheme.softSurface,
             child: Icon(
               searching ? Icons.search : Icons.check,
               color: _soft,
@@ -557,7 +554,7 @@ class _PendingAlertsPanel extends StatelessWidget {
                 : 'No additional pending issues',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xff475569),
+              color: AppTheme.secondaryInk,
               fontSize: 17,
               fontWeight: FontWeight.w600,
             ),

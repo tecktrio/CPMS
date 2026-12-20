@@ -1,5 +1,4 @@
 import 'cpms_form_page.dart';
-import 'cpms_loading_page.dart';
 import 'cpms_page_route.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -26,7 +25,7 @@ class ExportOptionsDialog {
             if (isBusy) return;
             setDlgState(() => isBusy = true);
             try {
-              await runWithLoadingPage(ctx, operation: action);
+              await action();
               if (ctx.mounted) Navigator.pop(ctx);
             } catch (e) {
               if (context.mounted) {
@@ -53,7 +52,7 @@ class ExportOptionsDialog {
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -65,7 +64,7 @@ class ExportOptionsDialog {
               children: [
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  style: const TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk),
                 ),
                 const SizedBox(height: 16),
                 _ExportOptionTile(
@@ -86,7 +85,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: AppTheme.brandGreen,
+                          backgroundColor: AppTheme.ink,
                         ),
                       );
                     }
@@ -111,7 +110,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: AppTheme.brandGreen,
+                          backgroundColor: AppTheme.ink,
                         ),
                       );
                     }
@@ -120,7 +119,7 @@ class ExportOptionsDialog {
                 const SizedBox(height: 10),
                 _ExportOptionTile(
                   icon: Icons.print_outlined,
-                  iconColor: const Color(0xFF0F172A),
+                  iconColor: AppTheme.ink,
                   title: 'Print Document',
                   description: 'Send directly to printer or Save as PDF',
                   disabled: isBusy,
@@ -136,7 +135,7 @@ class ExportOptionsDialog {
             actions: [
               TextButton(
                 onPressed: isBusy ? null : () => Navigator.pop(ctx),
-                child: const Text('Close', style: TextStyle(color: Color(0xFF64748B))),
+                child: const Text('Close', style: TextStyle(color: AppTheme.secondaryInk)),
               ),
             ],
           );
@@ -171,9 +170,9 @@ class _ExportOptionTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
+          color: AppTheme.softSurface,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppTheme.workspaceBorder),
         ),
         child: Row(
           children: [
@@ -183,7 +182,7 @@ class _ExportOptionTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Icon(icon, size: 20, color: iconColor),
             ),
@@ -197,7 +196,7 @@ class _ExportOptionTile extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.ink,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -205,13 +204,13 @@ class _ExportOptionTile extends StatelessWidget {
                     description,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18, color: Color(0xFF94A3B8)),
+            const Icon(Icons.chevron_right, size: 18, color: AppTheme.muted),
           ],
         ),
       ),

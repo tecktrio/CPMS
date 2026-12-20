@@ -162,7 +162,7 @@ class UserProfileAvatar extends StatelessWidget {
                             children: [
                               CircleAvatar(
                                 radius: 30,
-                                backgroundColor: AppTheme.brandGreen.withValues(alpha: 0.15),
+                                backgroundColor: AppTheme.ink.withValues(alpha: 0.15),
                                 backgroundImage: modalAvatarUrl != null
                                     ? NetworkImage(modalAvatarUrl)
                                     : null,
@@ -172,7 +172,7 @@ class UserProfileAvatar extends StatelessWidget {
                                             ? currentUser.fullName[0].toUpperCase()
                                             : 'U',
                                         style: const TextStyle(
-                                          color: AppTheme.brandGreen,
+                                          color: AppTheme.ink,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 24,
                                         ),
@@ -185,7 +185,7 @@ class UserProfileAvatar extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white, width: 2),
                                   ),
@@ -209,14 +209,14 @@ class UserProfileAvatar extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
+                                  color: AppTheme.ink,
                                 ),
                               ),
                               Text(
                                 currentUser?.emailAddress ?? '',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -225,7 +225,7 @@ class UserProfileAvatar extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.brandGreen.withValues(alpha: 0.1),
+                                      color: AppTheme.ink.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -235,7 +235,7 @@ class UserProfileAvatar extends StatelessWidget {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.brandGreen,
+                                        color: AppTheme.ink,
                                       ),
                                     ),
                                   ),
@@ -246,7 +246,7 @@ class UserProfileAvatar extends StatelessWidget {
                                       'Edit Photo',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.brandGreen,
+                                        color: AppTheme.ink,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -262,43 +262,43 @@ class UserProfileAvatar extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 16),
-                const Divider(color: Color(0xFFF1F5F9)),
+                const Divider(color: AppTheme.softSurface),
 
                 // Organization info
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.business_outlined, color: AppTheme.brandGreen),
-                  title: const Text('Active Organization', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                  leading: const Icon(Icons.business_outlined, color: AppTheme.ink),
+                  title: const Text('Active Organization', style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk)),
                   subtitle: Text(
                     activeTenant?.companyName ?? 'Cyan CPMS',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.ink),
                   ),
                 ),
 
-                const Divider(color: Color(0xFFF1F5F9)),
+                const Divider(color: AppTheme.softSurface),
 
                 // Check for Updates
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_alt_outlined, color: AppTheme.brandGreen),
+                  leading: const Icon(Icons.system_update_alt_outlined, color: AppTheme.ink),
                   title: const Text(
                     'Check for Updates',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF0F172A),
+                      color: AppTheme.ink,
                     ),
                   ),
                   subtitle: const Text(
                     'Version ${AppUpdateHelper.appVersion} (${AppUpdateHelper.buildNumber}) • Google Play / App Store',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                   ),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -321,7 +321,7 @@ class UserProfileAvatar extends StatelessWidget {
                   },
                 ),
 
-                const Divider(color: Color(0xFFF1F5F9)),
+                const Divider(color: AppTheme.softSurface),
                 const SizedBox(height: 8),
 
                 // Sign Out

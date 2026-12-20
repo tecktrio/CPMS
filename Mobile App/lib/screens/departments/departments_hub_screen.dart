@@ -29,20 +29,20 @@ class DepartmentsHubScreen extends StatelessWidget {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F5EE),
+              color: AppTheme.softSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.brandGreenBorder),
+              border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: const Row(
               children: [
-                Icon(Icons.badge_outlined, color: AppTheme.brandGreenDark, size: 28),
+                Icon(Icons.badge_outlined, color: AppTheme.ink, size: 28),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -53,12 +53,12 @@ class DepartmentsHubScreen extends StatelessWidget {
                         style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
-                            color: AppTheme.brandGreenDark),
+                            color: AppTheme.ink),
                       ),
                       Text(
                         'Assign team members to fixed organizational roles with dedicated module access.',
                         style:
-                            TextStyle(fontSize: 12, color: AppTheme.brandGreenDark),
+                            TextStyle(fontSize: 12, color: AppTheme.ink),
                       ),
                     ],
                   ),
@@ -75,7 +75,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'Browse the 9 fixed preset departments and see their respective module permissions.',
               permissionId: AppPermissions.departmentRead,
               icon: Icons.apartment,
-              color: AppTheme.brandGreenDark,
+              color: AppTheme.ink,
               onTap: () {
                 Navigator.push(
                   context,
@@ -91,7 +91,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'Choose a department, then add a staff member by username or email.',
               permissionId: AppPermissions.userAdd,
               icon: Icons.person_add_outlined,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
               onTap: () {
                 Navigator.push(
                   context,
@@ -107,7 +107,7 @@ class DepartmentsHubScreen extends StatelessWidget {
               description: 'View members of this organization, department assignments, and access privileges.',
               permissionId: AppPermissions.userRead,
               icon: Icons.people_outline,
-              color: AppTheme.brandGreen,
+              color: AppTheme.ink,
               onTap: () {
                 Navigator.push(
                   context,
@@ -148,7 +148,7 @@ class DepartmentsHubScreen extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -173,23 +173,23 @@ class DepartmentsHubScreen extends StatelessWidget {
                   children: [
                     Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                     const SizedBox(height: 2),
-                    Text(description, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                    Text(description, style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk)),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         'Requires: $permissionId',
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontSize: 10, color: AppTheme.secondaryInk, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFF94A3B8)),
+              const Icon(Icons.arrow_forward_ios, size: 14, color: AppTheme.muted),
             ],
           ),
         ),

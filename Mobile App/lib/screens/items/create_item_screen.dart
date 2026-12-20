@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -9,7 +10,6 @@ import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
-import '../../widgets/success_screen.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/app_footer.dart';
 import 'manage_item_categories_modal.dart';
@@ -182,13 +182,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     setState(() => _isSubmitting = false);
 
     if (success) {
-      await showSuccessScreen(
-        context,
-        title: 'Item added',
-        message: 'Item "$finalItemName" was added successfully.',
-        returnLabel: 'Return to items',
-      );
-      if (!mounted) return;
       if (widget.embedded) {
         widget.onClose?.call();
       } else {
@@ -212,7 +205,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF64748B),
+          color: AppTheme.secondaryInk,
           letterSpacing: 0.5,
         ),
       ),
@@ -226,32 +219,32 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Color(0xFF94A3B8),
+        color: AppTheme.muted,
         fontSize: 14,
         fontWeight: FontWeight.w400,
       ),
       prefixIcon: prefixIcon,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.softSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
-        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
@@ -259,8 +252,6 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isWide = screenWidth >= 700;
 
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
@@ -297,17 +288,17 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              isWide ? 28 : 16,
+              AppTheme.pageHorizontalPadding,
               20,
-              isWide ? 28 : 16,
+              AppTheme.pageHorizontalPadding,
               32,
             ),
             child: Form(
@@ -322,7 +313,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                   borderRadius: BorderRadius.circular(4),
                   child: CustomPaint(
                     painter: DashedBorderPainter(
-                      color: const Color(0xFFCBD5E1),
+                      color: AppTheme.strongBorder,
                       strokeWidth: 1.5,
                       radius: 16,
                       dash: 6,
@@ -384,7 +375,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                   height: 48,
                                   decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Color(0xFFF1F5F9),
+                                    color: AppTheme.softSurface,
                                   ),
                                   alignment: Alignment.center,
                                   child: const Icon(
@@ -407,7 +398,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                   '(Optional)',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF94A3B8),
+                                    color: AppTheme.muted,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -416,7 +407,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
-                                    color: Color(0xFF94A3B8),
+                                    color: AppTheme.muted,
                                   ),
                                 ),
                               ],
@@ -443,7 +434,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                   prefixIcon: const Icon(
                     Icons.local_offer_outlined,
                     size: 20,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                   ),
                 ),
                 validator: (val) {
@@ -476,19 +467,19 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                 ),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppTheme.softSurface,
                   contentPadding: const EdgeInsets.all(14),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
-                    borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                   ),
                 ),
               ),
@@ -515,7 +506,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                               Icon(
                                 Icons.settings_outlined,
                                 size: 14,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -523,7 +514,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.brandGreen,
+                                  color: AppTheme.ink,
                                 ),
                               ),
                             ],
@@ -536,6 +527,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               ),
               Consumer<InventoryProvider>(
                 builder: (context, inventory, _) {
+                  if (inventory.isLoadingItemCategories) return const CpmsSkeleton(height: 46);
                   final categoryOptions = <Map<String, String>>[];
                   if (inventory.itemCategories.isNotEmpty) {
                     for (final c in inventory.itemCategories) {
@@ -559,7 +551,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                     initialValue: _selectedItemType,
                     icon: const Icon(
                       Icons.keyboard_arrow_down,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                     ),
                     style: const TextStyle(
                       fontSize: 13,
@@ -568,22 +560,22 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                     ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppTheme.softSurface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 14,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(4),
-                        borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                       ),
                     ),
                     items: categoryOptions
@@ -635,7 +627,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                               Icon(
                                 Icons.settings_outlined,
                                 size: 14,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                               SizedBox(width: 4),
                               Text(
@@ -643,7 +635,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: AppTheme.brandGreen,
+                                  color: AppTheme.ink,
                                 ),
                               ),
                             ],
@@ -656,6 +648,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               ),
               Consumer<InventoryProvider>(
                 builder: (context, inventory, _) {
+                  if (inventory.isLoadingPackagingMaterials) return const CpmsSkeleton(height: 46);
                   final materialOptions = <String>[];
                   if (inventory.packagingMaterials.isNotEmpty) {
                     for (final m in inventory.packagingMaterials) {
@@ -689,7 +682,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         initialValue: _selectedPackageMaterial,
                         icon: const Icon(
                           Icons.keyboard_arrow_down,
-                          color: Color(0xFF64748B),
+                          color: AppTheme.secondaryInk,
                         ),
                         style: const TextStyle(
                           fontSize: 13,
@@ -698,23 +691,23 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         ),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: AppTheme.softSurface,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 14,
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                           ),
                           enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                           ),
                           focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(14),
                             borderSide:
-                                const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                                const BorderSide(color: AppTheme.ink, width: 1.5),
                           ),
                         ),
                         items: materialOptions
@@ -756,7 +749,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             prefixIcon: const Icon(
                               Icons.edit_note_outlined,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           onChanged: (text) {
@@ -803,7 +796,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             prefixIcon: const Icon(
                               Icons.scale_outlined,
                               size: 20,
-                              color: Color(0xFF94A3B8),
+                              color: AppTheme.muted,
                             ),
                           ),
                           validator: (val) {
@@ -828,11 +821,12 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                       children: [
                         _buildFieldLabel('UNIT *'),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
                           key: ValueKey('unit_$_selectedUnit'),
                           initialValue: _selectedUnit,
                           icon: const Icon(
                             Icons.keyboard_arrow_down,
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                           ),
                           style: const TextStyle(
                             fontSize: 13,
@@ -841,23 +835,23 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                           ),
                           decoration: InputDecoration(
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: AppTheme.softSurface,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 14,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(14),
                               borderSide:
                                   const BorderSide(color: AppTheme.workspaceBorder),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(14),
                               borderSide:
                                   const BorderSide(color: AppTheme.workspaceBorder),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(14),
                               borderSide: const BorderSide(
                                   color: Colors.black, width: 1.5),
                             ),
@@ -886,7 +880,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(color: AppTheme.workspaceBorder),
                 ),
@@ -896,7 +890,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                     Icon(
                       Icons.storefront_outlined,
                       size: 20,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                     ),
                     SizedBox(width: 12),
                     Expanded(
@@ -916,7 +910,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             'Items are registered independently in the catalog. You can search and assign this item to any store room and division directly from within Store Rooms.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               height: 1.35,
                               fontWeight: FontWeight.w500,
                             ),
@@ -931,12 +925,12 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               const SizedBox(height: 18),
 
               // Ingredients Checkbox
-              Container(
+              Ink(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppTheme.softSurface,
                   borderRadius: BorderRadius.circular(4),
                   border: Border.all(
-                    color: _hasIngredients ? Colors.black : const Color(0xFFE2E8F0),
+                    color: _hasIngredients ? AppTheme.ink : AppTheme.workspaceBorder,
                     width: _hasIngredients ? 1.5 : 1.0,
                   ),
                 ),
@@ -959,7 +953,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                     'Check to select raw material items used as ingredients',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                     ),
                   ),
                   onChanged: (val) {
@@ -991,23 +985,23 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF64748B),
+                              color: AppTheme.secondaryInk,
                               letterSpacing: 0.5,
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE7F5EE),
+                              color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppTheme.brandGreenBorder),
+                              border: Border.all(color: AppTheme.workspaceBorder),
                             ),
                             child: Text(
                               '${_selectedIngredientIds.length} Selected',
                               style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                             ),
                           ),
@@ -1051,6 +1045,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                             return isRaw && matches && matchesSelection;
                           }).toList();
 
+                          if (inventory.isLoadingItems) return const SkeletonRows(count: 2);
                           if (rawItems.isEmpty) {
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -1059,7 +1054,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                   _ingredientSearchQuery.isNotEmpty
                                       ? 'No matching raw materials found.'
                                       : 'No raw material items found in inventory.',
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                  style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                                 ),
                               ),
                             );
@@ -1071,7 +1066,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                               shrinkWrap: true,
                               itemCount: rawItems.length,
                               separatorBuilder: (_, _) =>
-                                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                                  const Divider(height: 1, color: AppTheme.softSurface),
                               itemBuilder: (context, idx) {
                                 final raw = rawItems[idx];
                                 final isChecked =
@@ -1141,7 +1136,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                                 raw.specification.isNotEmpty
                                                     ? raw.specification
                                                     : '${raw.quantity} ${raw.measurementUnit}',
-                                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
@@ -1174,22 +1169,22 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                                               suffixStyle: const TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w800,
-                                                color: Color(0xFF64748B),
+                                                color: AppTheme.secondaryInk,
                                               ),
                                               filled: true,
-                                              fillColor: const Color(0xFFF8FAFC),
+                                              fillColor: AppTheme.softSurface,
                                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                               border: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(4),
+                                                borderRadius: BorderRadius.circular(14),
                                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                                               ),
                                               enabledBorder: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(4),
+                                                borderRadius: BorderRadius.circular(14),
                                                 borderSide: const BorderSide(color: AppTheme.workspaceBorder),
                                               ),
                                               focusedBorder: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(4),
-                                                borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+                                                borderRadius: BorderRadius.circular(14),
+                                                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
                                               ),
                                             ),
                                           ),
@@ -1221,13 +1216,13 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          top: BorderSide(color: Color(0xFFF1F5F9)),
+          top: BorderSide(color: AppTheme.softSurface),
         ),
       ),
       child: Center(
         heightFactor: 1.0,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
         child: SizedBox(
           width: double.infinity,
           height: 52,
@@ -1236,9 +1231,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
               backgroundColor: AppTheme.adminItems,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
-              ),
+              shape: const StadiumBorder(),
             ),
             onPressed: _isSubmitting ? null : _submit,
             child: _isSubmitting
@@ -1249,8 +1242,8 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                       strokeWidth: 2,
                     ),
                   )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                : const FittedBox(fit: BoxFit.scaleDown, child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.check, size: 20, color: Colors.white),
                       SizedBox(width: 8),
@@ -1263,7 +1256,7 @@ class _CreateItemScreenState extends State<CreateItemScreen> {
                         ),
                       ),
                     ],
-                  ),
+                  )),
           ),
         ),
       ),
@@ -1282,7 +1275,7 @@ class DashedBorderPainter extends CustomPainter {
   final double radius;
 
   DashedBorderPainter({
-    this.color = const Color(0xFFCBD5E1),
+    this.color = AppTheme.strongBorder,
     this.strokeWidth = 1.5,
     this.dash = 6,
     this.gap = 4,

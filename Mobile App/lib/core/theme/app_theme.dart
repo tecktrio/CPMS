@@ -1,37 +1,36 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
+  static const double pageHorizontalPadding = 16;
+  static const double pageMaxWidth = 1120;
+
   static const Color brandGreenDark = Color(0xFF0E3820);
   static const Color brandGreen = Color(0xFF104D2A);
   static const Color brandGreenLight = Color(0xFF168447);
   static const Color brandGreenBg = Color(0xFFE7F5EB);
   static const Color brandGreenBorder = Color(0xFFA9E5BC);
 
-  // Legacy compatibility aliases
-  static const Color darkGreen = brandGreenDark;
-  static const Color primaryTeal = brandGreenDark;
-  static const Color primaryLight = brandGreen;
-  static const Color accentGreen = brandGreen;
-  static const Color accentCyan = brandGreen;
-  static const Color coldBlue = Color(0xFF0284C7);
-  static const Color coldSurface = brandGreenBg;
-  static const Color alertAmber = Color(0xFFD97706);
-  static const Color dangerRed = Color(0xFFDC2626);
-  static const Color successGreen = Color(0xFF126233);
+  // Neutral controls keep color available for workflow and alert states.
+  static const ink = Colors.black;
+  static const secondaryInk = Color(0xff545454);
+  static const muted = Color(0xff707070);
+  static const softSurface = Color(0xfff3f3f3);
+  static const workspaceCanvas = Colors.white;
+  static const workspaceBorder = Color(0xffe2e2e2);
+  static const strongBorder = Color(0xffbdbdbd);
+  static const alertAmber = Color(0xffb45309);
+  static const dangerRed = Color(0xffdc2626);
+  static const successGreen = Color(0xff075e38);
 
-  static const Color workspaceCanvas = Color(0xFFF5F8F6);
-  static const Color workspaceBorder = Color(0xFFDFE8E2);
-
-  static const Color adminCanvas = Color(0xFFF2F6F5);
-  static const Color adminInk = brandGreen;
-  static const Color adminTint = brandGreenBg;
-  static const Color adminPeople = brandGreen;
-  static const Color adminPeopleTint = brandGreenBg;
-
-  static const Color adminStorage = brandGreen;
-  static const Color adminStorageTint = brandGreenBg;
-  static const Color adminItems = brandGreen;
-  static const Color adminItemsTint = brandGreenBg;
+  static const adminCanvas = workspaceCanvas;
+  static const adminInk = ink;
+  static const adminTint = softSurface;
+  static const adminPeople = ink;
+  static const adminPeopleTint = softSurface;
+  static const adminStorage = ink;
+  static const adminStorageTint = softSurface;
+  static const adminItems = ink;
+  static const adminItemsTint = softSurface;
 
   static ThemeData get lightTheme {
     return ThemeData(
@@ -43,15 +42,72 @@ class AppTheme {
         },
       ),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: brandGreen,
-        primary: brandGreen,
+        seedColor: ink,
+        primary: ink,
+        primaryContainer: softSurface,
+        onPrimaryContainer: ink,
+        onSurface: ink,
+        onSurfaceVariant: secondaryInk,
+        surfaceContainerLowest: Colors.white,
+        surfaceContainerLow: softSurface,
+        surfaceContainer: softSurface,
+        surfaceContainerHigh: softSurface,
+        surfaceContainerHighest: workspaceBorder,
+        outline: muted,
+        outlineVariant: workspaceBorder,
+        surfaceTint: Colors.transparent,
         onPrimary: Colors.white,
-        secondary: brandGreen,
+        secondary: ink,
         onSecondary: Colors.white,
-        secondaryContainer: brandGreenBg,
-        onSecondaryContainer: brandGreenDark,
+        secondaryContainer: softSurface,
+        onSecondaryContainer: ink,
         surface: Colors.white,
         error: dangerRed,
+      ),
+      textTheme: const TextTheme(
+        headlineSmall: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.7,
+          color: ink,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+          color: ink,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+        titleSmall: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: ink,
+        selectedColor: ink,
+        selectedTileColor: softSurface,
+        titleTextStyle: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+        subtitleTextStyle: TextStyle(fontSize: 14, color: secondaryInk),
+      ),
+      chipTheme: const ChipThemeData(
+        backgroundColor: softSurface,
+        selectedColor: workspaceBorder,
+        side: BorderSide.none,
+        shape: StadiumBorder(),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       scaffoldBackgroundColor: workspaceCanvas,
       dividerTheme: const DividerThemeData(color: workspaceBorder, space: 1),
@@ -63,7 +119,7 @@ class AppTheme {
         constraints: const BoxConstraints(maxWidth: 520),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         titleTextStyle: const TextStyle(
-          color: Color(0xFF182921),
+          color: ink,
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
@@ -79,30 +135,28 @@ class AppTheme {
         style: FilledButton.styleFrom(
           // Filled and tonal buttons share this theme. Their colors come
           // from the matching foreground and background in the color scheme.
-          disabledBackgroundColor: const Color(0xFFE2E8F0),
-          disabledForegroundColor: const Color(0xFF475569),
+          disabledBackgroundColor: workspaceBorder,
+          disabledForegroundColor: secondaryInk,
           minimumSize: const Size(0, 44),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: brandGreen,
+          foregroundColor: ink,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: brandGreen,
-        selectionColor: brandGreenBorder,
-        selectionHandleColor: brandGreen,
+        cursorColor: ink,
+        selectionColor: workspaceBorder,
+        selectionHandleColor: ink,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: brandGreen,
-      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return brandGreen;
+          if (states.contains(WidgetState.selected)) return ink;
           return null;
         }),
       ),
@@ -112,20 +166,17 @@ class AppTheme {
           return null;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return brandGreen;
+          if (states.contains(WidgetState.selected)) return ink;
           return null;
         }),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return brandGreen;
+          if (states.contains(WidgetState.selected)) return ink;
           return null;
         }),
       ),
-      tabBarTheme: const TabBarThemeData(
-        labelColor: brandGreen,
-        indicatorColor: brandGreen,
-      ),
+      tabBarTheme: const TabBarThemeData(labelColor: ink, indicatorColor: ink),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -138,15 +189,15 @@ class AppTheme {
         iconTheme: IconThemeData(color: Colors.black),
         titleTextStyle: TextStyle(
           color: Colors.black,
-          fontSize: 18,
+          fontSize: 20,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.2,
+          letterSpacing: -0.5,
         ),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: brandGreen,
+        backgroundColor: ink,
         foregroundColor: Colors.white,
-        elevation: 2,
+        elevation: 0,
         shape: StadiumBorder(), // Oval / Pill shaped
       ),
       cardTheme: CardThemeData(
@@ -160,49 +211,49 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        fillColor: softSurface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         hintStyle: const TextStyle(
-          color: Color(0xFF68766E),
+          color: secondaryInk,
           fontSize: 14,
           fontWeight: FontWeight.w400,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-          borderSide: BorderSide(color: brandGreen, width: 1.5),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderSide: BorderSide(color: ink, width: 1.5),
         ),
         errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
+          borderRadius: BorderRadius.all(Radius.circular(14)),
           borderSide: BorderSide(color: dangerRed),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: brandGreen,
+          backgroundColor: ink,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFFE2E8F0),
-          disabledForegroundColor: const Color(0xFF475569),
+          disabledBackgroundColor: workspaceBorder,
+          disabledForegroundColor: secondaryInk,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const StadiumBorder(), // Fully oval / stadium pill shape
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: brandGreen,
-          side: const BorderSide(color: brandGreen, width: 1.5),
+          foregroundColor: ink,
+          side: const BorderSide(color: ink, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: const StadiumBorder(), // Fully oval / stadium pill shape
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -226,4 +277,3 @@ class _NoTransitionsBuilder extends PageTransitionsBuilder {
     return child;
   }
 }
-

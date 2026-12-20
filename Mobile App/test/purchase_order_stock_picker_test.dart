@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'dart:async';
 
 import 'package:cpms_mobile/core/network/api_client.dart';
@@ -100,8 +101,8 @@ void main() {
         widget.decoration?.hintText == 'Search item title or specification to add...');
     await tester.ensureVisible(search);
     await tester.enterText(search, 'test');
-    await tester.pumpAndSettle();
-    expect(find.text('Checking store room stock…'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byWidgetPredicate((w) => w is CpmsSkeleton && w.label == 'Loading store room stock'), findsOneWidget);
     expect(find.text('No stock in store rooms (0)'), findsNothing);
 
     api.rooms.complete([

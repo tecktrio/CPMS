@@ -1,10 +1,10 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/success_screen.dart';
 import 'manage_item_categories_modal.dart';
 import 'manage_packaging_materials_modal.dart';
 
@@ -108,13 +108,6 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     setState(() => _isSubmitting = false);
 
     if (success) {
-      await showSuccessScreen(
-        context,
-        title: 'Item added',
-        message: 'Item "$finalItemName" was added successfully.',
-        returnLabel: 'Return to items',
-      );
-      if (!mounted) return;
       Navigator.pop(context);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -149,10 +142,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandGreen.withValues(alpha: 0.1),
+                        color: AppTheme.ink.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.add_box, color: AppTheme.brandGreen),
+                      child: const Icon(Icons.add_box, color: AppTheme.ink),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -200,7 +193,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                       ),
                     ),
                     Consumer<TenantProvider>(
@@ -217,7 +210,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                             ),
                           ),
@@ -229,7 +222,8 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 const SizedBox(height: 4),
                 Consumer<InventoryProvider>(
                   builder: (context, inventory, _) {
-                    final categoryOptions = <Map<String, String>>[];
+                    if (inventory.isLoadingItemCategories) return const CpmsSkeleton(height: 46);
+                  final categoryOptions = <Map<String, String>>[];
                     if (inventory.itemCategories.isNotEmpty) {
                       for (final c in inventory.itemCategories) {
                         categoryOptions.add({'code': c.code, 'label': c.label});
@@ -291,7 +285,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                       ),
                     ),
                     Consumer<TenantProvider>(
@@ -309,7 +303,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandGreen,
+                                color: AppTheme.ink,
                               ),
                             ),
                           ),
@@ -321,7 +315,8 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 const SizedBox(height: 4),
                 Consumer<InventoryProvider>(
                   builder: (context, inventory, _) {
-                    final materialOptions = <String>[];
+                    if (inventory.isLoadingPackagingMaterials) return const CpmsSkeleton(height: 46);
+                  final materialOptions = <String>[];
                     if (inventory.packagingMaterials.isNotEmpty) {
                       for (final m in inventory.packagingMaterials) {
                         if (!materialOptions.contains(m.name)) {
@@ -469,7 +464,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 const SizedBox(height: 14),
 
                 // Default Cold Store Room
-                DropdownButtonFormField<String>(
+                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(height: 48) else DropdownButtonFormField<String>(
                   initialValue: _selectedStoreRoomId,
                   decoration: const InputDecoration(
                     labelText: 'Default Cold Store Room *',
@@ -503,14 +498,14 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 const SizedBox(height: 24),
 
                 // Actions
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                Wrap(
+                  runSpacing: 8, alignment: WrapAlignment.end,
                   children: [
                     TextButton(
                       onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 12),
+
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.adminItems,

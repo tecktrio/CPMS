@@ -1,10 +1,11 @@
+import 'pending_reads.dart';
 import 'package:flutter/foundation.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/production_assignment_model.dart';
 import '../models/qc_report_model.dart';
 
-class ProductionProvider extends ChangeNotifier {
+class ProductionProvider extends ChangeNotifier with PendingReads {
   final ApiClient apiClient;
 
   List<ProductionAssignmentModel> _myAssignments = [];
@@ -34,7 +35,9 @@ class ProductionProvider extends ChangeNotifier {
         .toList();
   }
 
-  Future<void> loadAllAssignments() async {
+  bool get isLoadingAllAssignments => isPending('AllAssignments') && _allAssignments.isEmpty;
+
+  Future<void> loadAllAssignments() => trackRead('AllAssignments', () async {
     try {
       await apiClient.loadPage(
         ApiConstants.productionAssignments,
@@ -61,7 +64,7 @@ class ProductionProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error loading all assignments: $e');
     }
-  }
+  });
 
   Future<void> loadMyAssignments() async {
     _isLoading = _myAssignments.isEmpty;
@@ -101,7 +104,9 @@ class ProductionProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadAssignmentsByPo(String poId) async {
+  bool isLoadingAssignmentsByPo(String poId) => isPending('assignments/$poId') && !_poAssignments.any((a) => a.poId == poId);
+
+  Future<void> loadAssignmentsByPo(String poId) => trackRead('assignments/$poId', () async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -137,7 +142,7 @@ class ProductionProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
-  }
+  });
 
   Future<bool> createAssignment({
     required String poId,

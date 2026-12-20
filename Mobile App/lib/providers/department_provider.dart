@@ -1,3 +1,4 @@
+import 'pending_reads.dart';
 import 'package:flutter/material.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
@@ -107,7 +108,7 @@ class GlobalUserSuggestion {
   }
 }
 
-class DepartmentProvider extends ChangeNotifier {
+class DepartmentProvider extends ChangeNotifier with PendingReads {
   final ApiClient apiClient;
 
   List<SystemPermissionModel> _systemPermissions = [];
@@ -126,7 +127,9 @@ class DepartmentProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadSystemPermissions() async {
+  bool get isLoadingSystemPermissions => isPending('SystemPermissions') && _systemPermissions.isEmpty;
+
+  Future<void> loadSystemPermissions() => trackRead('SystemPermissions', () async {
     _setLoading(_systemPermissions.isEmpty);
     try {
       await apiClient.loadPage(
@@ -156,7 +159,7 @@ class DepartmentProvider extends ChangeNotifier {
     } finally {
       if (_isLoading) _setLoading(false);
     }
-  }
+  });
 
   Future<bool> createDepartment({
     required String departmentName,
@@ -217,7 +220,9 @@ class DepartmentProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadTenantUsers() async {
+  bool get isLoadingTenantUsers => isPending('TenantUsers') && _tenantUsers.isEmpty;
+
+  Future<void> loadTenantUsers() => trackRead('TenantUsers', () async {
     _setLoading(_tenantUsers.isEmpty);
     try {
       await apiClient.loadPage(
@@ -246,7 +251,7 @@ class DepartmentProvider extends ChangeNotifier {
       _errorMessage = e.toString();
       _setLoading(false);
     }
-  }
+  });
 
   void clear() {
     _tenantUsers = [];
@@ -264,10 +269,8 @@ class DepartmentProvider extends ChangeNotifier {
   }) async {
     final encodedQuery = Uri.encodeComponent(query.trim());
     final page = offset == 0 ? '' : '&offset=$offset';
-    final result = await apiClient.runInBackground(
-      () => apiClient.get(
+    final result = await apiClient.get(
         '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
-      ),
     );
     return (result as List)
         .map((item) => GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))

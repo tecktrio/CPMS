@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/qc_daily_report_provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/purchase_order_provider.dart';
@@ -30,7 +31,7 @@ import '../store_rooms/store_rooms_list_screen.dart';
 import '../../utils/app_update_helper.dart';
 import '../../widgets/cpms_bottom_nav_bar.dart';
 import '../../widgets/cpms_search_bar.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -109,6 +110,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       final dept = context.read<DepartmentProvider>();
       final orders = context.read<PurchaseOrderProvider>();
       final contacts = context.read<EmergencyContactsProvider>();
+      final daily = context.read<QcDailyReportProvider?>();
       Future<void> load() async {
         if (!background) await tenant.loadTenantPermissions();
         if (!mounted) return;
@@ -126,15 +128,13 @@ class _DashboardScreenState extends State<DashboardScreen>
           if (!background &&
               DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.sales)
             orders.loadPurchaseOrders(),
+          if (!background && daily != null && DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.quality)
+            daily.loadDailyReports(DateTime.now().toIso8601String().substring(0, 10)),
           if (!background && _showEmergencyContacts) contacts.loadContacts(),
         ]);
       }
 
-      if (background) {
-        await tenant.apiClient.runInBackground(load);
-      } else {
-        await load();
-      }
+      await load();
     } finally {
       _refreshingData = false;
     }
@@ -180,7 +180,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Profile picture updated successfully!'),
-              backgroundColor: AppTheme.brandGreen,
+              backgroundColor: AppTheme.ink,
             ),
           );
         } else {
@@ -234,7 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             children: [
                               CircleAvatar(
                                 radius: 32,
-                                backgroundColor: const Color(0xFF1E293B),
+                                backgroundColor: AppTheme.ink,
                                 backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
                                 child: avatarUrl == null
                                     ? Text(
@@ -254,7 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 child: Container(
                                   padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white, width: 2),
                                   ),
@@ -276,7 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.brandGreen,
+                              color: AppTheme.ink,
                             ),
                           ),
                         ),
@@ -289,7 +289,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         Text(
                           currentUser?.emailAddress ?? '',
                           style: const TextStyle(
-                              fontSize: 13, color: Color(0xFF64748B)),
+                              fontSize: 13, color: AppTheme.secondaryInk),
                         ),
                       ],
                     );
@@ -373,9 +373,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Items &\nProducts',
         subtitle: 'Catalog & Stock Management',
         icon: Icons.view_in_ar_rounded,
-        iconColor: AppTheme.brandGreen,
-        bgColor: AppTheme.brandGreenBg,
-        borderColor: AppTheme.brandGreenBorder,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
         isPermitted: hasItemAccess,
         onTap: () {
           Navigator.push(
@@ -388,9 +388,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Store\nRooms',
         subtitle: 'Storage & Sections',
         icon: Icons.home_outlined,
-        iconColor: AppTheme.brandGreen,
-        bgColor: AppTheme.brandGreenBg,
-        borderColor: AppTheme.brandGreenBorder,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
         isPermitted: hasStoreRoomAccess,
         onTap: () {
           Navigator.push(
@@ -403,9 +403,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Purchase\nOrders',
         subtitle: 'Orders & Shipment Planning',
         icon: Icons.receipt_long_outlined,
-        iconColor: AppTheme.brandGreen,
-        bgColor: AppTheme.brandGreenBg,
-        borderColor: AppTheme.brandGreenBorder,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
         isPermitted: hasPoAccess,
         onTap: () {
           Navigator.push(
@@ -419,9 +419,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Production\nLines',
         subtitle: 'Supervisors & Line Completion',
         icon: Icons.output_rounded,
-        iconColor: AppTheme.brandGreen,
-        bgColor: AppTheme.brandGreenBg,
-        borderColor: AppTheme.brandGreenBorder,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
         isPermitted: hasProductionAccess,
         onTap: () {
           Navigator.push(
@@ -435,9 +435,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         title: 'Users &\nDepts',
         subtitle: 'Staff, Structure & RBAC',
         icon: Icons.people_outline_rounded,
-        iconColor: AppTheme.brandGreen,
-        bgColor: AppTheme.brandGreenBg,
-        borderColor: AppTheme.brandGreenBorder,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
         isPermitted: hasDeptAccess || hasUserAccess,
         onTap: () {
           Navigator.push(
@@ -451,14 +451,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     final allowedModules = modules.where((m) => m.isPermitted).toList();
 
-    if ((!tenant.hasLoadedPermissions || tenant.isLoading) && !isAdmin && allowedModules.isEmpty) {
-      return const Scaffold(body: CpmsLoadingView());
-    }
-
     final tenantDisplayName = activeTenant != null && activeTenant.companyName.isNotEmpty
         ? activeTenant.companyName.toLowerCase()
         : 'organization';
-    final horizontalPadding = isWide ? 28.0 : 16.0;
+    const horizontalPadding = AppTheme.pageHorizontalPadding;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -495,7 +491,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         if (activeNavIndex == 0)
                           Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1100),
+                              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
                               child: Padding(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: horizontalPadding,
@@ -519,7 +515,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              color: workspace?.color ?? const Color(0xFF64748B),
+                                              color: workspace?.color ?? AppTheme.secondaryInk,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -536,7 +532,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         children: [
                                           CircleAvatar(
                                             radius: 20,
-                                            backgroundColor: const Color(0xFFE2E8F0),
+                                            backgroundColor: AppTheme.workspaceBorder,
                                             backgroundImage: userAvatarUrl != null
                                                 ? NetworkImage(userAvatarUrl)
                                                 : null,
@@ -544,7 +540,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                                 ? Text(
                                                     userInitial,
                                                     style: const TextStyle(
-                                                      color: Color(0xFF334155),
+                                                      color: AppTheme.ink,
                                                       fontWeight: FontWeight.w800,
                                                       fontSize: 15,
                                                     ),
@@ -656,15 +652,24 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
 
     // Default: Modules Operations Tab (Tab 2)
-    if ((tenant.isLoading || !tenant.hasLoadedPermissions) && allowedModules.isEmpty) {
-      return const CpmsLoadingView();
+    if (!tenant.hasLoadedPermissions && !tenant.isTenantAdmin && allowedModules.isEmpty) {
+      return ListView(
+        padding: EdgeInsets.all(horizontalPadding),
+        children: [
+          Text(tenant.activeTenant?.companyName ?? 'Home', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 20),
+          SignageEmbedBanner(isWide: isWide),
+          const SizedBox(height: 20),
+          const SkeletonRows(),
+        ],
+      );
     }
     return RefreshIndicator(
-      color: const Color(0xFF045940),
+      color: AppTheme.ink,
       onRefresh: _loadInitialData,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
@@ -682,7 +687,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: isWide ? 26 : 20,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
+                  color: AppTheme.ink,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -691,7 +696,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 'modules that your account have access in this tenant',
                 style: TextStyle(
                   fontSize: isWide ? 13.5 : 12,
-                  color: const Color(0xFF64748B),
+                  color: AppTheme.secondaryInk,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -702,9 +707,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: Column(
                     children: [
@@ -713,7 +718,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           'No operational modules permitted for your current department scope.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF64748B),
+                            color: AppTheme.secondaryInk,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -727,9 +732,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         icon: const Icon(Icons.refresh_rounded, size: 16),
                         label: const Text('Refresh Permissions', style: TextStyle(fontSize: 12)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.brandGreen,
+                          foregroundColor: AppTheme.ink,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: const BorderSide(color: AppTheme.strongBorder),
                         ),
                       ),
                     ],
@@ -812,7 +817,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1100),
+        constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
         child: Column(
           children: [
             // Search Input Field
@@ -857,7 +862,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ),
 
-            const Divider(height: 12, color: Color(0xFFF1F5F9)),
+            const Divider(height: 12, color: AppTheme.softSurface),
 
             // Search Results List
             Expanded(
@@ -883,7 +888,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         : 'No matching results found for "$query".',
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                        color: Color(0xFF64748B), fontSize: 14),
+                                        color: AppTheme.secondaryInk, fontSize: 14),
                                   ),
                                 ],
                               ),
@@ -988,7 +993,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           fontSize: 12,
           fontWeight: FontWeight.w800,
           letterSpacing: 1.0,
-          color: Color(0xFF64748B),
+          color: AppTheme.secondaryInk,
         ),
       ),
     );
@@ -1015,7 +1020,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1026,15 +1031,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ? Image.network(
                         resolvedUrl,
                         width: 44,
+                        frameBuilder: CpmsSkeleton.imageFrame(44),
                         height: 44,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Container(
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppTheme.softSurface,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppTheme.workspaceBorder),
                           ),
                           child: Icon(leadingIcon, size: 22, color: Colors.black),
                         ),
@@ -1043,9 +1049,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: AppTheme.softSurface,
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppTheme.workspaceBorder),
                         ),
                         child: Icon(leadingIcon, size: 22, color: Colors.black),
                       ),
@@ -1069,7 +1075,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         subtitleLine1,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppTheme.secondaryInk,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -1080,7 +1086,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         subtitleLine2,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF94A3B8),
+                          color: AppTheme.muted,
                         ),
                       ),
                     ],
@@ -1088,7 +1094,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1096,14 +1102,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: AppTheme.secondaryInk,
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 20, color: Color(0xFF94A3B8)),
+              const Icon(Icons.chevron_right, size: 20, color: AppTheme.muted),
             ],
           ),
         ),
@@ -1130,7 +1136,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF475569),
+          color: AppTheme.secondaryInk,
         ),
       ),
     );
@@ -1150,16 +1156,16 @@ class _DashboardScreenState extends State<DashboardScreen>
       style: const TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: Color(0xFF0F172A),
+        color: AppTheme.ink,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+        hintStyle: const TextStyle(color: AppTheme.muted, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
         ),
-        fillColor: Colors.white,
+        fillColor: AppTheme.softSurface,
         filled: true,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(wide ? 8 : 4),
@@ -1167,7 +1173,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(wide ? 8 : 4),
-          borderSide: const BorderSide(color: AppTheme.brandGreen, width: 1.5),
+          borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
         ),
       ),
     );
@@ -1230,7 +1236,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             children: [
               CircleAvatar(
                 radius: wide ? 39 : 36,
-                backgroundColor: const Color(0xFF1E293B),
+                backgroundColor: AppTheme.ink,
                 backgroundImage: userAvatarUrl != null
                     ? NetworkImage(userAvatarUrl)
                     : null,
@@ -1285,7 +1291,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                 ),
               ],
@@ -1298,7 +1304,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     _settingsProfileTag(
                       Icons.business_center_outlined,
                       orgName,
-                      const Color(0xFF334155),
+                      AppTheme.ink,
                     ),
                     _settingsProfileTag(
                       Icons.people_outline,
@@ -1315,7 +1321,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     const Icon(
                       Icons.business_rounded,
                       size: 14,
-                      color: Color(0xFF475569),
+                      color: AppTheme.secondaryInk,
                     ),
                     const SizedBox(width: 5),
                     Expanded(
@@ -1326,7 +1332,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
+                          color: AppTheme.ink,
                         ),
                       ),
                     ),
@@ -1366,7 +1372,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     vertical: 2.5,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -1375,7 +1381,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       fontSize: 9.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
-                      color: Color(0xFF475569),
+                      color: AppTheme.secondaryInk,
                     ),
                   ),
                 ),
@@ -1391,7 +1397,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       children: [
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFF1F5F9),
+            backgroundColor: AppTheme.softSurface,
             foregroundColor: Colors.black,
             elevation: 0,
             side: wide ? BorderSide(color: panelBorder) : null,
@@ -1409,8 +1415,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFF1F5F9),
-            foregroundColor: const Color(0xFF475569),
+            backgroundColor: AppTheme.softSurface,
+            foregroundColor: AppTheme.secondaryInk,
             elevation: 0,
             side: wide ? BorderSide(color: panelBorder) : null,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -1428,7 +1434,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ? 'Profile picture removed and deleted from S3.'
                         : 'Failed to remove profile picture.',
                   ),
-                  backgroundColor: ok ? AppTheme.brandGreen : Colors.red,
+                  backgroundColor: ok ? AppTheme.ink : Colors.red,
                 ),
               );
             }
@@ -1448,7 +1454,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           style: TextStyle(
             fontSize: wide ? 34 : 26,
             fontWeight: FontWeight.w900,
-            color: const Color(0xFF0F172A),
+            color: AppTheme.ink,
             letterSpacing: -0.6,
           ),
         ),
@@ -1457,7 +1463,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           'Manage profile, credentials, and app preferences',
           style: TextStyle(
             fontSize: wide ? 15 : 13,
-            color: const Color(0xFF637694),
+            color: AppTheme.secondaryInk,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -1527,7 +1533,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
-              color: Color(0xFF64748B),
+              color: AppTheme.secondaryInk,
             ),
           ),
           if (!wide)
@@ -1543,7 +1549,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.brandGreen,
+                  color: AppTheme.ink,
                 ),
               ),
             ),
@@ -1595,7 +1601,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(wide ? 8 : 4),
                 border: Border.all(
-                  color: wide ? panelBorder : const Color(0xFFCBD5E1),
+                  color: wide ? panelBorder : AppTheme.strongBorder,
                 ),
               ),
               child: DropdownButtonHideUnderline(
@@ -1604,12 +1610,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   isExpanded: true,
                   icon: const Icon(
                     Icons.keyboard_arrow_down,
-                    color: Color(0xFF475569),
+                    color: AppTheme.secondaryInk,
                   ),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                   items: const [
                     DropdownMenuItem(
@@ -1659,7 +1665,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               height: wide ? 44 : 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandGreen,
+                  backgroundColor: AppTheme.ink,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -1704,7 +1710,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                           'Update failed'),
                               ),
                               backgroundColor: ok
-                                  ? AppTheme.brandGreen
+                                  ? AppTheme.ink
                                   : Colors.red.shade700,
                             ),
                           );
@@ -1769,7 +1775,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       height: 44,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -1793,18 +1799,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
         ),
         const SizedBox(height: 4),
         Text(
           help,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF8598B5)),
+          style: const TextStyle(fontSize: 12, color: AppTheme.muted),
         ),
       ],
     );
@@ -1816,7 +1822,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           fontSize: 13,
           fontWeight: FontWeight.w800,
           letterSpacing: .85,
-          color: Color(0xFF475569),
+          color: AppTheme.secondaryInk,
         ),
       ),
       const SizedBox(height: 28),
@@ -1857,13 +1863,13 @@ class _DashboardScreenState extends State<DashboardScreen>
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF0F172A),
+                color: AppTheme.ink,
               ),
             ),
             const SizedBox(height: 3),
             Text(
               'Installed Version: v${AppUpdateHelper.appVersion} (Build ${AppUpdateHelper.buildNumber})',
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+              style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
             ),
             const SizedBox(height: 16),
             updateButton,
@@ -1874,7 +1880,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       const Center(
         child: Text(
           'Developed by Bigburry Hypersystems',
-          style: TextStyle(fontSize: 11, color: Color(0xFF8598B5)),
+          style: TextStyle(fontSize: 11, color: AppTheme.muted),
         ),
       ),
     ];
@@ -1883,7 +1889,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       // CORPORATE CREDENTIALS Section
       Row(
         children: const [
-          Icon(Icons.lock_outline, size: 14, color: Color(0xFF64748B)),
+          Icon(Icons.lock_outline, size: 14, color: AppTheme.secondaryInk),
           SizedBox(width: 6),
           Text(
             'CORPORATE CREDENTIALS',
@@ -1891,7 +1897,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
-              color: Color(0xFF64748B),
+              color: AppTheme.secondaryInk,
             ),
           ),
         ],
@@ -1913,9 +1919,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppTheme.softSurface,
                 borderRadius: BorderRadius.circular(wide ? 8 : 4),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1923,7 +1929,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   Icon(
                     Icons.verified_user_outlined,
                     size: 18,
-                    color: Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                   SizedBox(width: 10),
                   Expanded(
@@ -1931,7 +1937,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       'Managed by your organization administrator. These security values cannot be modified directly.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: AppTheme.secondaryInk,
                         fontWeight: FontWeight.w500,
                         height: 1.4,
                       ),
@@ -1953,7 +1959,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    color: AppTheme.secondaryInk,
                   ),
                 ),
                 Text(
@@ -1961,7 +1967,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
+                    color: AppTheme.secondaryInk,
                   ),
                 ),
               ],
@@ -1971,9 +1977,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppTheme.softSurface,
                 borderRadius: BorderRadius.circular(wide ? 8 : 4),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
                 children: [
@@ -1983,14 +1989,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
                   const Icon(
                     Icons.lock_outline,
                     size: 18,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                   ),
                 ],
               ),
@@ -2000,7 +2006,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               'Contact IT administrator to update corporate address',
               style: TextStyle(
                 fontSize: 11,
-                color: Color(0xFF94A3B8),
+                color: AppTheme.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -2012,7 +2018,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF475569),
+                color: AppTheme.secondaryInk,
               ),
             ),
             const SizedBox(height: 6),
@@ -2020,9 +2026,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppTheme.softSurface,
                 borderRadius: BorderRadius.circular(wide ? 8 : 4),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
                 children: [
@@ -2034,14 +2040,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
+                        color: AppTheme.ink,
                       ),
                     ),
                   ),
                   const Icon(
                     Icons.badge_outlined,
                     size: 18,
-                    color: Color(0xFF94A3B8),
+                    color: AppTheme.muted,
                   ),
                 ],
               ),
@@ -2051,7 +2057,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               'Designations are strictly tied to enterprise access control (RBAC)',
               style: TextStyle(
                 fontSize: 11,
-                color: Color(0xFF94A3B8),
+                color: AppTheme.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -2066,7 +2072,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           Icon(
             Icons.system_update_alt_outlined,
             size: 14,
-            color: Color(0xFF64748B),
+            color: AppTheme.secondaryInk,
           ),
           SizedBox(width: 6),
           Text(
@@ -2075,7 +2081,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.8,
-              color: Color(0xFF64748B),
+              color: AppTheme.secondaryInk,
             ),
           ),
         ],
@@ -2099,7 +2105,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppTheme.softSurface,
                     borderRadius: BorderRadius.circular(wide ? 8 : 4),
                   ),
                   child: const Icon(
@@ -2118,14 +2124,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.ink,
                         ),
                       ),
                       Text(
                         'Installed Version: v${AppUpdateHelper.appVersion} (Build ${AppUpdateHelper.buildNumber})',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppTheme.secondaryInk,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -2139,7 +2145,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               'Stay up to date with the latest features, security patches, and performance improvements.',
               style: TextStyle(
                 fontSize: 12,
-                color: Color(0xFF64748B),
+                color: AppTheme.secondaryInk,
                 height: 1.4,
               ),
             ),
@@ -2162,7 +2168,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF94A3B8),
+                color: AppTheme.muted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -2172,7 +2178,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF94A3B8),
+                color: AppTheme.muted,
               ),
             ),
           ],
@@ -2305,7 +2311,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: isWide ? 13.5 : 11.0,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E293B),
+                  color: AppTheme.ink,
                   letterSpacing: -0.2,
                   height: 1.25,
                 ),
@@ -2343,7 +2349,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     style: TextStyle(
                       fontSize: isWide ? 22 : 18,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F172A),
+                      color: AppTheme.ink,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -2354,7 +2360,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: isWide ? 13.5 : 12,
-                      color: const Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -2374,7 +2380,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   color: const Color(0xFFDCF5E7),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: AppTheme.brandGreenBorder,
+                    color: AppTheme.workspaceBorder,
                     width: 1.2,
                   ),
                 ),
@@ -2405,20 +2411,20 @@ class _DashboardScreenState extends State<DashboardScreen>
 
         // Contact Cards List
         if (emergencyProvider.isLoading && contacts.isEmpty)
-          const CpmsLoadingView()
+          const SkeletonRows()
         else if (contacts.isEmpty)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppTheme.softSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.info_outline,
-                  color: Color(0xFF64748B),
+                  color: AppTheme.secondaryInk,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -2428,7 +2434,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ? 'No emergency contacts added yet. Tap "Update" above to configure hotlines.'
                         : 'No emergency contacts configured for this organization.',
                     style:
-                        const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                   ),
                 ),
               ],
@@ -2442,7 +2448,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             separatorBuilder: (context, index) => const Divider(
               height: 28,
               thickness: 1,
-              color: Color(0xFFF1F5F9),
+              color: AppTheme.softSurface,
             ),
             itemBuilder: (context, index) => _buildEmergencyContactCardFromModel(
               contacts[index],
@@ -2465,18 +2471,18 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 'safety':
         icon = Icons.verified_user_outlined;
         iconColor = AppTheme.successGreen;
-        bgColor = AppTheme.brandGreenBg;
+        bgColor = AppTheme.softSurface;
         break;
       case 'medical':
         icon = Icons.medical_services_outlined;
-        iconColor = const Color(0xFF2563EB);
-        bgColor = const Color(0xFFEFF6FF);
+        iconColor = AppTheme.ink;
+        bgColor = AppTheme.softSurface;
         break;
       case 'general':
       case 'phone':
         icon = Icons.support_agent_rounded;
-        iconColor = AppTheme.brandGreen;
-        bgColor = const Color(0xFFE7F5EE);
+        iconColor = AppTheme.ink;
+        bgColor = AppTheme.softSurface;
         break;
       case 'security':
       case 'warning':
@@ -2518,7 +2524,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   style: TextStyle(
                     fontSize: isWide ? 15.0 : 13.5,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0F172A),
+                    color: AppTheme.ink,
                   ),
                 ),
                 if (item.subtitle.isNotEmpty) ...[
@@ -2527,7 +2533,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     item.subtitle,
                     style: TextStyle(
                       fontSize: isWide ? 13 : 11.5,
-                      color: const Color(0xFF64748B),
+                      color: AppTheme.secondaryInk,
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -2540,7 +2546,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     style: TextStyle(
                       fontSize: isWide ? 13.5 : 12.0,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0F172A),
+                      color: AppTheme.ink,
                     ),
                   ),
                 ),
@@ -2556,7 +2562,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               width: isWide ? 44 : 38,
               height: isWide ? 44 : 38,
               decoration: const BoxDecoration(
-                color: AppTheme.brandGreenDark,
+                color: AppTheme.ink,
                 shape: BoxShape.circle,
               ),
               child: Icon(

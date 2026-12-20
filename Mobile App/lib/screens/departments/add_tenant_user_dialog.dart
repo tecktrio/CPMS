@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import '../../core/theme/app_theme.dart';
 import 'available_staff_picker.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                 ? 'Staff department assignments updated!'
                 : 'User $displayName added to organization departments!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
     } else {
@@ -115,12 +116,12 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTheme.brandGreen.withValues(alpha: 0.1),
+                        color: AppTheme.ink.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         isEditing ? Icons.manage_accounts : Icons.person_add,
-                        color: AppTheme.brandGreen,
+                        color: AppTheme.ink,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -134,7 +135,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                           ),
                           const Text(
                             'Assign user to one or more organization departments.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                            style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
                           ),
                         ],
                       ),
@@ -148,15 +149,15 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Row(
                       children: [
                         CircleAvatar(
                           radius: 16,
-                          backgroundColor: AppTheme.brandGreen,
+                          backgroundColor: AppTheme.ink,
                           child: Text(
                             (widget.existingUser!.fullName.isNotEmpty
                                     ? widget.existingUser!.fullName[0]
@@ -191,7 +192,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                     : widget.existingUser!.emailAddress,
                                 style: const TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF64748B),
+                                  color: AppTheme.secondaryInk,
                                 ),
                               ),
                             ],
@@ -222,7 +223,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandGreen,
+                        color: AppTheme.ink,
                       ),
                     ),
                   ],
@@ -231,7 +232,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
 
                 // Departments Radio List
                 Expanded(
-                  child: departments.isEmpty
+                  child: tenant.isLoadingDepartments && departments.isEmpty ? const SkeletonRows(count: 2) : departments.isEmpty
                       ? Center(
                           child: Text(
                             'No departments created yet. Create a department first!',
@@ -241,7 +242,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                         )
                       : Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppTheme.workspaceBorder),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: ListView.separated(
@@ -271,14 +272,14 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                               style: TextStyle(
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 13,
-                                                color: isChecked ? AppTheme.brandGreen : Colors.black,
+                                                color: isChecked ? AppTheme.ink : AppTheme.ink,
                                               ),
                                             ),
                                             Text(
                                               d.description.isNotEmpty
                                                   ? d.description
                                                   : '${d.permissionIds.length} permissions granted',
-                                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                              style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
                                             ),
                                           ],
                                         ),
@@ -287,10 +288,10 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                         width: 18,
                                         height: 18,
                                         decoration: BoxDecoration(
-                                          color: isChecked ? AppTheme.brandGreen : Colors.white,
+                                          color: isChecked ? AppTheme.ink : Colors.white,
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: isChecked ? AppTheme.brandGreen : const Color(0xFFCBD5E1),
+                                            color: isChecked ? AppTheme.ink : AppTheme.strongBorder,
                                             width: 1.5,
                                           ),
                                         ),
@@ -320,7 +321,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                     const SizedBox(width: 12),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandGreen,
+                        backgroundColor: AppTheme.ink,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       ),

@@ -1,6 +1,6 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
-import '../../widgets/cpms_loading_page.dart';
+import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +31,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 22),
+          icon: const Icon(Icons.arrow_back, color: AppTheme.ink, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -40,7 +40,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
+            color: AppTheme.ink,
           ),
         ),
         actions: [
@@ -53,16 +53,14 @@ class ManageEmergencyContactsModal extends StatelessWidget {
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandGreen,
+                backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.add, size: 16),
               label: const Text(
@@ -75,7 +73,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+          child: Divider(height: 1, color: AppTheme.softSurface),
         ),
       ),
       body: Center(
@@ -93,7 +91,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF475569),
+                        color: AppTheme.secondaryInk,
                       ),
                     ),
                   ],
@@ -103,7 +101,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           // Contacts List
           Expanded(
             child: provider.isLoading && contacts.isEmpty
-                ? const CpmsLoadingView()
+                ? const SkeletonRows()
                 : contacts.isEmpty
                     ? Center(
                         child: Column(
@@ -112,7 +110,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                             Icon(
                               Icons.phone_disabled_outlined,
                               size: 48,
-                              color: Color(0xFFCBD5E1),
+                              color: AppTheme.strongBorder,
                             ),
                             SizedBox(height: 12),
                             Text(
@@ -120,7 +118,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF475569),
+                                color: AppTheme.secondaryInk,
                               ),
                             ),
                             SizedBox(height: 4),
@@ -128,7 +126,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                               'Tap "+ Add Contact" above to register hotlines.',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF94A3B8),
+                                color: AppTheme.muted,
                               ),
                             ),
                           ],
@@ -147,10 +145,10 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(14),
                               border:
-                                  Border.all(color: const Color(0xFFE2E8F0)),
+                                  Border.all(color: AppTheme.workspaceBorder),
                             ),
                             child: Row(
                               children: [
@@ -181,7 +179,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                         style: const TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF0F172A),
+                                          color: AppTheme.ink,
                                         ),
                                       ),
                                       if (item.subtitle.isNotEmpty) ...[
@@ -190,7 +188,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                           item.subtitle,
                                           style: const TextStyle(
                                             fontSize: 11.5,
-                                            color: Color(0xFF64748B),
+                                            color: AppTheme.secondaryInk,
                                           ),
                                         ),
                                       ],
@@ -200,7 +198,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                         style: const TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,
-                                          color: Color(0xFF043A2B),
+                                          color: AppTheme.ink,
                                         ),
                                       ),
                                     ],
@@ -210,7 +208,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                   icon: const Icon(
                                     Icons.edit_outlined,
                                     size: 19,
-                                    color: AppTheme.brandGreen,
+                                    color: AppTheme.ink,
                                   ),
                                   tooltip: 'Edit Contact',
                                   onPressed: () => _openContactDialog(
@@ -264,21 +262,21 @@ class ManageEmergencyContactsModal extends StatelessWidget {
       case 'safety':
         return {
           'icon': AppTheme.successGreen,
-          'bg': AppTheme.brandGreenBg,
-          'border': const Color(0xFFD1F1DC),
+          'bg': AppTheme.softSurface,
+          'border': AppTheme.workspaceBorder,
         };
       case 'medical':
         return {
-          'icon': const Color(0xFF2563EB),
-          'bg': const Color(0xFFEFF6FF),
-          'border': const Color(0xFFDBEAFE),
+          'icon': AppTheme.ink,
+          'bg': AppTheme.softSurface,
+          'border': AppTheme.workspaceBorder,
         };
       case 'general':
       case 'phone':
         return {
-          'icon': AppTheme.brandGreen,
-          'bg': const Color(0xFFE7F5EE),
-          'border': const Color(0xFFBCECDF),
+          'icon': AppTheme.ink,
+          'bg': AppTheme.softSurface,
+          'border': AppTheme.workspaceBorder,
         };
       case 'security':
       case 'warning':
@@ -336,7 +334,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                           : 'Failed to delete emergency contact',
                     ),
                     backgroundColor:
-                        success ? AppTheme.brandGreen : Colors.red,
+                        success ? AppTheme.ink : Colors.red,
                   ),
                 );
               }
@@ -426,7 +424,7 @@ class _EmergencyContactFormDialogState
                 ? 'Emergency contact updated successfully!'
                 : 'Emergency contact added successfully!',
           ),
-          backgroundColor: AppTheme.brandGreen,
+          backgroundColor: AppTheme.ink,
         ),
       );
     } else {
@@ -498,7 +496,7 @@ class _EmergencyContactFormDialogState
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
+                  color: AppTheme.secondaryInk,
                 ),
               ),
               const SizedBox(height: 8),
@@ -523,7 +521,7 @@ class _EmergencyContactFormDialogState
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.brandGreen,
+            backgroundColor: AppTheme.ink,
             foregroundColor: Colors.white,
           ),
           onPressed: _isSaving ? null : _submit,
