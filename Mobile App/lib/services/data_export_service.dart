@@ -530,7 +530,7 @@ class DataExportService {
     return _buildCsvBytes(headers, rows);
   }
 
-  // ==================== 4. FULL PO PRODUCTION, QA, SUPERVISORS, EXPORT & USERS REPORT ====================
+  // ==================== 4. FULL PO PRODUCTION, QC, SUPERVISORS, EXPORT & USERS REPORT ====================
 
   static TenantUserModel? _findUser(
       String userId, List<TenantUserModel> users) {
@@ -762,7 +762,7 @@ class DataExportService {
       final rolesInPo = <String>[
         if (managedCount > 0) 'Assigned $managedCount task(s)',
         if (assignedCount > 0) 'Supervisor ($assignedCount task(s))',
-        if (qcCount > 0) 'QA Inspected ($qcCount report(s))',
+        if (qcCount > 0) 'QC Inspected ($qcCount report(s))',
       ];
       return [
         '${e.key + 1}',
@@ -790,7 +790,7 @@ class DataExportService {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'PRODUCTION, QA, EXPORT & STAFF REPORT — PO #${po.poNumber}',
+                      'PRODUCTION, QC, EXPORT & STAFF REPORT — PO #${po.poNumber}',
                       style: pw.TextStyle(
                           font: fontBold, fontSize: 16, color: PdfColors.black),
                     ),
@@ -896,12 +896,12 @@ class DataExportService {
             emptyMessage: 'No supervisor assignments recorded for this PO.',
           ),
           _buildSectionTitle(
-              '3. QUALITY ASSURANCE (QC) INSPECTION REPORTS', fontBold),
+              '3. QUALITY CONTROL (QC) INSPECTION REPORTS', fontBold),
           _buildSectionTable(
             headers: [
               'SL.',
               'Item Name',
-              'QA Inspector',
+              'QC Inspector',
               'Status',
               'Inspected Ctns',
               'Rejected Ctns',
@@ -913,7 +913,7 @@ class DataExportService {
             emptyMessage: 'No QC inspection reports recorded for this PO.',
           ),
           _buildSectionTitle(
-              '4. INVOLVED USERS (PRODUCTION MANAGERS, SUPERVISORS, QA, PACKING & EXPORT)',
+              '4. INVOLVED USERS (PRODUCTION MANAGERS, SUPERVISORS, QC, PACKING & EXPORT)',
               fontBold),
           _buildSectionTable(
             headers: [
@@ -1035,14 +1035,14 @@ class DataExportService {
     }
 
     buffer.writeln();
-    // Section 3: Quality Assurance
-    buffer.writeln('SECTION: QUALITY ASSURANCE (QC) REPORTS');
+    // Section 3: Quality Control
+    buffer.writeln('SECTION: QUALITY CONTROL (QC) REPORTS');
     buffer.writeln(
       [
         'SL',
         'Item Name',
-        'QA Inspector Name',
-        'QA Inspector Email',
+        'QC Inspector Name',
+        'QC Inspector Email',
         'QC Status',
         'Inspected Cartons',
         'Rejected Cartons',

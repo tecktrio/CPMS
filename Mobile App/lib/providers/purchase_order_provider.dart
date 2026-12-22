@@ -114,7 +114,7 @@ class PurchaseOrderItemModel {
   // Lifecycle stage tracking fields
   final int completedCartons;
   final bool qcPassed;
-  final DateTime? qaCheckedAt;
+  final DateTime? qcCheckedAt;
   final int packedCartons;
   final List<int> packedPacketsByCarton;
   final int shippedCartons;
@@ -133,7 +133,7 @@ class PurchaseOrderItemModel {
     this.unit = '',
     this.completedCartons = 0,
     this.qcPassed = false,
-    this.qaCheckedAt,
+    this.qcCheckedAt,
     this.packedCartons = 0,
     this.packedPacketsByCarton = const [],
     this.shippedCartons = 0,
@@ -151,7 +151,7 @@ class PurchaseOrderItemModel {
   int get stockPackets => stockAllocations.fold(0, (sum, entry) => sum + entry.packets);
   int get productionPackets => (totalPackets - stockPackets).clamp(0, totalPackets);
   bool get isSuppliedFromStock => totalPackets > 0 && productionPackets == 0;
-  bool get isQaDone => qaCheckedAt != null || qcPassed;
+  bool get isQcDone => qcCheckedAt != null || qcPassed;
 
   int get packedPackets {
     if (packedPacketsByCarton.isNotEmpty) {
@@ -225,7 +225,7 @@ class PurchaseOrderItemModel {
         'unit': unit,
         'completed_cartons': completedCartons,
         'qc_passed': qcPassed,
-        if (qaCheckedAt != null) 'qa_checked_at': qaCheckedAt!.toIso8601String(),
+        if (qcCheckedAt != null) 'qa_checked_at': qcCheckedAt!.toIso8601String(),
         'packed_cartons': packedCartons,
         'shipped_cartons': shippedCartons,
         'item_status': itemStatus,
@@ -252,7 +252,7 @@ class PurchaseOrderItemModel {
       unit: json['unit'] ?? '',
       completedCartons: (json['completed_cartons'] as num?)?.toInt() ?? 0,
       qcPassed: json['qc_passed'] == true,
-      qaCheckedAt: DateTime.tryParse(json['qa_checked_at']?.toString() ?? ''),
+      qcCheckedAt: DateTime.tryParse(json['qa_checked_at']?.toString() ?? ''),
       packedCartons: (json['packed_cartons'] as num?)?.toInt() ?? 0,
       packedPacketsByCarton: (json['packed_packets_by_carton'] as List? ?? const [])
           .map((e) => (e as num).toInt())

@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/core/constants/api_constants.dart';
 import 'package:cpms_mobile/core/network/api_client.dart';
 import 'package:cpms_mobile/widgets/success_screen.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +70,13 @@ void main() {
     }
     expect(find.byType(SuccessScreen), findsNothing);
     expect(find.text('Next screen'), findsOneWidget);
+    expect(fallbackSounds, 3);
+
+    await request(() => api.post(ApiConstants.signIn), 200);
+    await request(() => api.post(ApiConstants.verifyOtp), 200);
+    await request(() => api.post(ApiConstants.resendOtp), 200);
+    await tester.pumpAndSettle();
+    expect(find.byType(SuccessScreen), findsNothing);
     expect(fallbackSounds, 3);
 
     await request(() => api.get('/read'), 200);

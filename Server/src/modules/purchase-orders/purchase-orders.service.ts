@@ -780,7 +780,7 @@ export class PurchaseOrdersService {
       return { success: true };
     }
     if (finalize && !item.qa_checked_at) {
-      throw new BadRequestException('Waiting for QA to be marked done');
+      throw new BadRequestException('Waiting for QC to be marked done');
     }
     if (packetCountsChanged) item.packed_packets_by_carton = packedPackets;
     item.packed_cartons = packedCartons;

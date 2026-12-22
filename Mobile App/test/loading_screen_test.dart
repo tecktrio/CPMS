@@ -85,7 +85,7 @@ void main() {
     expect(inventory.storeRoomsError, contains('Unavailable'));
   });
 
-  testWidgets('QA titles and navigation stay usable during independent reads', (
+  testWidgets('QC titles and navigation stay usable during independent reads', (
     tester,
   ) async {
     final api = _DelayedClient();
@@ -98,7 +98,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Daily QA Completion'), findsOneWidget);
+    expect(find.text('Daily QC Completion'), findsOneWidget);
     expect(find.byType(CpmsSkeleton), findsWidgets);
     expect(find.text('Not Started'), findsNothing);
     final range = reports.loadDailyReportsRange('2026-01-01', '2026-01-02');

@@ -28,7 +28,7 @@ class QcDailyReportExportService {
         margin: const pw.EdgeInsets.all(24),
         build: (context) => [
           pw.Text(
-            'CYAN INTERNATIONAL - QA DAILY REPORTS SUMMARY',
+            'CYAN INTERNATIONAL - QC DAILY REPORTS SUMMARY',
             style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 4),
@@ -127,7 +127,7 @@ class QcDailyReportExportService {
         margin: const pw.EdgeInsets.all(24),
         build: (context) => [
           pw.Text(
-            'CYAN INTERNATIONAL - QA REPORTS ($rangeLabel)',
+            'CYAN INTERNATIONAL - QC REPORTS ($rangeLabel)',
             style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 12),

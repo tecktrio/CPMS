@@ -186,7 +186,7 @@ class _AccountOrder extends StatelessWidget {
                     ),
                     _line('Packets', '${order.totalPackets}'),
                     _line(
-                      'QA',
+                      'QC',
                       '$checked of ${order.totalItemsCount} items marked checked',
                     ),
                   ],
@@ -253,7 +253,7 @@ class _AccountOrder extends StatelessWidget {
                   ),
                 ),
               ),
-            _heading(context, 'Quality assurance'),
+            _heading(context, 'Quality control'),
             for (final item in workRecords(
               rawOrder['items'],
             ).where((item) => workText(item, 'qa_user_id').isNotEmpty))
@@ -298,7 +298,7 @@ class _AccountOrder extends StatelessWidget {
                   title: Text(workText(event, 'action')),
                   subtitle: Text(
                     [
-                      '${actor(event['user_id'])} · ${event['department']} · ${_timestamp(event['at'])}',
+                      '${actor(event['user_id'])} · ${_departmentLabel(event['department'])} · ${_timestamp(event['at'])}',
                       workText(event, 'detail'),
                     ].where((part) => part.isNotEmpty).join('\n'),
                   ),
@@ -328,4 +328,12 @@ class _AccountOrder extends StatelessWidget {
         ? ''
         : DateFormat.yMMMd().add_jm().format(date.toLocal());
   }
+}
+
+String _departmentLabel(Object? department) {
+  final label = department?.toString() ?? '';
+  return switch (label.trim().toLowerCase()) {
+    'qa' || 'quality assurance' => 'QC',
+    _ => label,
+  };
 }

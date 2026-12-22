@@ -20,7 +20,7 @@ class ApiException implements Exception {
 class ApiClient {
   final _successfulWrites = StreamController<void>.broadcast();
 
-  /// Emits once for each accepted POST or PUT, including multipart uploads.
+  /// Emits for accepted POST and PUT requests outside the sign-in flow.
   Stream<void> get successfulWrites => _successfulWrites.stream;
 
   String? _authToken;
@@ -136,7 +136,9 @@ class ApiClient {
         headers: _buildHeaders(extraHeaders: headers),
         body: body != null ? jsonEncode(body) : null,
       ),
-      reportSuccess: true,
+      reportSuccess: endpoint != ApiConstants.signIn &&
+          endpoint != ApiConstants.verifyOtp &&
+          endpoint != ApiConstants.resendOtp,
     );
   }
 

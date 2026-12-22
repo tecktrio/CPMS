@@ -14,6 +14,7 @@ import '../items/items_list_screen.dart';
 import '../production/order_work_screen.dart';
 import '../purchase_orders/purchase_orders_list_screen.dart';
 import '../qc/qc_daily_reports_list_screen.dart';
+import '../qc/rate_chart_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
 import 'signage_embed_banner.dart';
 
@@ -40,7 +41,7 @@ enum DepartmentWorkspace {
     Icons.assignment_outlined,
   ),
   quality(
-    'Quality',
+    'QC',
     'Quality inspections',
     Icons.fact_check_outlined,
   ),
@@ -119,6 +120,17 @@ class DepartmentWorkspaceView extends StatefulWidget {
 class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
   bool _enteredWorkspace = false;
 
+  static const _rateChartModule = (
+    'Rate Chart',
+    Icons.currency_rupee,
+    RateChartScreen(),
+  );
+
+  bool _canViewRateChart(TenantProvider tenant) =>
+      tenant.hasPermission(AppPermissions.qcRead) ||
+      tenant.hasPermission(AppPermissions.qcCheck) ||
+      tenant.hasPermission(AppPermissions.qcUpdate);
+
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantProvider>();
@@ -142,10 +154,11 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
         ),
         ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
         (
-          'QA Daily Reports',
+          'QC Daily Reports',
           Icons.fact_check_outlined,
           const QcDailyReportsListScreen(),
         ),
+        if (_canViewRateChart(tenant)) _rateChartModule,
       ]);
     } else {
       final permission = switch (widget.workspace) {
@@ -186,6 +199,8 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     }
 
     final managementActions = [
+      if (widget.workspace == DepartmentWorkspace.quality && _canViewRateChart(tenant))
+        _rateChartModule,
       if (widget.workspace == DepartmentWorkspace.export &&
           tenant.hasPermission(AppPermissions.poRead))
         (
@@ -424,7 +439,11 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                   ),
                 if (widget.workspace == DepartmentWorkspace.quality) ...[
                   const SizedBox(height: 16),
-                  _buildQaDailyReportsCard(context, theme),
+                  _buildQcDailyReportsCard(context, theme),
+                  if (_canViewRateChart(tenant)) ...[
+                    const SizedBox(height: 16),
+                    ..._moduleTiles([_rateChartModule]),
+                  ],
                 ],
               ],
             ),
@@ -434,13 +453,13 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     );
   }
 
-  Widget _buildQaDailyReportsCard(BuildContext context, ThemeData theme) {
+  Widget _buildQcDailyReportsCard(BuildContext context, ThemeData theme) {
     final dailyProvider = context.watch<QcDailyReportProvider>();
     final completedCount = qcDailyForms
         .where((f) => dailyProvider.recordFor(f.id)?.status == 'COMPLETED')
         .length;
     final subtitleText = dailyProvider.recordsByFormId.isEmpty
-        ? '${qcDailyForms.length} daily QA forms to complete'
+        ? '${qcDailyForms.length} daily QC forms to complete'
         : '$completedCount of ${qcDailyForms.length} forms completed today';
 
     return Card(
@@ -548,7 +567,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
         if (tenant.hasPermission(AppPermissions.productionRead))
           (
-            'QA Daily Reports',
+            'QC Daily Reports',
             Icons.fact_check_outlined,
             const QcDailyReportsListScreen(readOnly: true),
           ),
@@ -685,7 +704,8 @@ class _WorkspaceModuleTile extends StatelessWidget {
         DepartmentWorkspace.sales.color,
         'Create and edit purchase orders',
       ),
-      QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QA reports'),
+      QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QC reports'),
+      RateChartScreen() => (AppTheme.adminItems, 'View item prices in INR by country'),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };
     final theme = Theme.of(context);

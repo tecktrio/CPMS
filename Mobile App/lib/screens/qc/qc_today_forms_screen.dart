@@ -97,7 +97,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: const CpmsPageTitle(
-          "Today's QA Forms",
+          "Today's QC Forms",
           icon: Icons.edit_note_rounded,
         ),
         actions: [
@@ -106,9 +106,9 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
             onPressed: provider.isLoadingDay ? null : () {
               ExportOptionsDialog.show(
                 context,
-                title: "Today's QA Forms",
+                title: "Today's QC Forms",
                 subtitle: _dateKey,
-                baseFileName: 'qa_daily_forms_$_dateKey',
+                baseFileName: 'qc_daily_forms_$_dateKey',
                 onGeneratePdf: () =>
                     QcDailyReportExportService.generateDailySummaryPdf(
                   dateLabel: _dateKey,
@@ -334,7 +334,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Daily QA Completion',
+                      'Daily QC Completion',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,

@@ -311,7 +311,7 @@ export class OrderWorkService {
     }
     const now = new Date();
     const activity: PurchaseOrderActivity = {
-      user_id: actor, department: 'Quality Assurance', action: 'Marked item checked',
+      user_id: actor, department: 'Quality Control', action: 'Marked item checked',
       detail: [item.item_name, note.trim()].filter(Boolean).join(' · '), at: now,
     };
     const completion = { at: now, user_id: actor, note: note.trim() };

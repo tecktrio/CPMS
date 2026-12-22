@@ -73,9 +73,9 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
   void _openExport(List<QcDailyReportRecord> records) {
     ExportOptionsDialog.show(
       context,
-      title: 'QA Daily Reports',
+      title: 'QC Daily Reports',
       subtitle: _dateKey,
-      baseFileName: 'qa_reports_$_dateKey',
+      baseFileName: 'qc_reports_$_dateKey',
       onGeneratePdf: () => QcDailyReportExportService.generateRangePdf(
         rangeLabel: _dateKey,
         records: records,
@@ -182,7 +182,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                 else if (filteredRecords.isEmpty)
                   _emptyBox(
                     widget.readOnly
-                        ? 'No QA reports found for $_dateKey.'
+                        ? 'No QC reports found for $_dateKey.'
                         : 'No reports found for $_dateKey. Tap "Create Today\'s Report" to start filling forms.',
                   )
                 else
@@ -232,7 +232,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         title: CpmsPageTitle(
-          widget.readOnly ? 'QA Daily Reports (View)' : 'QA Daily Reports',
+          widget.readOnly ? 'QC Daily Reports (View)' : 'QC Daily Reports',
           icon: Icons.assignment_turned_in_outlined,
         ),
         actions: [

@@ -194,7 +194,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 2. Product Description (PRODUCT DESCRIPTION UPDATED.xlsx)
   QcDailyFormDef(
     id: 'product_description',
-    docCode: 'QA/PD/01',
+    docCode: 'QC/PD/01',
     title: 'Product Description',
     category: 'Process & Product',
     subtitle: 'Physical, chemical properties & standard HACCP procedure',
@@ -516,7 +516,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 9. Plant Hygiene (PLANT HYGEINE.xlsx)
   QcDailyFormDef(
     id: 'plant_hygiene',
-    docCode: 'QA/PH/01',
+    docCode: 'QC/PH/01',
     title: 'Daily Plant Hygiene',
     category: 'Hygiene & Sanitation',
     subtitle: 'Morning & Afternoon hygiene status across 13 plant areas',
@@ -755,7 +755,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 16. Production Damage Record (Production damage Record.xlsx)
   QcDailyFormDef(
     id: 'damage_report',
-    docCode: 'QA/PDR/01',
+    docCode: 'QC/PDR/01',
     title: 'Production Damage Record',
     category: 'Logistics & Damage',
     subtitle: 'Daily production damage quantity & root-cause log',
@@ -776,7 +776,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 17. Cleaning Checklist (from Daily files #17)
   QcDailyFormDef(
     id: 'cleaning_checklist',
-    docCode: 'QA/CL/01',
+    docCode: 'QC/CL/01',
     title: 'Cleaning Checklist',
     category: 'Hygiene & Sanitation',
     subtitle: 'Daily equipment & floor cleaning verification',
@@ -799,7 +799,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 18. Oil Usage Log (from Daily files #18)
   QcDailyFormDef(
     id: 'oil_usage',
-    docCode: 'QA/OIL/01',
+    docCode: 'QC/OIL/01',
     title: 'Oil Usage Log',
     category: 'Process & Product',
     subtitle: 'Daily cooking oil issue, TPM/quality & replacement log',
@@ -869,7 +869,7 @@ final List<QcDailyFormDef> qcDailyForms = [
   // 20. Product Temperature Monitoring After Blasting (PRODUCT TEMPERATURE.xlsx)
   QcDailyFormDef(
     id: 'product_temperature',
-    docCode: 'QA/PT/01',
+    docCode: 'QC/PT/01',
     title: 'Product Temperature After Blasting',
     category: 'Process & Product',
     subtitle: 'Initial & final product temperature report',

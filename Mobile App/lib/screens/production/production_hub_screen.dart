@@ -481,7 +481,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         ),
                       ),
                     ),
-                    // Export Full Production, QA, Supervisors & Users Report Button
+                    // Export Full Production, QC, Supervisors & Users Report Button
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
@@ -514,7 +514,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           context,
                           title: 'Export PO #${po.poNumber} Production Report',
                           subtitle:
-                              'Includes line items, supervisor assignments, QA reports, export/packing details, and all involved staff.',
+                              'Includes line items, supervisor assignments, QC reports, export/packing details, and all involved staff.',
                           baseFileName: 'CPMS-Production-PO-$safePo',
                           onGeneratePdf: () =>
                               DataExportService.generatePoProductionPdf(

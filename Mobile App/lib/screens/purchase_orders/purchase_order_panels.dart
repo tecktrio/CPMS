@@ -39,7 +39,7 @@ List<PurchaseOrderStage> buildPurchaseOrderItemStages(
       completed,
       target,
     ),
-    PurchaseOrderStage('QA', item.isQaDone ? 1 : 0, 1),
+    PurchaseOrderStage('QC', item.isQcDone ? 1 : 0, 1),
     PurchaseOrderStage('PACKING', item.packedPackets, item.totalPackets),
     PurchaseOrderStage('EXPORT', item.shippedCartons, item.cartons),
   ];
@@ -58,14 +58,14 @@ List<PurchaseOrderStage> buildPurchaseOrderSummaryStages(
     0,
     (sum, item) => sum + item.completedProductionPackets(assignments),
   );
-  final qaDone = po.items.where((item) => item.isQaDone).length;
+  final qcDone = po.items.where((item) => item.isQcDone).length;
   final packedPackets = po.items.fold<int>(0, (sum, item) => sum + item.packedPackets);
   final totalPackets = po.items.fold<int>(0, (sum, item) => sum + item.totalPackets);
   final shippedCartons = po.items.fold<int>(0, (sum, item) => sum + item.shippedCartons);
   final totalCartons = po.items.fold<int>(0, (sum, item) => sum + item.cartons);
   return [
     PurchaseOrderStage(allFromStock ? 'FROM STOCK' : 'PRODUCTION', prodCompleted, prodTarget),
-    PurchaseOrderStage('QA', qaDone, po.items.length),
+    PurchaseOrderStage('QC', qcDone, po.items.length),
     PurchaseOrderStage('PACKING', packedPackets, totalPackets),
     PurchaseOrderStage('EXPORT', shippedCartons, totalCartons),
   ];

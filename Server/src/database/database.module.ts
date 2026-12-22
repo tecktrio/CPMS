@@ -9,6 +9,7 @@ import {
 } from './schemas/tenant-membership.schema';
 import { StoreRoom, StoreRoomSchema } from './schemas/store-room.schema';
 import { Item, ItemSchema } from './schemas/item.schema';
+import { RateChartEntry, RateChartEntrySchema } from './schemas/ratechart.schema';
 import {
   ItemCategory,
   ItemCategorySchema,
@@ -55,6 +56,7 @@ import {
       { name: TenantMembership.name, schema: TenantMembershipSchema },
       { name: StoreRoom.name, schema: StoreRoomSchema },
       { name: Item.name, schema: ItemSchema },
+      { name: RateChartEntry.name, schema: RateChartEntrySchema },
       { name: ItemCategory.name, schema: ItemCategorySchema },
       { name: PackagingMaterial.name, schema: PackagingMaterialSchema },
       { name: StockBatch.name, schema: StockBatchSchema },

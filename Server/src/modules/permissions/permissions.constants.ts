@@ -19,7 +19,7 @@ export const SYSTEM_PERMISSIONS: SystemPermissionDefinition[] = [
     module: 'Production',
     action: 'ALLOCATE',
     display_name: 'Manage Order Assignments',
-    description: 'Allows allocating confirmed order items to supervisors and quality assurance staff.',
+    description: 'Allows allocating confirmed order items to supervisors and quality control staff.',
   },
   {
     permission_id: 'permission.qc.check',

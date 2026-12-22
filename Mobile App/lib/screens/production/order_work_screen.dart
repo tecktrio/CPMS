@@ -1139,7 +1139,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         items.fold(0, (sum, item) => sum + _productionPacketTarget(item)),
         unit: 'pkts',
       ),
-      _PlanningProgress('QA INSPECTION', checked, items.length),
+      _PlanningProgress('QC INSPECTION', checked, items.length),
       _PlanningProgress(
         'PACKING',
         items.fold(0, (sum, item) => sum + _count(item, 'packed_packets')),
@@ -1157,7 +1157,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           (item) => [
             if (_itemSearchField == 'all' || _itemSearchField == 'item')
               workText(item, 'item_name'),
-            if (_itemSearchField == 'all' || _itemSearchField == 'qa')
+            if (_itemSearchField == 'all' || _itemSearchField == 'qc')
               workText(item, 'qa_assignee'),
             if (_itemSearchField == 'all' || _itemSearchField == 'supervisor')
               ...workRecords(item['assignments'])
@@ -1183,7 +1183,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     width: width,
                     child: _planningProgressCard(
                       metric,
-                      qaWaiting: metric == metrics[1] ? waitingLabel : null,
+                      qcWaiting: metric == metrics[1] ? waitingLabel : null,
                     ),
                   ),
               ],
@@ -1212,7 +1212,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
                   hintText: MediaQuery.sizeOf(context).width < 500
                       ? 'Search items'
-                      : 'Search items, QA, or supervisor',
+                      : 'Search items, QC, or supervisor',
                   hintStyle: const TextStyle(color: AppTheme.secondaryInk),
                   border: const OutlineInputBorder(
                     borderRadius: BorderRadius.all(Radius.circular(32)),
@@ -1229,13 +1229,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             CpmsFilterMenu(
               label: 'Filter production item search',
-              options: const {'all': 'All fields', 'item': 'Item', 'qa': 'QA assignee', 'supervisor': 'Supervisor'},
+              options: const {'all': 'All fields', 'item': 'Item', 'qc': 'QC assignee', 'supervisor': 'Supervisor'},
               value: _itemSearchField,
               onChanged: (value) => setState(() => _itemSearchField = value),
             ),
             CpmsExportButton(
               title: '${workText(order, 'po_number')} Production Items',
-              headers: const ['Item', 'Order packets', 'QA assignee', 'Supervisors'],
+              headers: const ['Item', 'Order packets', 'QC assignee', 'Supervisors'],
               rows: [
                 for (final item in matching)
                   [
@@ -1311,12 +1311,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     );
   }
 
-  Widget _planningProgressCard(_PlanningProgress metric, {String? qaWaiting}) {
+  Widget _planningProgressCard(_PlanningProgress metric, {String? qcWaiting}) {
     final status = metric.complete
         ? 'Completed'
         : metric.value <= 0
         ? 'Pending'
-        : qaWaiting ?? 'In progress';
+        : qcWaiting ?? 'In progress';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1354,7 +1354,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            qaWaiting != null
+            qcWaiting != null
                 ? '${metric.value} of ${metric.total} checked'
                 : '${metric.value} / ${metric.total} ${metric.unit}',
             style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
@@ -1389,7 +1389,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         suppliedFromStock ? orderedPackets : _productionPacketsCompleted(item),
         suppliedFromStock ? orderedPackets : target,
       ),
-      _PlanningProgress('QA', item['checked_at'] != null ? 1 : 0, 1),
+      _PlanningProgress('QC', item['checked_at'] != null ? 1 : 0, 1),
       _PlanningProgress('PACKING', _count(item, 'packed_packets'), orderedPackets),
       _PlanningProgress('EXPORT', _count(item, 'shipped_cartons'), total),
     ];
@@ -1747,11 +1747,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           const SizedBox(height: 20),
           switch (stage) {
             _AssignmentStage.quality => _planningSection(
-              title: 'QA Inspection Assignment',
+              title: 'QC Inspection Assignment',
               indicator: const Color(0xffa75b00),
               status: item['checked_at'] != null
-                  ? 'QA Checked'
-                  : 'Pending QA Check',
+                  ? 'QC Checked'
+                  : 'Pending QC Check',
               child: _qualityAssignment(
                 order,
                 item,
@@ -2185,7 +2185,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         child: SizedBox(
           width: constraints.maxWidth < 540 ? 540 : constraints.maxWidth,
           child: _assignmentTable(
-            columns: const ['QA Personnel', 'Due date', 'Assignment', 'Status'],
+            columns: const ['QC Personnel', 'Due date', 'Assignment', 'Status'],
             columnWidths: const {2: FlexColumnWidth(1.5)},
             rows: [
               TableRow(
@@ -2211,7 +2211,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 stage: _AssignmentStage.quality,
                               ),
                               child: Text(
-                                assigned ? 'Reassign QA' : 'Assign QA',
+                                assigned ? 'Reassign QC' : 'Assign QC',
                               ),
                             ),
                           )
@@ -2222,7 +2222,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                         ? Align(
                             alignment: Alignment.centerLeft,
                             child: Tooltip(
-                              message: 'View QA history',
+                              message: 'View QC history',
                               child: TextButton(
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
@@ -2402,7 +2402,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       record[quality ? 'qa_completion_history' : 'progress_history'],
     );
     final title = quality
-        ? 'QA completion history'
+        ? 'QC completion history'
         : 'Supervisor progress history';
     final orderNumber = workText(order, 'po_number');
     final itemName = workText(item, 'item_name');
@@ -2410,7 +2410,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final heading = '$orderNumber · $itemName';
     final packetHistory = entries.any((entry) => entry['completed_packets'] != null);
     final columns = quality
-        ? const ['Date and time', 'QA assignee', 'Note']
+        ? const ['Date and time', 'QC assignee', 'Note']
         : [
             'Date and time',
             'Supervisor',
@@ -2456,7 +2456,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       filename: [
                         orderNumber,
                         workText(item, 'item_id'),
-                        quality ? 'qa' : assignmentId,
+                        quality ? 'qc' : assignmentId,
                         'history',
                       ].join('-').replaceAll(RegExp(r'[^a-zA-Z0-9_.-]'), '_'),
                       columns: columns,
@@ -2719,7 +2719,7 @@ class _QualityItemCardState extends State<_QualityItemCard> {
                 children: [
                   TextFormField(
                     key: PageStorageKey((
-                      'qa-remark',
+                      'qc-remark',
                       workText(item, 'item_id'),
                     )),
                     enabled: widget.editable,
@@ -2843,7 +2843,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
         .clamp(0, ordered);
     final waiting = checked
         ? null
-        : readyCartons < ordered ? 'Waiting for production' : 'Waiting for QA';
+        : readyCartons < ordered ? 'Waiting for production' : 'Waiting for QC';
     final canEdit = widget.editable && !done && shipped == 0 && ordered > 0;
     final finalize = checked && quantity == ordered && ordered > 0;
     final changed = split ? !listEquals(_packets, _savedPackets(item)) : quantity != packed;
@@ -2900,7 +2900,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
             const SizedBox(height: 8),
             Align(alignment: Alignment.centerRight, child: action),
             if (!checked && quantity == ordered && !done)
-              const Text('QA must be marked done before finalizing packing.'),
+              const Text('QC must be marked done before finalizing packing.'),
           ] else
           Row(
             children: [
@@ -3071,8 +3071,8 @@ class _PlanningProgress {
   int get percent => complete ? 100 : (fraction * 100).floor().clamp(0, 99);
 
   String get title => switch (label) {
-    'QA' => 'QA',
-    'QA INSPECTION' => 'QA inspection',
+    'QC' => 'QC',
+    'QC INSPECTION' => 'QC inspection',
     _ => label[0] + label.substring(1).toLowerCase(),
   };
 
@@ -3085,7 +3085,7 @@ class _PlanningProgress {
 
 enum _AssignmentStage {
   supervisor('Supervisor', 'supervisors'),
-  quality('QA', 'quality'),
+  quality('QC', 'quality'),
   packing('Packing', 'packing'),
   export('Export', 'export');
 
@@ -3094,7 +3094,7 @@ enum _AssignmentStage {
   final String label;
   final String staffKey;
   String get cardTitle => switch (this) {
-    quality => 'QA Inspection',
+    quality => 'QC Inspection',
     supervisor => 'Production / Supervisor Assignment',
     packing => 'Packing Assignment',
     export => 'Export / Shipping Assignment',
@@ -3107,7 +3107,7 @@ enum _AssignmentStage {
     quality => 'Assign an inspector to review the item after production.',
     supervisor =>
       'Allocate packets to production supervisors and manage their due dates.',
-    packing => 'Assign a packer to prepare the cartons after QA.',
+    packing => 'Assign a packer to prepare the cartons after QC.',
     export => 'Assign an exporter to ship the packed cartons.',
   };
 

@@ -251,7 +251,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Open Production Workspace'), findsNothing);
-    expect(find.text('QA Daily Reports'), findsOneWidget);
+    expect(find.text('QC Daily Reports'), findsOneWidget);
     expect(find.byType(OrderWorkScreen), findsNothing);
     await tester.ensureVisible(find.text('Manage Production Line'));
     await tester.tap(find.text('Manage Production Line'));
@@ -736,12 +736,12 @@ void main() {
       expect(second, findsOneWidget);
       final planning = workspace == DepartmentWorkspace.productionManager;
       if (planning) {
-        expect(find.text('QA inspection'), findsOneWidget);
+        expect(find.text('QC inspection'), findsOneWidget);
         expect(find.text('50%'), findsOneWidget);
         expect(find.text('1 of 2 checked'), findsOneWidget);
         expect(find.byTooltip('Additional line waiting'), findsOneWidget);
         expect(find.text('20%'), findsOneWidget);
-        expect(find.text('QA Inspection Assignment'), findsNothing);
+        expect(find.text('QC Inspection Assignment'), findsNothing);
         expect(find.text('Additional line'), findsOneWidget);
         final search = find.byType(TextField).last;
         await tester.enterText(search, 'Additional');
@@ -754,7 +754,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Additional line'), findsNothing);
         for (final title in [
-          'QA Inspection',
+          'QC Inspection',
           'Production / Supervisor Assignment',
           'Packing Assignment',
           'Export / Shipping Assignment',
@@ -764,7 +764,7 @@ void main() {
         expect(find.text('Configure'), findsNWidgets(4));
         expect(
           tester.getTopLeft(find.text('Production / Supervisor Assignment')).dy,
-          lessThan(tester.getTopLeft(find.text('QA Inspection')).dy),
+          lessThan(tester.getTopLeft(find.text('QC Inspection')).dy),
         );
         expect(find.text('+ Split Quantity / Add Line'), findsNothing);
         await tester.tap(
@@ -869,7 +869,7 @@ void main() {
         );
       }
       if (planning) {
-        expect(find.text('QA Inspection Assignment'), findsNothing);
+        expect(find.text('QC Inspection Assignment'), findsNothing);
         expect(find.text('50/100'), findsOneWidget);
         expect(find.text('ASSIGNED PACKETS'), findsOneWidget);
         expect(find.text('Assigned date'), findsOneWidget);
@@ -888,12 +888,12 @@ void main() {
             'Supervisor progress history',
             'Previous cartons',
           ),
-          ('View QA history', 'QA completion history', 'Inspection passed'),
+          ('View QC history', 'QC completion history', 'Inspection passed'),
         ]) {
-          if (tooltip == 'View QA history') {
+          if (tooltip == 'View QC history') {
             await tester.tap(find.byType(BackButton));
             await tester.pumpAndSettle();
-            await tester.tap(find.byTooltip('Configure QA Inspection'));
+            await tester.tap(find.byTooltip('Configure QC Inspection'));
             await tester.pumpAndSettle();
             expect(find.widgetWithText(TextButton, 'Checked'), findsOneWidget);
             expect(find.text('ASSIGNED PACKETS'), findsNothing);
@@ -928,13 +928,13 @@ void main() {
         await tester.tap(find.byType(BackButton));
         await tester.pumpAndSettle();
         expect(find.text('Private line'), findsOneWidget);
-        expect(find.text('QA Inspection Assignment'), findsNothing);
+        expect(find.text('QC Inspection Assignment'), findsNothing);
         await tester.tap(find.text('Additional line'));
         await tester.pumpAndSettle();
         expect(find.text('Private line'), findsNothing);
-        await tester.tap(find.byTooltip('Configure QA Inspection'));
+        await tester.tap(find.byTooltip('Configure QC Inspection'));
         await tester.pumpAndSettle();
-        final assignQa = find.widgetWithText(OutlinedButton, 'Assign QA');
+        final assignQa = find.widgetWithText(OutlinedButton, 'Assign QC');
         final staffResponse = Completer<Map<String, dynamic>>();
         client.staffResponse = staffResponse.future;
         await tester.ensureVisible(assignQa);
@@ -945,7 +945,7 @@ void main() {
         openAssignment();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
-        expect(find.text('Loading QA assignees…'), findsOneWidget);
+        expect(find.text('Loading QC assignees…'), findsOneWidget);
         expect(first, findsOneWidget);
         expect(second, findsOneWidget);
         expect(client.staffRequests, 1);
@@ -959,15 +959,15 @@ void main() {
           'quality': [
             {
               'user_id': 'qa-1',
-              'name': 'QA Tester',
+              'name': 'QC Tester',
               'email_address': 'qa@example.com',
               'phone_number': '+91 90000 00001',
             },
-            {'user_id': 'qa-2', 'name': 'Backup QA'},
+            {'user_id': 'qa-2', 'name': 'Backup QC'},
           ],
         });
         await tester.pumpAndSettle();
-        expect(find.text('Loading QA assignees…'), findsNothing);
+        expect(find.text('Loading QC assignees…'), findsNothing);
         expect(first, findsOneWidget);
         expect(second, findsOneWidget);
         expect(find.byType(BackButton), findsOneWidget);
@@ -992,14 +992,14 @@ void main() {
           tester.getTopLeft(cards.first).dx,
           lessThan(tester.getTopLeft(cards.last).dx),
         );
-        await tester.tap(find.text('Backup QA'));
+        await tester.tap(find.text('Backup QC'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('QA Tester'));
+        await tester.tap(find.text('QC Tester'));
         await tester.pumpAndSettle();
         expect(
           tester
               .widget<RadioListTile<String>>(
-                find.widgetWithText(RadioListTile<String>, 'QA Tester'),
+                find.widgetWithText(RadioListTile<String>, 'QC Tester'),
               )
               .selected,
           isTrue,
@@ -1007,7 +1007,7 @@ void main() {
         expect(
           tester
               .widget<RadioListTile<String>>(
-                find.widgetWithText(RadioListTile<String>, 'Backup QA'),
+                find.widgetWithText(RadioListTile<String>, 'Backup QC'),
               )
               .selected,
           isFalse,
@@ -1046,8 +1046,8 @@ void main() {
         );
         expect((client.patchBody as Map)['user_id'], 'qa-1');
         expect((client.patchBody as Map)['target_date'], isA<String>());
-        expect(find.text('QA assigned'), findsOneWidget);
-        final reassign = find.widgetWithText(OutlinedButton, 'Reassign QA');
+        expect(find.text('QC assigned'), findsOneWidget);
+        final reassign = find.widgetWithText(OutlinedButton, 'Reassign QC');
         expect(reassign, findsOneWidget);
         expect(second, findsOneWidget);
         await tester.tap(reassign);
@@ -1306,7 +1306,7 @@ void main() {
     },
   );
 
-  testWidgets('QA item cards show ordered packets', (tester) async {
+  testWidgets('QC item cards show ordered packets', (tester) async {
     final client = _WorkClient();
     final tenant = _WorkspaceTenant(client, 'Quality Assurance', {});
     addTearDown(tenant.dispose);
@@ -1412,7 +1412,7 @@ void main() {
     expect(find.text('PO-125'), findsNothing);
     await tester.tap(order);
     await tester.pumpAndSettle();
-    expect(find.text('QA inspection'), findsOneWidget);
+    expect(find.text('QC inspection'), findsOneWidget);
     tester.view.physicalSize = const Size(320, 700);
     await tester.pumpAndSettle();
     expect(find.text('Search items'), findsOneWidget);
@@ -1515,7 +1515,7 @@ void main() {
     client.packingProducedCartons = 10;
     await tester.tap(find.byTooltip('Refresh orders'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Waiting for QA'), findsOneWidget);
+    expect(find.byTooltip('Waiting for QC'), findsOneWidget);
     expect(tester.widget<FilledButton>(update).onPressed, isNull);
 
     client.packingQaDone = true;
@@ -1527,7 +1527,7 @@ void main() {
     final markPacked = find.widgetWithText(FilledButton, 'Mark packed');
     final plus = find.widgetWithIcon(IconButton, Icons.add);
     final minus = find.widgetWithIcon(IconButton, Icons.remove);
-    expect(find.byTooltip('Waiting for QA'), findsNothing);
+    expect(find.byTooltip('Waiting for QC'), findsNothing);
     expect(markPacked, findsNothing);
     await tester.tap(minus);
     await tester.pumpAndSettle();
@@ -1810,7 +1810,7 @@ class _WorkClient extends ApiClient {
       if (response != null) return response;
       return {
         'quality': [
-          {'user_id': 'qa-1', 'name': 'QA Tester'},
+          {'user_id': 'qa-1', 'name': 'QC Tester'},
         ],
       };
     }
@@ -1896,7 +1896,7 @@ class _WorkClient extends ApiClient {
             if (includeSecondOrder &&
                 endpoint == '/order-work?department=PRODUCTION_MANAGER') ...{
               'qa_user_id': 'qa-1',
-              'qa_assignee': 'QA Tester',
+              'qa_assignee': 'QC Tester',
               'checked_at': '2026-11-28T11:15:00Z',
               'qa_completion_history': [
                 {
@@ -1939,7 +1939,7 @@ class _WorkClient extends ApiClient {
               if (lastPatch ==
                   '/order-work/order-124/items/item-126/quality-assignment') ...{
                 'qa_user_id': 'qa-1',
-                'qa_assignee': 'QA Tester',
+                'qa_assignee': 'QC Tester',
                 'target_date': (patchBody as Map)['target_date'],
               },
             },

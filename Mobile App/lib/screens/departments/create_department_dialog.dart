@@ -174,7 +174,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                   controller: _nameController,
                   decoration: const InputDecoration(
                     labelText: 'Department Name *',
-                    hintText: 'e.g. Quality Assurance & Lab',
+                    hintText: 'e.g. Quality Control & Lab',
                     prefixIcon: Icon(Icons.domain, size: 20),
                   ),
                   validator: (val) {

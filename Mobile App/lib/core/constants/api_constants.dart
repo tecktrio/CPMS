@@ -121,6 +121,7 @@ class ApiConstants {
       '/production/assignments/$id';
 
   // Quality Control (QC)
+  static const String qcRateChart = '/qc/ratechart';
   static const String qcReports = '/qc/reports';
   static String qcReportsByPo(String poId) => '/qc/reports/po/$poId';
   static String qcReportDetail(String reportId) => '/qc/reports/$reportId';
