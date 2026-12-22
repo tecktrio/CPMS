@@ -88,10 +88,11 @@ flutter run -d chrome --dart-define=SERVER_HOST=http://localhost:3000
 Provide the API origin without `/api/v1`, use HTTPS for the API when the web app
 uses HTTPS, and allow the web app's origin in the API's CORS configuration.
 
-To preview the compiled build with an already running API, run
-`CPMS_API_ORIGIN=https://your-cpms-api.example node scripts/preview-web.cjs`
-from `Server` after installing its dependencies. The preview serves the app and
-forwards API requests at [http://127.0.0.1:8765/](http://127.0.0.1:8765/).
+To preview the compiled build, run `node scripts/preview-web.cjs` from `Server`.
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The browser connects
+directly to the API selected in `build/web/env.js`. Set `CPMS_PREVIEW_PORT=3000`
+to serve the preview on port 3000. Set `CPMS_API_ORIGIN` only when you want the
+preview server to proxy API requests.
 
 A new Flutter project.
 
