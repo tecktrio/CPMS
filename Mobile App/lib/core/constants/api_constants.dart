@@ -1,13 +1,32 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'web_api_environment_stub.dart'
+    if (dart.library.js_interop) 'web_api_environment.dart';
+
 class ApiConstants {
   static const _configuredHost = String.fromEnvironment('SERVER_HOST');
+  static const _remoteHost = 'http://32.236.228.113:3000';
 
-  static String get serverHost => _configuredHost.isNotEmpty
-      ? _configuredHost.replaceFirst(RegExp(r'/+$'), '')
-      : kIsWeb
-      ? Uri.base.origin
-      : 'http://32.236.228.113:3000';
+  static final String serverHost = _resolveServerHost();
+
+  static String _resolveServerHost() {
+    if (_configuredHost.isNotEmpty) {
+      return _configuredHost.replaceFirst(RegExp(r'/+$'), '');
+    }
+    if (!kIsWeb) return _remoteHost;
+
+    final setting = webApiOrigin?.trim();
+    if (setting == null || setting.isEmpty) return Uri.base.origin;
+
+    final origin = Uri.tryParse(setting);
+    if (origin == null ||
+        origin.host.isEmpty ||
+        !const ['http', 'https'].contains(origin.scheme) ||
+        (Uri.base.scheme == 'https' && origin.scheme == 'http')) {
+      return Uri.base.origin;
+    }
+    return origin.origin;
+  }
 
   static String get baseUrl => '$serverHost/api/v1';
 

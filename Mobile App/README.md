@@ -10,9 +10,25 @@ flutter build web --base-href / --pwa-strategy=none
 ```
 
 Upload the contents of `build/web` to the document root of `cpms.bigburry.com`.
-Open [cpms.bigburry.com](https://cpms.bigburry.com/) directly. The default build
-uses `/api/v1` on the same origin. Route `/api/v1/` and `/uploads/` to the CPMS
-backend, or use an HTTPS API origin as described below.
+Open [cpms.bigburry.com](https://cpms.bigburry.com/) directly.
+
+### Select the backend at runtime
+
+Edit `web/env.js` for development or `build/web/env.js` after building. For an
+existing deployment, update the hosted `env.js` and refresh the page. The file
+is public and should contain only API origins and the selected mode.
+
+- `mode: 'remote'` is the default and selects `remoteApiOrigin`. It starts
+  with the existing CPMS API address. For production, set it to the backend's
+  HTTPS origin once available.
+- `mode: 'local'` selects `localApiOrigin`, which defaults to
+  `http://127.0.0.1:3000`. Change this if the local backend runs elsewhere.
+- An empty selected origin uses the web app's origin. An HTTPS web page also
+  uses its own origin when the configured API only supports HTTP. In that
+  setup, the host must proxy `/api/v1/` and `/uploads/` to the backend.
+
+Set origins without `/api/v1`. `--dart-define=SERVER_HOST=...` takes precedence
+over `env.js` when supplied.
 
 ### Production API routing on Apache
 
@@ -37,8 +53,8 @@ ProxyPassReverse "/uploads/" "https://api.example.com/uploads/"
 Once the host applies the configuration, `/api/v1/health` should return HTTP 200
 with a JSON response. An empty sign-in request should reach the backend and
 return its JSON validation error. If the plan supports static hosting only,
-deploy an HTTPS endpoint in front of the existing backend and use `SERVER_HOST`
-at build time.
+deploy an HTTPS endpoint in front of the existing backend and set
+`remoteApiOrigin` in the hosted `env.js`.
 
 To serve the app from NestJS at `/app/`, build into a separate output folder
 from `Mobile App`:
@@ -46,6 +62,9 @@ from `Mobile App`:
 ```sh
 flutter build web --base-href /app/ --pwa-strategy=none --output build/web-nest
 ```
+
+Set `remoteApiOrigin` to an empty string in `build/web-nest/env.js` to use the
+NestJS server's own origin.
 
 Then run these commands from `Server` with your usual CPMS backend configuration:
 

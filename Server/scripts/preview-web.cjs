@@ -40,6 +40,9 @@ app.use(['/api/v1', '/uploads'], (request, response) => {
   response.on('close', () => upstream.destroy());
   request.pipe(upstream);
 });
+app.get('/env.js', (_request, response) => {
+  response.type('application/javascript').send("window.cpmsEnv = { mode: 'remote', remoteApiOrigin: '' };");
+});
 app.use(express.static(webDir));
 
 const port = Number(process.env.CPMS_PREVIEW_PORT || 8765);
