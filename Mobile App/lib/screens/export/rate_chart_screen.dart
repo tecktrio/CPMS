@@ -70,9 +70,7 @@ class _RateChartScreenState extends State<RateChartScreen> {
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantProvider>();
-    final canEdit =
-        tenant.hasPermission(AppPermissions.qcCheck) ||
-        tenant.hasPermission(AppPermissions.qcUpdate);
+    final canEdit = tenant.hasPermission(AppPermissions.exportUpdate);
     return Scaffold(
       appBar: AppBar(title: const Text('Rate Chart')),
       body: FutureBuilder<_Chart>(

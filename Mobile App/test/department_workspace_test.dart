@@ -285,7 +285,7 @@ void main() {
     expect(find.text('Create store room'), findsOneWidget);
   });
 
-  testWidgets('Export dashboard shows purchase orders and a read-only rate chart below the workspace', (
+  testWidgets('Export dashboard shows purchase orders and rate management below the workspace', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -300,6 +300,7 @@ void main() {
           ChangeNotifierProvider<TenantProvider>(
             create: (_) => _WorkspaceTenant(client, 'Export', {
               AppPermissions.exportRead,
+              AppPermissions.exportUpdate,
               AppPermissions.poRead,
               AppPermissions.poCreate,
               AppPermissions.poUpdate,
@@ -344,8 +345,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.lastGet, '/qc/ratechart');
     expect(find.text('Frozen peas'), findsOneWidget);
-    expect(find.text('Add rate'), findsNothing);
-    expect(find.byTooltip('Edit rate'), findsNothing);
+    expect(find.text('Add rate'), findsOneWidget);
+    expect(find.byTooltip('Edit rate'), findsOneWidget);
   });
 
   for (final department in ['Sales', 'Export', 'Production Manager']) {

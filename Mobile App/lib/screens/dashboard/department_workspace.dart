@@ -10,11 +10,11 @@ import '../../models/qc_daily_form_definitions.dart';
 import '../../providers/qc_daily_report_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../departments/departments_list_screen.dart';
+import '../export/rate_chart_screen.dart';
 import '../items/items_list_screen.dart';
 import '../production/order_work_screen.dart';
 import '../purchase_orders/purchase_orders_list_screen.dart';
 import '../qc/qc_daily_reports_list_screen.dart';
-import '../qc/rate_chart_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
 import 'signage_embed_banner.dart';
 
@@ -126,11 +126,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     RateChartScreen(),
   );
 
-  bool _canViewRateChart(TenantProvider tenant) =>
-      tenant.hasPermission(AppPermissions.qcRead) ||
-      tenant.hasPermission(AppPermissions.qcCheck) ||
-      tenant.hasPermission(AppPermissions.qcUpdate);
-
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantProvider>();
@@ -158,7 +153,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           Icons.fact_check_outlined,
           const QcDailyReportsListScreen(),
         ),
-        if (_canViewRateChart(tenant)) _rateChartModule,
       ]);
     } else {
       final permission = switch (widget.workspace) {
@@ -199,8 +193,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     }
 
     final managementActions = [
-      if (widget.workspace == DepartmentWorkspace.quality && _canViewRateChart(tenant))
-        _rateChartModule,
       if (widget.workspace == DepartmentWorkspace.quality)
         (
           'Daily Reports',
@@ -278,7 +270,9 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           Icons.receipt_long_outlined,
           const PurchaseOrdersListScreen(),
         ),
-      if (tenant.hasPermission(AppPermissions.exportRead)) _rateChartModule,
+      if (tenant.hasPermission(AppPermissions.exportRead) ||
+          tenant.hasPermission(AppPermissions.exportUpdate))
+        _rateChartModule,
     ];
     final name = widget.userName?.trim();
     final organization = tenant.activeTenant?.companyName.trim();
@@ -447,10 +441,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                 if (widget.workspace == DepartmentWorkspace.quality) ...[
                   const SizedBox(height: 16),
                   _buildQcDailyReportsCard(context, theme),
-                  if (_canViewRateChart(tenant)) ...[
-                    const SizedBox(height: 16),
-                    ..._moduleTiles([_rateChartModule]),
-                  ],
                 ],
               ],
             ),
@@ -712,7 +702,7 @@ class _WorkspaceModuleTile extends StatelessWidget {
         'Create and edit purchase orders',
       ),
       QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QC reports'),
-      RateChartScreen() => (AppTheme.adminItems, 'View item prices in INR by country'),
+      RateChartScreen() => (AppTheme.adminItems, 'Manage item prices in INR by country'),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };
     final theme = Theme.of(context);

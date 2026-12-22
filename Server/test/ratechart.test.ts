@@ -1,7 +1,20 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { PERMISSIONS_KEY, REQUIRE_ANY_KEY } from '../src/common/decorators/require-permissions.decorator';
+import { QcController } from '../src/modules/qc/qc.controller';
 import { RateChartService } from '../src/modules/qc/ratechart.service';
+
+test('Rate Chart reads and writes use Export permissions', () => {
+  assert.deepEqual(
+    Reflect.getMetadata(REQUIRE_ANY_KEY, QcController.prototype.getRateChart),
+    ['permission.export.read', 'permission.export.update'],
+  );
+  assert.deepEqual(
+    Reflect.getMetadata(PERMISSIONS_KEY, QcController.prototype.saveRateChartEntry),
+    ['permission.export.update'],
+  );
+});
 
 test('rates use the tenant, item and case-insensitive country as the upsert key', async () => {
   const service = new RateChartService({

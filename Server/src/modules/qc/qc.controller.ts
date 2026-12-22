@@ -48,10 +48,8 @@ export class QcController {
 
   @Get('ratechart')
   @RequireAnyPermissions(
-    'permission.qc.read',
-    'permission.qc.check',
-    'permission.qc.update',
     'permission.export.read',
+    'permission.export.update',
   )
   @ApiOperation({ summary: 'List item rates in INR by country' })
   getRateChart(@CurrentTenant() tenantId: string) {
@@ -59,7 +57,7 @@ export class QcController {
   }
 
   @Put('ratechart')
-  @RequireAnyPermissions('permission.qc.check', 'permission.qc.update')
+  @RequirePermissions('permission.export.update')
   @ApiOperation({ summary: 'Set an item rate in INR for a country' })
   saveRateChartEntry(
     @CurrentTenant() tenantId: string,
