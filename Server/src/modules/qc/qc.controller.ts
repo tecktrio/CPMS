@@ -47,7 +47,12 @@ export class QcController {
   ) {}
 
   @Get('ratechart')
-  @RequireAnyPermissions('permission.qc.read', 'permission.qc.check', 'permission.qc.update')
+  @RequireAnyPermissions(
+    'permission.qc.read',
+    'permission.qc.check',
+    'permission.qc.update',
+    'permission.export.read',
+  )
   @ApiOperation({ summary: 'List item rates in INR by country' })
   getRateChart(@CurrentTenant() tenantId: string) {
     return this.rateChart.list(tenantId);

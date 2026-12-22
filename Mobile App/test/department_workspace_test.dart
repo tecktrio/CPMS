@@ -285,7 +285,7 @@ void main() {
     expect(find.text('Create store room'), findsOneWidget);
   });
 
-  testWidgets('Export can open purchase order management from dispatch', (
+  testWidgets('Export dashboard shows purchase orders and a read-only rate chart below the workspace', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -296,6 +296,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          Provider<ApiClient>.value(value: client),
           ChangeNotifierProvider<TenantProvider>(
             create: (_) => _WorkspaceTenant(client, 'Export', {
               AppPermissions.exportRead,
@@ -324,15 +325,27 @@ void main() {
     await tester.pumpAndSettle();
     final open = find.text('Open Export Workspace');
     await tester.ensureVisible(open);
-    await tester.tap(open);
-    await tester.pumpAndSettle();
-    expect(find.byType(OrderWorkScreen), findsOneWidget);
+    final managePo = find.text('Manage purchase orders');
+    final rateChart = find.text('Rate Chart');
+    await tester.ensureVisible(rateChart);
+    expect(tester.getTopLeft(managePo).dy, greaterThan(tester.getBottomLeft(open).dy));
+    expect(tester.getTopLeft(rateChart).dy, greaterThan(tester.getBottomLeft(open).dy));
 
-    await tester.tap(find.text('Manage purchase orders'));
+    await tester.tap(managePo);
     await tester.pumpAndSettle();
     expect(find.byType(PurchaseOrdersListScreen), findsOneWidget);
     expect(find.text('PO-124'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(rateChart);
+    await tester.tap(rateChart);
+    await tester.pumpAndSettle();
+    expect(client.lastGet, '/qc/ratechart');
+    expect(find.text('Frozen peas'), findsOneWidget);
+    expect(find.text('Add rate'), findsNothing);
+    expect(find.byTooltip('Edit rate'), findsNothing);
   });
 
   for (final department in ['Sales', 'Export', 'Production Manager']) {
@@ -1799,6 +1812,16 @@ class _WorkClient extends ApiClient {
   @override
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
     lastGet = endpoint;
+    if (endpoint == '/qc/ratechart') {
+      return {
+        'entries': [
+          {'item_id': 'peas', 'country': 'India', 'price_inr': 125},
+        ],
+        'items': [
+          {'item_id': 'peas', 'item_name': 'Frozen peas', 'is_active': true},
+        ],
+      };
+    }
     if (endpoint == '/production/surplus-destinations') {
       return [
         {'store_room_id': 'room-a', 'room_name': 'Cold Room A'},

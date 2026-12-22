@@ -5,7 +5,7 @@ import 'web_api_environment_stub.dart'
 
 class ApiConstants {
   static const _configuredHost = String.fromEnvironment('SERVER_HOST');
-  static const _remoteHost = 'http://32.236.228.113:3000';
+  static const _remoteHost = 'https://api.cpms.bigburry.com';
 
   static final String serverHost = _resolveServerHost();
 

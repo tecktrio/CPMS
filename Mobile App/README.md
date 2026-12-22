@@ -18,9 +18,8 @@ Edit `web/env.js` for development or `build/web/env.js` after building. For an
 existing deployment, update the hosted `env.js` and refresh the page. The file
 is public and should contain only API origins and the selected mode.
 
-- `mode: 'remote'` is the default and selects `remoteApiOrigin`. It starts
-  with the existing CPMS API address. For production, set it to the backend's
-  HTTPS origin once available.
+- `mode: 'remote'` is the default and selects `remoteApiOrigin`, which is
+  `https://api.cpms.bigburry.com`.
 - `mode: 'local'` selects `localApiOrigin`, which defaults to
   `http://127.0.0.1:3000`. Change this if the local backend runs elsewhere.
 - An empty selected origin uses the web app's origin. An HTTPS web page also

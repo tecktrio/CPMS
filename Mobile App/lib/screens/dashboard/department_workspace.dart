@@ -201,13 +201,6 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     final managementActions = [
       if (widget.workspace == DepartmentWorkspace.quality && _canViewRateChart(tenant))
         _rateChartModule,
-      if (widget.workspace == DepartmentWorkspace.export &&
-          tenant.hasPermission(AppPermissions.poRead))
-        (
-          'Manage purchase orders',
-          Icons.receipt_long_outlined,
-          const PurchaseOrdersListScreen(),
-        ),
       if (widget.workspace == DepartmentWorkspace.quality)
         (
           'Daily Reports',
@@ -278,6 +271,15 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
 
   Widget _buildHomePage(BuildContext context, TenantProvider tenant) {
     final theme = Theme.of(context);
+    final exportActions = [
+      if (tenant.hasPermission(AppPermissions.poRead))
+        (
+          'Manage purchase orders',
+          Icons.receipt_long_outlined,
+          const PurchaseOrdersListScreen(),
+        ),
+      if (tenant.hasPermission(AppPermissions.exportRead)) _rateChartModule,
+    ];
     final name = widget.userName?.trim();
     final organization = tenant.activeTenant?.companyName.trim();
     final initial = name == null || name.isEmpty
@@ -437,6 +439,11 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                       ),
                     ),
                   ),
+                if (widget.workspace == DepartmentWorkspace.export &&
+                    exportActions.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  ..._moduleTiles(exportActions),
+                ],
                 if (widget.workspace == DepartmentWorkspace.quality) ...[
                   const SizedBox(height: 16),
                   _buildQcDailyReportsCard(context, theme),
