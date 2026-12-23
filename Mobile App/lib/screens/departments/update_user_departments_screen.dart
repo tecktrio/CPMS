@@ -179,7 +179,9 @@ class _UpdateUserDepartmentsScreenState
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
+          constraints: widget.embedded
+              ? const BoxConstraints()
+              : const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Form(

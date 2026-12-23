@@ -1,5 +1,7 @@
 import 'pending_reads.dart';
+
 import 'package:flutter/material.dart';
+
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 
@@ -57,7 +59,8 @@ class TenantUserModel {
       fullName: json['full_name'] ?? '',
       emailAddress: json['email_address'] ?? '',
       avatarUrl: json['avatar_url'],
-      departmentIds: (json['department_ids'] as List<dynamic>?)
+      departmentIds:
+          (json['department_ids'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           [],
@@ -127,39 +130,43 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  bool get isLoadingSystemPermissions => isPending('SystemPermissions') && _systemPermissions.isEmpty;
+  bool get isLoadingSystemPermissions =>
+      isPending('SystemPermissions') && _systemPermissions.isEmpty;
 
-  Future<void> loadSystemPermissions() => trackRead('SystemPermissions', () async {
-    _setLoading(_systemPermissions.isEmpty);
-    try {
-      await apiClient.loadPage(
-        ApiConstants.permissions,
-        refreshGroup: 'loadSystemPermissions',
-        onReadError: (error) {
-          _errorMessage = error.toString();
-          _systemPermissions = [];
-          _permissionsByModule.clear();
-          notifyListeners();
-        },
-        onData: (data) {
-          _errorMessage = null;
-          if (data is! List) return;
-          _systemPermissions = data
-              .map((item) => SystemPermissionModel.fromJson(item))
-              .toList();
-          _permissionsByModule.clear();
-          for (final permission in _systemPermissions) {
-            (_permissionsByModule[permission.module] ??= []).add(permission);
-          }
-          _setLoading(false);
-        },
-      );
-    } catch (error) {
-      _errorMessage = error.toString();
-    } finally {
-      if (_isLoading) _setLoading(false);
-    }
-  });
+  Future<void> loadSystemPermissions() => trackRead(
+    'SystemPermissions',
+    () async {
+      _setLoading(_systemPermissions.isEmpty);
+      try {
+        await apiClient.loadPage(
+          ApiConstants.permissions,
+          refreshGroup: 'loadSystemPermissions',
+          onReadError: (error) {
+            _errorMessage = error.toString();
+            _systemPermissions = [];
+            _permissionsByModule.clear();
+            notifyListeners();
+          },
+          onData: (data) {
+            _errorMessage = null;
+            if (data is! List) return;
+            _systemPermissions = data
+                .map((item) => SystemPermissionModel.fromJson(item))
+                .toList();
+            _permissionsByModule.clear();
+            for (final permission in _systemPermissions) {
+              (_permissionsByModule[permission.module] ??= []).add(permission);
+            }
+            _setLoading(false);
+          },
+        );
+      } catch (error) {
+        _errorMessage = error.toString();
+      } finally {
+        if (_isLoading) _setLoading(false);
+      }
+    },
+  );
 
   Future<bool> createDepartment({
     required String departmentName,
@@ -169,11 +176,14 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     _setLoading(true);
     _errorMessage = null;
     try {
-      await apiClient.post(ApiConstants.departments, body: {
-        'department_name': departmentName.trim(),
-        'description': description?.trim() ?? '',
-        'permission_ids': permissionIds,
-      });
+      await apiClient.post(
+        ApiConstants.departments,
+        body: {
+          'department_name': departmentName.trim(),
+          'description': description?.trim() ?? '',
+          'permission_ids': permissionIds,
+        },
+      );
       _setLoading(false);
       return true;
     } catch (e) {
@@ -192,11 +202,14 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     _setLoading(true);
     _errorMessage = null;
     try {
-      await apiClient.put(ApiConstants.departmentDetails(departmentId), body: {
-        'department_name': departmentName.trim(),
-        'description': description?.trim() ?? '',
-        'permission_ids': permissionIds,
-      });
+      await apiClient.put(
+        ApiConstants.departmentDetails(departmentId),
+        body: {
+          'department_name': departmentName.trim(),
+          'description': description?.trim() ?? '',
+          'permission_ids': permissionIds,
+        },
+      );
       _setLoading(false);
       return true;
     } catch (e) {
@@ -220,7 +233,8 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     }
   }
 
-  bool get isLoadingTenantUsers => isPending('TenantUsers') && _tenantUsers.isEmpty;
+  bool get isLoadingTenantUsers =>
+      isPending('TenantUsers') && _tenantUsers.isEmpty;
 
   Future<void> loadTenantUsers() => trackRead('TenantUsers', () async {
     _setLoading(_tenantUsers.isEmpty);
@@ -270,10 +284,12 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     final encodedQuery = Uri.encodeComponent(query.trim());
     final page = offset == 0 ? '' : '&offset=$offset';
     final result = await apiClient.get(
-        '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
+      '${ApiConstants.searchGlobalUsers}?q=$encodedQuery$page',
     );
     return (result as List)
-        .map((item) => GlobalUserSuggestion.fromJson(item as Map<String, dynamic>))
+        .map(
+          (item) => GlobalUserSuggestion.fromJson(item as Map<String, dynamic>),
+        )
         .where((user) => user.isAvailable && user.userId.isNotEmpty)
         .toList();
   }
@@ -285,10 +301,7 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     _setLoading(true);
     _errorMessage = null;
     try {
-      final body = {
-        'user_id': userId,
-        'department_ids': departmentIds,
-      };
+      final body = {'user_id': userId, 'department_ids': departmentIds};
       await apiClient.post(ApiConstants.addUserToTenant, body: body);
       await loadTenantUsers();
       return true;
@@ -306,9 +319,10 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     _setLoading(true);
     _errorMessage = null;
     try {
-      await apiClient.put(ApiConstants.tenantUsers(userId), body: {
-        'department_ids': departmentIds,
-      });
+      await apiClient.put(
+        ApiConstants.tenantUsers(userId),
+        body: {'department_ids': departmentIds},
+      );
       await loadTenantUsers();
       return true;
     } catch (e) {
@@ -323,6 +337,26 @@ class DepartmentProvider extends ChangeNotifier with PendingReads {
     _errorMessage = null;
     try {
       await apiClient.delete(ApiConstants.tenantUsers(userId));
+      await loadTenantUsers();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<bool> setTenantUserActive({
+    required String userId,
+    required bool active,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      await apiClient.put(
+        ApiConstants.tenantUserStatus(userId),
+        body: {'account_status': active ? 'ACTIVE' : 'INACTIVE'},
+      );
       await loadTenantUsers();
       return true;
     } catch (e) {

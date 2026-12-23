@@ -21,6 +21,7 @@ import { CreateTenantDto } from './dtos/create-tenant.dto';
 import { InviteUserDto } from './dtos/invite-user.dto';
 import { AddUserDto } from './dtos/add-user.dto';
 import { UpdateTenantUserDto } from './dtos/update-tenant-user.dto';
+import { UpdateUserAccountStatusDto } from './dtos/update-user-account-status.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -173,6 +174,26 @@ export class TenantsController {
       requestingUserId,
       targetUserId,
       dto,
+    );
+  }
+
+  @Put('users/:userId/status')
+  @ApiHeader({ name: 'X-Tenant-ID', required: true })
+  @ApiOperation({
+    summary: 'Activate or deactivate a user account',
+    description: 'Tenant admin changes the global account status. INACTIVE accounts cannot sign in until activated again.',
+  })
+  async updateUserAccountStatus(
+    @CurrentUser('user_id') requestingUserId: string,
+    @Param('userId') targetUserId: string,
+    @Body() dto: UpdateUserAccountStatusDto,
+    @Headers('x-tenant-id') tenantId: string,
+  ) {
+    return this.tenantsService.updateUserAccountStatus(
+      tenantId,
+      requestingUserId,
+      targetUserId,
+      dto.account_status,
     );
   }
 

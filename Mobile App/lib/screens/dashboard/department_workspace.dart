@@ -25,33 +25,17 @@ enum DepartmentWorkspace {
     Icons.admin_panel_settings_outlined,
   ),
   sales('Sales', 'Customer orders', Icons.storefront_outlined),
-  storeRoom(
-    'Store Room',
-    'Stock and storage',
-    Icons.warehouse_outlined,
-  ),
+  storeRoom('Store Room', 'Stock and storage', Icons.warehouse_outlined),
   productionManager(
     'Production',
     'Manage Production Line',
     Icons.account_tree_outlined,
   ),
-  supervisor(
-    'Supervision',
-    'Production floor',
-    Icons.assignment_outlined,
-  ),
-  quality(
-    'QC',
-    'Quality inspections',
-    Icons.fact_check_outlined,
-  ),
+  supervisor('Supervision', 'Production floor', Icons.assignment_outlined),
+  quality('QC', 'Quality inspections', Icons.fact_check_outlined),
   packing('Packing', 'Packing station', Icons.inventory_2_outlined),
   export('Export', 'Dispatch desk', Icons.local_shipping_outlined),
-  accounts(
-    'Accounts',
-    'Order reconciliation',
-    Icons.calculate_outlined,
-  );
+  accounts('Accounts', 'Order reconciliation', Icons.calculate_outlined);
 
   const DepartmentWorkspace(this.label, this.title, this.icon);
 
@@ -118,8 +102,6 @@ class DepartmentWorkspaceView extends StatefulWidget {
 }
 
 class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
-  bool _enteredWorkspace = false;
-
   static const _rateChartModule = (
     'Rate Chart',
     Icons.currency_rupee,
@@ -129,136 +111,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
   @override
   Widget build(BuildContext context) {
     final tenant = context.watch<TenantProvider>();
-    if (!_enteredWorkspace) {
-      return _buildHomePage(context, tenant);
-    }
-
-    Widget workspaceBody;
-    if (widget.workspace == DepartmentWorkspace.administrator) {
-      workspaceBody = _buildModulePicker(context, tenant, [
-        if (tenant.hasPermission(AppPermissions.userRead))
-          (
-            'Manage users and departments',
-            Icons.groups_outlined,
-            const DepartmentsListScreen(),
-          ),
-        (
-          'Manage store rooms',
-          Icons.warehouse_outlined,
-          const StoreRoomsListScreen(),
-        ),
-        ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
-        (
-          'QC Daily Reports',
-          Icons.fact_check_outlined,
-          const QcDailyReportsListScreen(),
-        ),
-      ]);
-    } else {
-      final permission = switch (widget.workspace) {
-        DepartmentWorkspace.sales ||
-        DepartmentWorkspace.accounts => AppPermissions.poRead,
-        DepartmentWorkspace.storeRoom => AppPermissions.storeroomRead,
-        DepartmentWorkspace.productionManager ||
-        DepartmentWorkspace.supervisor => AppPermissions.productionRead,
-        DepartmentWorkspace.quality => null,
-        DepartmentWorkspace.packing => AppPermissions.packingUpdate,
-        DepartmentWorkspace.export => AppPermissions.exportRead,
-        DepartmentWorkspace.administrator => AppPermissions.userRead,
-      };
-
-      if (permission != null && !tenant.hasPermission(permission)) {
-        workspaceBody = RefreshIndicator(
-          color: widget.workspace.color,
-          onRefresh: widget.onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: const [
-              Text('No workflow access is available for this department.'),
-            ],
-          ),
-        );
-      } else {
-        workspaceBody = switch (widget.workspace) {
-          DepartmentWorkspace.sales => const PurchaseOrdersListScreen(
-            embedded: true,
-          ),
-          DepartmentWorkspace.storeRoom => const StoreRoomsListScreen(
-            embedded: true,
-          ),
-          _ => OrderWorkScreen(workspace: widget.workspace, embedded: true),
-        };
-      }
-    }
-
-    final managementActions = [
-      if (widget.workspace == DepartmentWorkspace.quality)
-        (
-          'Daily Reports',
-          Icons.assignment_turned_in_outlined,
-          const QcDailyReportsListScreen(),
-        ),
-    ];
-
-    final workspaceShell = Column(
-      children: [
-        Material(
-          color: AppTheme.adminCanvas,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 16, 4),
-            child: Row(
-              children: [
-                TextButton.icon(
-                  onPressed: () => setState(() => _enteredWorkspace = false),
-                  icon: const Icon(Icons.home_outlined, size: 18),
-                  label: const Text('Home'),
-                ),
-                const Spacer(),
-                Chip(
-                  avatar: Icon(
-                    widget.workspace.icon,
-                    size: 16,
-                    color: widget.workspace.color,
-                  ),
-                  label: Text(widget.workspace.label),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (managementActions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Wrap(
-                children: [
-                  for (final (label, icon, screen) in managementActions)
-                    TextButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => screen),
-                      ),
-                      icon: Icon(icon, size: 18),
-                      label: Text(label),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        const Divider(height: 1),
-        Expanded(child: workspaceBody),
-      ],
-    );
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _enteredWorkspace = false);
-      },
-      child: workspaceShell,
-    );
+    return _buildHomePage(context, tenant);
   }
 
   Widget _buildHomePage(BuildContext context, TenantProvider tenant) {
@@ -274,18 +127,33 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
           tenant.hasPermission(AppPermissions.exportUpdate))
         _rateChartModule,
     ];
+    final administrationActions = [
+      if (tenant.hasPermission(AppPermissions.userRead))
+        (
+          'Manage users and departments',
+          Icons.groups_outlined,
+          const DepartmentsListScreen(),
+        ),
+      (
+        'Manage store rooms',
+        Icons.warehouse_outlined,
+        const StoreRoomsListScreen(),
+      ),
+      if (tenant.hasPermission(AppPermissions.itemRead))
+        ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+      if (tenant.hasPermission(AppPermissions.qcRead))
+        (
+          'QC Daily Reports',
+          Icons.fact_check_outlined,
+          const QcDailyReportsListScreen(),
+        ),
+    ];
     final name = widget.userName?.trim();
     final organization = tenant.activeTenant?.companyName.trim();
     final initial = name == null || name.isEmpty
         ? widget.workspace.label.characters.first.toUpperCase()
         : name.characters.first.toUpperCase();
     final isWide = MediaQuery.of(context).size.width >= 700;
-    final buttonLabel = switch (widget.workspace) {
-      DepartmentWorkspace.administrator => 'Open Administration',
-      DepartmentWorkspace.sales => 'Open Sales & Purchase Orders',
-      DepartmentWorkspace.storeRoom => 'Open Store Rooms',
-      _ => 'Open ${widget.workspace.label} Workspace',
-    };
 
     return ColoredBox(
       color: AppTheme.adminCanvas,
@@ -297,7 +165,12 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 24, AppTheme.pageHorizontalPadding, 32),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageHorizontalPadding,
+                24,
+                AppTheme.pageHorizontalPadding,
+                32,
+              ),
               children: [
                 Row(
                   children: [
@@ -346,102 +219,14 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                   ],
                 ),
                 const SizedBox(height: 20),
-                SignageEmbedBanner(
-                  isWide: isWide,
-                  visible: !_enteredWorkspace,
-                ),
+                SignageEmbedBanner(isWide: isWide, visible: true),
                 const SizedBox(height: 20),
-                if (tenant.isLoading && !tenant.hasLoadedPermissions && !tenant.isTenantAdmin)
+                if (tenant.isLoading &&
+                    !tenant.hasLoadedPermissions &&
+                    !tenant.isTenantAdmin)
                   const SkeletonRows()
-                else if (widget.workspace == DepartmentWorkspace.productionManager)
-                  ..._moduleTiles(_productionActions(tenant))
                 else
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isCompact = constraints.maxWidth < 540;
-                          final infoRow = Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: widget.workspace.color,
-                                foregroundColor: Colors.white,
-                                child: Icon(widget.workspace.icon, size: 24),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.workspace.label,
-                                      style: theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppTheme.adminInk,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      widget.workspace.title,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: AppTheme.secondaryInk,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          );
-                          final actionButton = FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: widget.workspace.color,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 14,
-                              ),
-                            ),
-                            onPressed: () =>
-                                setState(() => _enteredWorkspace = true),
-                            icon: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                            ),
-                            label: Text(buttonLabel),
-                          );
-
-                          if (isCompact) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                infoRow,
-                                const SizedBox(height: 16),
-                                actionButton,
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              Expanded(child: infoRow),
-                              const SizedBox(width: 12),
-                              actionButton,
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                if (widget.workspace == DepartmentWorkspace.export &&
-                    exportActions.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  ..._moduleTiles(exportActions),
-                ],
-                if (widget.workspace == DepartmentWorkspace.quality) ...[
-                  const SizedBox(height: 16),
-                  _buildQcDailyReportsCard(context, theme),
-                ],
+                  ..._moduleTiles(_homeActions(tenant)),
               ],
             ),
           ),
@@ -490,12 +275,15 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      if (dailyProvider.isLoadingDay) const CpmsSkeleton() else Text(
-                        subtitleText,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppTheme.secondaryInk,
+                      if (dailyProvider.isLoadingDay)
+                        const CpmsSkeleton()
+                      else
+                        Text(
+                          subtitleText,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppTheme.secondaryInk,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -524,11 +312,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             if (isCompact) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  infoRow,
-                  const SizedBox(height: 16),
-                  actionButton,
-                ],
+                children: [infoRow, const SizedBox(height: 16), actionButton],
               );
             }
             return Row(
@@ -544,62 +328,164 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     );
   }
 
-  List<(String, IconData, Widget)> _productionActions(TenantProvider tenant) =>
-      [
-        if (tenant.hasPermission(AppPermissions.productionRead))
+  List<(String, IconData, Widget)> _homeActions(TenantProvider tenant) {
+    if (widget.workspace == DepartmentWorkspace.administrator) {
+      return [
+        if (tenant.hasPermission(AppPermissions.userRead))
           (
-            widget.workspace.title,
-            widget.workspace.icon,
-            const OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
+            'Manage users and departments',
+            Icons.groups_outlined,
+            const DepartmentsListScreen(),
           ),
+        if (tenant.hasPermission(AppPermissions.storeroomRead))
+          (
+            'Manage store rooms',
+            Icons.warehouse_outlined,
+            const StoreRoomsListScreen(),
+          ),
+        if (tenant.hasPermission(AppPermissions.itemRead))
+          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+        if (tenant.hasPermission(AppPermissions.qcRead))
+          (
+            'QC Daily Reports',
+            Icons.fact_check_outlined,
+            const QcDailyReportsListScreen(),
+          ),
+      ];
+    }
+    if (widget.workspace == DepartmentWorkspace.productionManager) {
+      return _productionActions(tenant);
+    }
+    if (widget.workspace == DepartmentWorkspace.export) {
+      return [
         if (tenant.hasPermission(AppPermissions.poRead))
           (
             'Manage purchase orders',
             Icons.receipt_long_outlined,
             const PurchaseOrdersListScreen(),
           ),
-        if (tenant.hasPermission(AppPermissions.itemRead))
-          ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
-        if (tenant.hasPermission(AppPermissions.storeroomRead))
-          ('Manage store rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
-        if (tenant.hasPermission(AppPermissions.productionRead))
+        if (tenant.hasPermission(AppPermissions.exportRead) ||
+            tenant.hasPermission(AppPermissions.exportUpdate))
+          _rateChartModule,
+      ];
+    }
+    if (widget.workspace == DepartmentWorkspace.sales ||
+        widget.workspace == DepartmentWorkspace.accounts) {
+      return [
+        if (tenant.hasPermission(AppPermissions.poRead))
           (
-            'QC Daily Reports',
-            Icons.fact_check_outlined,
-            const QcDailyReportsListScreen(readOnly: true),
+            'Purchase Orders',
+            Icons.receipt_long_outlined,
+            const PurchaseOrdersListScreen(),
           ),
       ];
+    }
+    if (widget.workspace == DepartmentWorkspace.storeRoom &&
+        tenant.hasPermission(AppPermissions.storeroomRead)) {
+      return [
+        ('Store Rooms', Icons.warehouse_outlined, const StoreRoomsListScreen()),
+      ];
+    }
+    if (widget.workspace == DepartmentWorkspace.quality) {
+      return [
+        if (tenant.hasPermission(AppPermissions.qcRead) ||
+            tenant.hasPermission(AppPermissions.qcCheck))
+          (
+            'Daily Reports',
+            Icons.assignment_turned_in_outlined,
+            const QcDailyReportsListScreen(),
+          ),
+        if (tenant.hasPermission(AppPermissions.productionRead))
+          (
+            'QC Work',
+            Icons.fact_check_outlined,
+            const OrderWorkScreen(workspace: DepartmentWorkspace.quality),
+          ),
+      ];
+    }
+    if (widget.workspace == DepartmentWorkspace.supervisor &&
+        tenant.hasPermission(AppPermissions.productionRead)) {
+      return [
+        (
+          'Production Work',
+          Icons.assignment_outlined,
+          const OrderWorkScreen(workspace: DepartmentWorkspace.supervisor),
+        ),
+      ];
+    }
+    if (widget.workspace == DepartmentWorkspace.packing &&
+        tenant.hasPermission(AppPermissions.packingUpdate)) {
+      return [
+        (
+          'Packing',
+          Icons.inventory_2_outlined,
+          const OrderWorkScreen(workspace: DepartmentWorkspace.packing),
+        ),
+      ];
+    }
+    return [];
+  }
+
+  List<(String, IconData, Widget)> _productionActions(
+    TenantProvider tenant,
+  ) => [
+    if (tenant.hasPermission(AppPermissions.productionRead))
+      (
+        widget.workspace.title,
+        widget.workspace.icon,
+        const OrderWorkScreen(workspace: DepartmentWorkspace.productionManager),
+      ),
+    if (tenant.hasPermission(AppPermissions.poRead))
+      (
+        'Manage purchase orders',
+        Icons.receipt_long_outlined,
+        const PurchaseOrdersListScreen(),
+      ),
+    if (tenant.hasPermission(AppPermissions.itemRead))
+      ('Manage items', Icons.view_in_ar_outlined, const ItemsListScreen()),
+    if (tenant.hasPermission(AppPermissions.storeroomRead))
+      (
+        'Manage store rooms',
+        Icons.warehouse_outlined,
+        const StoreRoomsListScreen(),
+      ),
+    if (tenant.hasPermission(AppPermissions.productionRead))
+      (
+        'QC Daily Reports',
+        Icons.fact_check_outlined,
+        const QcDailyReportsListScreen(readOnly: true),
+      ),
+  ];
 
   List<Widget> _moduleTiles(List<(String, IconData, Widget)> actions) => [
-      LayoutBuilder(
-        builder: (context, constraints) {
-          const gap = 12.0;
-          final columns = constraints.maxWidth >= 720
-              ? 3
-              : constraints.maxWidth >= 500
-              ? 2
-              : 1;
-          final width =
-              (constraints.maxWidth - (columns - 1) * gap) / columns;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final (title, icon, screen) in actions)
-                SizedBox(
-                  width: width,
-                  child: _WorkspaceModuleTile(
-                    title: title,
-                    icon: icon,
-                    screen: screen,
-                  ),
+    LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 12.0;
+        final columns = constraints.maxWidth >= 720
+            ? 3
+            : constraints.maxWidth >= 500
+            ? 2
+            : 1;
+        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (title, icon, screen) in actions)
+              SizedBox(
+                width: width,
+                child: _WorkspaceModuleTile(
+                  title: title,
+                  icon: icon,
+                  screen: screen,
                 ),
-            ],
-          );
-        },
-      ),
-      if (actions.isEmpty)
-        const Text('No workflow access is available for this department.'),
+              ),
+          ],
+        );
+      },
+    ),
+    if (actions.isEmpty)
+      const Text('No workflow access is available for this department.'),
   ];
 
   Widget _buildModulePicker(
@@ -623,7 +509,12 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 24, AppTheme.pageHorizontalPadding, 32),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageHorizontalPadding,
+                24,
+                AppTheme.pageHorizontalPadding,
+                32,
+              ),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -647,7 +538,9 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  name == null || name.isEmpty ? widget.workspace.label : 'Hi, $name',
+                  name == null || name.isEmpty
+                      ? widget.workspace.label
+                      : 'Hi, $name',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -701,8 +594,14 @@ class _WorkspaceModuleTile extends StatelessWidget {
         DepartmentWorkspace.sales.color,
         'Create and edit purchase orders',
       ),
-      QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QC reports'),
-      RateChartScreen() => (AppTheme.adminItems, 'Manage item prices by country'),
+      QcDailyReportsListScreen() => (
+        AppTheme.adminItems,
+        'View daily QC reports',
+      ),
+      RateChartScreen() => (
+        AppTheme.adminItems,
+        'Manage item prices by country',
+      ),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };
     final theme = Theme.of(context);
@@ -763,17 +662,15 @@ class _BannerManagementCard extends StatelessWidget {
     final uri = Uri.parse(_url);
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open $_url')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Could not open $_url')));
     }
   }
 
   void _copy(BuildContext context, String label, String value) {
     Clipboard.setData(ClipboardData(text: value));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label copied to clipboard')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('$label copied to clipboard')));
   }
 
   @override

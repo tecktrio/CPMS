@@ -71,6 +71,8 @@ class ApiConstants {
       '/tenants/$tenantId/my-permissions';
   static const String addUserToTenant = '/tenants/add-user';
   static String tenantUsers(String userId) => '/tenants/users/$userId';
+  static String tenantUserStatus(String userId) =>
+      '/tenants/users/$userId/status';
   static String removeUserFromDepartment(String userId, String deptId) =>
       '/tenants/users/$userId/departments/$deptId';
 
@@ -89,12 +91,15 @@ class ApiConstants {
   static const String items = '/items';
   static const String itemCategories = '/items/categories/all';
   static const String itemCategoryBase = '/items/categories';
-  static String itemCategoryItemsCount(String code) => '/items/categories/$code/items-count';
+  static String itemCategoryItemsCount(String code) =>
+      '/items/categories/$code/items-count';
   static String itemCategoryDetail(String code) => '/items/categories/$code';
   static const String packagingMaterials = '/items/packaging-materials/all';
   static const String packagingMaterialBase = '/items/packaging-materials';
-  static String packagingMaterialItemsCount(String idOrName) => '/items/packaging-materials/$idOrName/items-count';
-  static String packagingMaterialDetail(String idOrName) => '/items/packaging-materials/$idOrName';
+  static String packagingMaterialItemsCount(String idOrName) =>
+      '/items/packaging-materials/$idOrName/items-count';
+  static String packagingMaterialDetail(String idOrName) =>
+      '/items/packaging-materials/$idOrName';
   static const String stockBatches = '/stock-batches';
   static const String expiringSoonBatches = '/stock-batches/expiring-soon';
   static const String suggestFefo = '/stock-batches/suggest-fefo';
@@ -113,7 +118,8 @@ class ApiConstants {
   // Production Module
   static const String productionAssignments = '/production/assignments';
   static const String productionAssignmentsMy = '/production/assignments/my';
-  static const String productionSurplusDestinations = '/production/surplus-destinations';
+  static const String productionSurplusDestinations =
+      '/production/surplus-destinations';
   static String productionAssignmentsByPo(String poId) =>
       '/production/assignments/po/$poId';
   static String productionAssignmentProgress(String id) =>
@@ -130,10 +136,11 @@ class ApiConstants {
   static String qcDailyReportsRange(String from, String to) =>
       '/qc/daily-reports?from=$from&to=$to';
   static String qcDailyReportByForm(String formId, [String? date]) =>
-      date == null ? '/qc/daily-reports/$formId' : '/qc/daily-reports/$formId?date=$date';
+      date == null
+      ? '/qc/daily-reports/$formId'
+      : '/qc/daily-reports/$formId?date=$date';
 
   // Emergency Contacts
   static const String emergencyContacts = '/emergency-contacts';
   static String emergencyContactById(String id) => '/emergency-contacts/$id';
 }
-

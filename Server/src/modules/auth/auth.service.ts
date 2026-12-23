@@ -206,7 +206,9 @@ export class AuthService implements OnModuleInit {
 
     if (user.account_status !== UserAccountStatus.ACTIVE) {
       throw new UnauthorizedException(
-        `Account is ${user.account_status.toLowerCase()}`,
+        user.account_status === UserAccountStatus.INACTIVE
+          ? 'This account is deactivated by admin. Contact admin for access.'
+          : `Account is ${user.account_status.toLowerCase()}`,
       );
     }
 

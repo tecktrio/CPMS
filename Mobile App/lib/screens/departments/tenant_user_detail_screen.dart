@@ -1,5 +1,6 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -69,6 +70,7 @@ class TenantUserDetailScreen extends StatefulWidget {
 
 class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
   bool _removing = false;
+  bool _updatingStatus = false;
   bool _savingDepartment = false;
   String? _selectedDepartmentId;
   String? _departmentError;
@@ -104,14 +106,15 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
   }
 
   Future<void> _removeUser(TenantUserModel user) async {
-    if (!widget.canDelete || _removing || _savingDepartment) return;
+    if (!widget.canDelete || _removing || _savingDepartment || _updatingStatus)
+      return;
     final confirmed = await openCpmsPage<bool>(
       context: context,
       builder: (dialogContext) => CpmsFormPage(
         icon: Icons.person_remove_outlined,
-        title: const Text('Remove user?'),
+        title: const Text('Delete user?'),
         content: Text(
-          'Remove ${tenantUserDisplayName(user)} from this organization?',
+          'Remove ${tenantUserDisplayName(user)} from this organization? Their membership and department assignment will be removed.',
         ),
         actions: [
           TextButton(
@@ -123,7 +126,7 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
               backgroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Remove user'),
+            child: const Text('Delete user'),
           ),
         ],
       ),
@@ -152,6 +155,53 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
     } else {
       setState(() => _removing = false);
     }
+  }
+
+  Future<void> _setUserActive(TenantUserModel user, bool active) async {
+    if (!widget.canUpdate || _removing || _savingDepartment || _updatingStatus)
+      return;
+    final confirmed = await openCpmsPage<bool>(
+      context: context,
+      builder: (dialogContext) => CpmsFormPage(
+        icon: active ? Icons.check_circle_outline : Icons.person_off_outlined,
+        title: Text(active ? 'Activate user?' : 'Deactivate user?'),
+        content: Text(
+          active
+              ? 'Restore sign-in access for ${tenantUserDisplayName(user)}?'
+              : 'Deactivate ${tenantUserDisplayName(user)}? They will not be able to sign in until an administrator activates the account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(active ? 'Activate user' : 'Deactivate user'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _updatingStatus = true);
+    final departments = context.read<DepartmentProvider>();
+    final saved = await departments.setTenantUserActive(
+      userId: user.userId,
+      active: active,
+    );
+    if (!mounted) return;
+    setState(() => _updatingStatus = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? (active
+                    ? 'User account activated.'
+                    : 'User account deactivated.')
+              : departments.errorMessage ?? 'Could not update account status.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -188,16 +238,30 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
           ? null
           : AppBar(
               primary: !widget.embedded,
-              leading: widget.onBack == null ? null : BackButton(onPressed: widget.onBack),
+              leading: widget.onBack == null
+                  ? null
+                  : BackButton(onPressed: widget.onBack),
               backgroundColor: AppTheme.adminCanvas,
               foregroundColor: AppTheme.adminInk,
               actions: [
                 CpmsExportButton(
                   title: 'User Details',
-                  headers: const ['Name', 'Username', 'Email', 'Departments', 'Status'],
+                  headers: const [
+                    'Name',
+                    'Username',
+                    'Email',
+                    'Departments',
+                    'Status',
+                  ],
                   rows: [
                     if (user != null)
-                      [user.fullName, user.userName, user.emailAddress, departmentNames, user.accountStatus],
+                      [
+                        user.fullName,
+                        user.userName,
+                        user.emailAddress,
+                        departmentNames,
+                        user.accountStatus,
+                      ],
                   ],
                 ),
               ],
@@ -207,7 +271,9 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                 accent: AppTheme.adminPeople,
               ),
             ),
-      body: user == null && context.watch<DepartmentProvider>().isLoadingTenantUsers
+      body:
+          user == null &&
+              context.watch<DepartmentProvider>().isLoadingTenantUsers
           ? const SkeletonRows()
           : user == null
           ? const Center(
@@ -215,7 +281,9 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
             )
           : Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
+                constraints: widget.embedded
+                    ? const BoxConstraints()
+                    : const BoxConstraints(maxWidth: 620),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -340,20 +408,47 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                         ),
                       ),
                     ],
-                    if (widget.canDelete) ...[
+                    if (widget.canUpdate || widget.canDelete) ...[
                       const SizedBox(height: 16),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: theme.colorScheme.error,
-                          ),
-                          onPressed: _savingDepartment
-                              ? null
-                              : () => _removeUser(user),
-                          icon: const Icon(Icons.delete_outline),
-                          label: const Text('Remove user'),
-                        ),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          if (widget.canUpdate)
+                            OutlinedButton.icon(
+                              onPressed:
+                                  _savingDepartment ||
+                                      _removing ||
+                                      _updatingStatus
+                                  ? null
+                                  : () => _setUserActive(
+                                      user,
+                                      user.accountStatus.toUpperCase() !=
+                                          'ACTIVE',
+                                    ),
+                              icon: Icon(
+                                user.accountStatus.toUpperCase() == 'ACTIVE'
+                                    ? Icons.person_off_outlined
+                                    : Icons.check_circle_outline,
+                              ),
+                              label: Text(
+                                user.accountStatus.toUpperCase() == 'ACTIVE'
+                                    ? 'Deactivate user'
+                                    : 'Activate user',
+                              ),
+                            ),
+                          if (widget.canDelete)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.error,
+                              ),
+                              onPressed: _savingDepartment || _updatingStatus
+                                  ? null
+                                  : () => _removeUser(user),
+                              icon: const Icon(Icons.delete_outline),
+                              label: const Text('Delete user'),
+                            ),
+                        ],
                       ),
                     ],
                   ],

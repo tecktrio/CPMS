@@ -611,6 +611,42 @@ export class TenantsService {
     };
   }
 
+  async updateUserAccountStatus(
+    tenantId: string | undefined,
+    requestingUserId: string,
+    targetUserId: string,
+    accountStatus: UserAccountStatus.ACTIVE | UserAccountStatus.INACTIVE,
+  ) {
+    if (!tenantId) {
+      throw new BadRequestException('Tenant ID must be specified via the X-Tenant-ID header');
+    }
+    const tenant = await this.tenantModel.findOne({ tenant_id: tenantId, is_active: true });
+    if (!tenant) throw new NotFoundException('Tenant organization not found');
+    if (tenant.admin_user_id !== requestingUserId) {
+      throw new ForbiddenException('Only the Tenant Admin can update user account status');
+    }
+    if (targetUserId === tenant.admin_user_id) {
+      throw new ForbiddenException('The organization owner account cannot be deactivated here.');
+    }
+    const membership = await this.membershipModel.findOne({
+      tenant_id: tenantId,
+      user_id: targetUserId,
+      is_active: true,
+    });
+    if (!membership) throw new NotFoundException('Active tenant membership not found');
+    const user = await this.userModel.findOne({ user_id: targetUserId });
+    if (!user) throw new NotFoundException('User account not found');
+    user.account_status = accountStatus;
+    await user.save();
+    return {
+      message: accountStatus === UserAccountStatus.ACTIVE
+        ? 'User account activated successfully'
+        : 'User account deactivated successfully',
+      user_id: targetUserId,
+      account_status: user.account_status,
+    };
+  }
+
   async removeUserFromDepartment(
     headerTenantId: string | undefined,
     requestingUserId: string,
