@@ -30,11 +30,13 @@ function setup(blockedBy?: string, orphaned = false) {
       findOne: async () => item,
       find: async () => [item],
       exists: exists('other catalog items'),
-      deleteOne: async () => {
+      db: { transaction: async (work) => work(session) },
+      async deleteMany(filter, options) {
+        assert.deepEqual(filter, { tenant_id: 'tenant', item_id: { $in: ['item'] } });
+        assert.equal(options.session, session);
         writes.push('item');
         return { deletedCount: 1 };
       },
-      deleteMany: async () => writes.push('items'),
     } as never,
     {
       findOne: async () => ({ code: 'RAW_MATERIAL' }),
@@ -58,6 +60,14 @@ function setup(blockedBy?: string, orphaned = false) {
     } as never,
     dependentModel('production assignments'),
     dependentModel('quality reports'),
+    {} as never,
+    {
+      async deleteMany(filter, options) {
+        assert.deepEqual(filter, { tenant_id: 'tenant', item_id: { $in: ['item'] } });
+        assert.equal(options.session, session);
+        writes.push('rates');
+      },
+    } as never,
   );
   return { service, checks, writes };
 }
@@ -98,7 +108,7 @@ test('catalog deletion of an unused item checks historical and legacy references
       $or: [{ 'ingredients.item_id': ids }, { ingredients: ids }, { packing_material: ids }],
     },
   });
-  assert.deepEqual(writes, ['item', 'image']);
+  assert.deepEqual(writes, ['item', 'rates', 'image']);
 });
 
 test('category and packaging material deletion cannot bypass catalog protection', async () => {
@@ -113,9 +123,19 @@ test('category and packaging material deletion cannot bypass catalog protection'
 test('catalog deletion removes orphaned PO records while preserving records on live orders', async () => {
   const { service, writes } = setup(undefined, true);
   await service.remove('tenant', 'item');
-  assert.deepEqual(writes, ['production assignments', 'quality reports', 'item', 'image']);
+  assert.deepEqual(writes, ['production assignments', 'quality reports', 'item', 'rates', 'image']);
 
   const blocked = setup('quality reports', true);
   await assert.rejects(blocked.service.remove('tenant', 'item'), ConflictException);
   assert.deepEqual(blocked.writes, ['production assignments', 'quality reports']);
+});
+
+test('category and packaging material deletions also remove item rates', async () => {
+  const category = setup();
+  await category.service.deleteCategory('tenant', 'RAW_MATERIAL');
+  assert.deepEqual(category.writes, ['item', 'rates', 'image', 'category']);
+
+  const packaging = setup();
+  await packaging.service.deletePackagingMaterial('tenant', 'material');
+  assert.deepEqual(packaging.writes, ['item', 'rates', 'image', 'packaging material']);
 });

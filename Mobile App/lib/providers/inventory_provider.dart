@@ -327,6 +327,7 @@ class ItemModel {
   final String itemId;
   final String tenantId;
   final String itemName;
+  final String? countryCode;
   final String itemType;
   final String measurementUnit;
   final String? packingMaterial;
@@ -349,6 +350,7 @@ class ItemModel {
     required this.itemId,
     required this.tenantId,
     required this.itemName,
+    this.countryCode,
     required this.itemType,
     required this.measurementUnit,
     this.packingMaterial,
@@ -402,6 +404,7 @@ class ItemModel {
       itemId: itemId ?? this.itemId,
       tenantId: tenantId ?? this.tenantId,
       itemName: itemName ?? this.itemName,
+      countryCode: countryCode,
       itemType: itemType ?? this.itemType,
       measurementUnit: measurementUnit ?? this.measurementUnit,
       packingMaterial: packingMaterial ?? this.packingMaterial,
@@ -460,6 +463,7 @@ class ItemModel {
         'item_id': itemId,
         'tenant_id': tenantId,
         'item_name': itemName,
+        if (countryCode != null) 'country_code': countryCode,
         'item_type': itemType,
         'measurement_unit': measurementUnit,
         'packing_material': packingMaterial,
@@ -506,6 +510,7 @@ class ItemModel {
       itemId: json['item_id'] ?? '',
       tenantId: json['tenant_id'] ?? '',
       itemName: json['item_name'] ?? '',
+      countryCode: json['country_code'] as String?,
       itemType: json['item_type'] ?? 'RAW_MATERIAL',
       measurementUnit: json['measurement_unit'] ?? 'KILOGRAM',
       packingMaterial: json['packing_material'] as String?,
@@ -1036,6 +1041,7 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
     required String itemType,
     required String measurementUnit,
     String? packingMaterial,
+    String? countryCode,
     double quantity = 1.0,
     double reorderThreshold = 0.0,
     String? imageUrl,
@@ -1046,6 +1052,7 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
     final cleanName = itemName.trim();
     final body = <String, dynamic>{
       'item_name': cleanName,
+      if (countryCode != null) 'country_code': countryCode,
       'item_type': itemType,
       'measurement_unit': measurementUnit,
       'quantity': quantity,
@@ -1071,10 +1078,12 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
 
   Future<bool> updateItem({
     required String itemId,
+    bool clearCountry = false,
     String? itemName,
     String? itemType,
     String? measurementUnit,
     String? packingMaterial,
+    String? countryCode,
     double? quantity,
     double? reorderThreshold,
     String? imageUrl,
@@ -1082,7 +1091,9 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
     bool? hasIngredients,
     List<ItemIngredientModel>? ingredients,
   }) async {
-    final body = <String, dynamic>{};
+    final body = <String, dynamic>{
+      if (countryCode != null || clearCountry) 'country_code': countryCode,
+    };
     if (itemName != null && itemName.isNotEmpty) body['item_name'] = itemName.trim();
     if (itemType != null) body['item_type'] = itemType;
     if (measurementUnit != null) body['measurement_unit'] = measurementUnit;

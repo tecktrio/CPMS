@@ -38,6 +38,8 @@ import {
   CreatePackagingMaterialDto,
   UpdatePackagingMaterialDto,
 } from './dtos/packaging-material.dto';
+import { RateChartEntry } from '../../database/schemas/ratechart.schema';
+import { CountriesService } from '../countries/countries.service';
 import { StorageService } from '../storage/storage.service';
 
 function normalizeIngredients(ingredients?: any[]): Array<{ item_id: string; quantity: number; unit?: string }> {
@@ -74,6 +76,9 @@ export class ItemsService {
     private readonly assignmentModel: Model<ProductionAssignmentDocument>,
     @InjectModel(QcReport.name)
     private readonly qcReportModel: Model<QcReportDocument>,
+    private readonly countries: CountriesService,
+    @InjectModel(RateChartEntry.name)
+    private readonly rateChartModel: Model<RateChartEntry>,
   ) {}
 
   async create(tenantId: string, dto: CreateItemDto) {
@@ -82,6 +87,7 @@ export class ItemsService {
       tenant_id: tenantId,
       item_name: dto.item_name.trim(),
       item_type: dto.item_type,
+      country_code: dto.country_code ? await this.countries.validateCode(dto.country_code) : null,
       measurement_unit: dto.measurement_unit,
       packing_material: dto.packing_material?.trim(),
       quantity: dto.quantity ?? 1,
@@ -243,6 +249,9 @@ export class ItemsService {
       throw new NotFoundException('Item not found');
     }
 
+    if (dto.country_code !== undefined) {
+      item.country_code = dto.country_code === null ? null : await this.countries.validateCode(dto.country_code);
+    }
     if (dto.item_name !== undefined) item.item_name = dto.item_name.trim();
     if (dto.item_type !== undefined) item.item_type = dto.item_type;
     if (dto.measurement_unit !== undefined)
@@ -330,6 +339,15 @@ export class ItemsService {
     }
   }
 
+  private deleteItemsAndRates(tenantId: string, itemIds: string[]) {
+    const scope = { tenant_id: tenantId, item_id: { $in: itemIds } };
+    return this.itemModel.db.transaction(async (session) => {
+      const deleted = await this.itemModel.deleteMany(scope, { session });
+      await this.rateChartModel.deleteMany(scope, { session });
+      return deleted.deletedCount;
+    });
+  }
+
   async remove(tenantId: string, itemId: string) {
     const item = await this.itemModel.findOne({
       tenant_id: tenantId,
@@ -341,9 +359,9 @@ export class ItemsService {
     }
 
     await this.ensureItemsAreUnreferenced(tenantId, [itemId]);
-    const deleted = await this.itemModel.deleteOne({ tenant_id: tenantId, item_id: itemId });
+    const deletedCount = await this.deleteItemsAndRates(tenantId, [itemId]);
 
-    if (deleted.deletedCount && item.image_url) {
+    if (deletedCount && item.image_url) {
       await this.storageService.deleteFile(item.image_url);
     }
 
@@ -495,6 +513,7 @@ export class ItemsService {
     await this.ensureItemsAreUnreferenced(tenantId, itemIds);
 
     if (itemIds.length > 0) {
+      await this.deleteItemsAndRates(tenantId, itemIds);
       for (const item of itemsToDelete) {
         if (item.image_url) {
           try {
@@ -502,12 +521,6 @@ export class ItemsService {
           } catch (_) {}
         }
       }
-
-      // Delete the items
-      await this.itemModel.deleteMany({
-        tenant_id: tenantId,
-        item_id: { $in: itemIds },
-      });
     }
 
     // Delete or mark inactive category
@@ -686,6 +699,7 @@ export class ItemsService {
     await this.ensureItemsAreUnreferenced(tenantId, itemIds);
 
     if (itemIds.length > 0) {
+      await this.deleteItemsAndRates(tenantId, itemIds);
       for (const item of itemsToDelete) {
         if (item.image_url) {
           try {
@@ -693,11 +707,6 @@ export class ItemsService {
           } catch (_) {}
         }
       }
-
-      await this.itemModel.deleteMany({
-        tenant_id: tenantId,
-        item_id: { $in: itemIds },
-      });
     }
 
     await this.packagingMaterialModel.deleteOne({

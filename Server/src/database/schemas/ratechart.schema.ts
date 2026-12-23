@@ -14,6 +14,9 @@ export class RateChartEntry {
   @Prop({ type: String, required: true })
   country_key: string;
 
+  @Prop({ type: String })
+  country_code?: string;
+
   @Prop({ type: Number, required: true, min: 0 })
   price_inr: number;
 }

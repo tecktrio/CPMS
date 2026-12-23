@@ -61,6 +61,9 @@ export class Item {
   })
   measurement_unit: MeasurementUnit;
 
+  @Prop({ type: String, default: null })
+  country_code?: string | null;
+
   @Prop({ type: String, trim: true })
   packing_material?: string;
 

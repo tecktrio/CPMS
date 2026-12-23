@@ -6,9 +6,15 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/permissions.dart';
 import '../../core/network/api_client.dart';
 import '../../providers/tenant_provider.dart';
+import '../../widgets/country_dropdown.dart';
 
-typedef _Rate = ({String itemId, String country, double price});
-typedef _CatalogItem = ({String id, String name, bool active});
+typedef _Rate = ({
+  String itemId,
+  String country,
+  String? countryCode,
+  double price,
+});
+typedef _CatalogItem = ({String id, String name, String? countryCode});
 typedef _Chart = ({List<_Rate> rates, List<_CatalogItem> items});
 
 class RateChartScreen extends StatefulWidget {
@@ -37,6 +43,7 @@ class _RateChartScreenState extends State<RateChartScreen> {
           (
             itemId: rate['item_id'] as String,
             country: rate['country'] as String,
+            countryCode: rate['country_code'] as String?,
             price: (rate['price_inr'] as num).toDouble(),
           ),
       ],
@@ -45,7 +52,7 @@ class _RateChartScreenState extends State<RateChartScreen> {
           (
             id: item['item_id'] as String,
             name: item['item_name'] as String,
-            active: item['is_active'] != false,
+            countryCode: item['country_code'] as String?,
           ),
       ],
     );
@@ -58,11 +65,11 @@ class _RateChartScreenState extends State<RateChartScreen> {
     await chart.then<void>((_) {}, onError: (Object _, StackTrace _) {});
   }
 
-  Future<void> _edit(List<_CatalogItem> items, {_Rate? rate}) async {
+  Future<void> _edit(_CatalogItem item, {_Rate? rate}) async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _RateEditor(items: items, rate: rate),
+      builder: (_) => _RateEditor(item: item, rate: rate),
     );
     if (mounted && saved == true) await _refresh();
   }
@@ -94,49 +101,53 @@ class _RateChartScreenState extends State<RateChartScreen> {
             );
           }
           final chart = snapshot.requireData;
-          final items = {for (final item in chart.items) item.id: item};
-          final activeItems = chart.items.where((item) => item.active).toList();
+          final ratesByItem = <String, List<_Rate>>{};
+          for (final rate in chart.rates) {
+            (ratesByItem[rate.itemId] ??= []).add(rate);
+          }
           return RefreshIndicator(
             onRefresh: _refresh,
-            child: ListView(
+            child: ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              children: [
-                if (canEdit && activeItems.isNotEmpty)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.icon(
-                      onPressed: () => _edit(activeItems),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add rate'),
-                    ),
-                  ),
-                if (chart.rates.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      canEdit && activeItems.isEmpty
-                          ? 'Add an item to the catalog before setting a rate.'
-                          : 'No rates recorded.',
-                    ),
-                  ),
-                for (final rate in chart.rates)
-                  Card(
-                    child: ListTile(
-                      title: Text(items[rate.itemId]?.name ?? rate.itemId),
-                      subtitle: Text(
-                        '${rate.country} · ${_currency.format(rate.price)}',
+              itemCount: chart.items.isEmpty ? 1 : chart.items.length,
+              itemBuilder: (context, index) {
+                if (chart.items.isEmpty) {
+                  return const Text('No active catalog items.');
+                }
+                final item = chart.items[index];
+                final rates = ratesByItem[item.id] ?? const <_Rate>[];
+                return Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: Text(item.name),
+                        subtitle: rates.isEmpty
+                            ? const Text('No rates set')
+                            : null,
+                        trailing: canEdit
+                            ? TextButton(
+                                onPressed: () => _edit(item),
+                                child: const Text('Set rate'),
+                              )
+                            : null,
                       ),
-                      trailing: canEdit && items[rate.itemId]?.active == true
-                          ? IconButton(
-                              tooltip: 'Edit rate',
-                              onPressed: () => _edit(activeItems, rate: rate),
-                              icon: const Icon(Icons.edit_outlined),
-                            )
-                          : null,
-                    ),
+                      for (final rate in rates)
+                        ListTile(
+                          title: Text(rate.country),
+                          subtitle: Text(_currency.format(rate.price)),
+                          trailing: canEdit
+                              ? IconButton(
+                                  tooltip: 'Edit rate',
+                                  onPressed: () => _edit(item, rate: rate),
+                                  icon: const Icon(Icons.edit_outlined),
+                                )
+                              : null,
+                        ),
+                    ],
                   ),
-              ],
+                );
+              },
             ),
           );
         },
@@ -146,9 +157,9 @@ class _RateChartScreenState extends State<RateChartScreen> {
 }
 
 class _RateEditor extends StatefulWidget {
-  const _RateEditor({required this.items, this.rate});
+  const _RateEditor({required this.item, this.rate});
 
-  final List<_CatalogItem> items;
+  final _CatalogItem item;
   final _Rate? rate;
 
   @override
@@ -157,17 +168,18 @@ class _RateEditor extends StatefulWidget {
 
 class _RateEditorState extends State<_RateEditor> {
   final _form = GlobalKey<FormState>();
-  late final _country = TextEditingController(text: widget.rate?.country);
+  late String? _country =
+      widget.rate?.countryCode ??
+      widget.rate?.country ??
+      widget.item.countryCode;
   late final _price = TextEditingController(
     text: widget.rate?.price.toStringAsFixed(2),
   );
-  late String? _itemId = widget.rate?.itemId;
   bool _saving = false;
   String? _error;
 
   @override
   void dispose() {
-    _country.dispose();
     _price.dispose();
     super.dispose();
   }
@@ -182,8 +194,8 @@ class _RateEditorState extends State<_RateEditor> {
       await context.read<ApiClient>().put(
         ApiConstants.qcRateChart,
         body: {
-          'item_id': _itemId,
-          'country': _country.text.trim(),
+          'item_id': widget.item.id,
+          'country': _country,
           'price_inr': double.parse(_price.text.trim()),
         },
       );
@@ -205,7 +217,7 @@ class _RateEditorState extends State<_RateEditor> {
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
-        title: Text(editing ? 'Edit rate' : 'Add rate'),
+        title: Text(editing ? 'Edit rate' : 'Set rate'),
         content: SizedBox(
           width: 400,
           child: SingleChildScrollView(
@@ -214,31 +226,19 @@ class _RateEditorState extends State<_RateEditor> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: _itemId,
-                    decoration: const InputDecoration(labelText: 'Item'),
-                    isExpanded: true,
-                    items: [
-                      for (final item in widget.items)
-                        DropdownMenuItem(
-                          value: item.id,
-                          child: Text(item.name),
-                        ),
-                    ],
-                    onChanged: editing || _saving
-                        ? null
-                        : (value) => _itemId = value,
-                    validator: (value) =>
-                        value == null ? 'Select an item.' : null,
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(widget.item.name),
+                    subtitle: editing ? Text(widget.rate!.country) : null,
                   ),
-                  TextFormField(
-                    controller: _country,
-                    enabled: !_saving && !editing,
-                    maxLength: 100,
-                    decoration: const InputDecoration(labelText: 'Country'),
-                    validator: (value) =>
-                        value!.trim().isEmpty ? 'Enter a country.' : null,
-                  ),
+                  if (!editing)
+                    CountryDropdown(
+                      apiClient: context.read<ApiClient>(),
+                      initialCode: _country,
+                      isRequired: true,
+                      enabled: !_saving,
+                      onChanged: (code) => _country = code,
+                    ),
                   TextFormField(
                     controller: _price,
                     enabled: !_saving,

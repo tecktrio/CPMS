@@ -8,6 +8,7 @@ import {
   TenantMembershipSchema,
 } from './schemas/tenant-membership.schema';
 import { StoreRoom, StoreRoomSchema } from './schemas/store-room.schema';
+import { Country, CountrySchema } from './schemas/country.schema';
 import { Item, ItemSchema } from './schemas/item.schema';
 import { RateChartEntry, RateChartEntrySchema } from './schemas/ratechart.schema';
 import {
@@ -56,6 +57,7 @@ import {
       { name: TenantMembership.name, schema: TenantMembershipSchema },
       { name: StoreRoom.name, schema: StoreRoomSchema },
       { name: Item.name, schema: ItemSchema },
+      { name: Country.name, schema: CountrySchema },
       { name: RateChartEntry.name, schema: RateChartEntrySchema },
       { name: ItemCategory.name, schema: ItemCategorySchema },
       { name: PackagingMaterial.name, schema: PackagingMaterialSchema },

@@ -1,5 +1,6 @@
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/country_dropdown.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
@@ -18,6 +19,7 @@ class CreateItemDialog extends StatefulWidget {
 class _CreateItemDialogState extends State<CreateItemDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  String? _countryCode;
   final _quantityController = TextEditingController(text: '1');
   final _reorderThresholdController = TextEditingController(text: '50');
   final _locationCodeController = TextEditingController(text: 'LOC-A1');
@@ -96,6 +98,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     }
 
     final success = await inventory.createItem(
+      countryCode: _countryCode,
       itemName: finalItemName,
       itemType: _selectedItemType,
       measurementUnit: _selectedUnit,
@@ -181,6 +184,13 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 12),
+                CountryDropdown(
+                  apiClient: context.read<InventoryProvider>().apiClient,
+                  initialCode: _countryCode,
+                  enabled: !_isSubmitting,
+                  onChanged: (code) => _countryCode = code,
                 ),
                 const SizedBox(height: 14),
 

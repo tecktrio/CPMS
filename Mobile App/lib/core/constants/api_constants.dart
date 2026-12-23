@@ -85,6 +85,7 @@ class ApiConstants {
 
   // Inventory & Store Rooms
   static const String storeRooms = '/store-rooms';
+  static const String countries = '/countries';
   static const String items = '/items';
   static const String itemCategories = '/items/categories/all';
   static const String itemCategoryBase = '/items/categories';

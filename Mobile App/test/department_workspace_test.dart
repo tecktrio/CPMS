@@ -345,7 +345,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.lastGet, '/qc/ratechart');
     expect(find.text('Frozen peas'), findsOneWidget);
-    expect(find.text('Add rate'), findsOneWidget);
+    expect(find.text('Set rate'), findsNWidgets(2));
+    expect(find.text('Carrots'), findsOneWidget);
+    expect(find.text('No rates set'), findsOneWidget);
     expect(find.byTooltip('Edit rate'), findsOneWidget);
   });
 
@@ -1819,7 +1821,8 @@ class _WorkClient extends ApiClient {
           {'item_id': 'peas', 'country': 'India', 'price_inr': 125},
         ],
         'items': [
-          {'item_id': 'peas', 'item_name': 'Frozen peas', 'is_active': true},
+          {'item_id': 'peas', 'item_name': 'Frozen peas'},
+          {'item_id': 'carrots', 'item_name': 'Carrots'},
         ],
       };
     }
