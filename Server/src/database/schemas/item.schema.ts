@@ -22,15 +22,22 @@ export enum MeasurementUnit {
 
 export type ItemDocument = Item & Document;
 
+function removeLegacyCountries(_: unknown, item: Record<string, unknown>) {
+  delete item.country_code;
+  delete item.country_codes;
+  return item;
+}
+
 @Schema({
   collection: 'items',
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+  toObject: { transform: removeLegacyCountries },
   toJSON: {
-    transform: (_, ret: Record<string, any>) => {
+    transform: (doc, ret: Record<string, any>) => {
       delete ret._id;
       delete ret.__v;
       delete ret.sku;
-      return ret;
+      return removeLegacyCountries(doc, ret);
     },
   },
 })
