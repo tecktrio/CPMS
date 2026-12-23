@@ -702,7 +702,7 @@ class _WorkspaceModuleTile extends StatelessWidget {
         'Create and edit purchase orders',
       ),
       QcDailyReportsListScreen() => (AppTheme.adminItems, 'View daily QC reports'),
-      RateChartScreen() => (AppTheme.adminItems, 'Manage item prices in INR by country'),
+      RateChartScreen() => (AppTheme.adminItems, 'Manage item prices by country'),
       _ => (AppTheme.adminItems, 'Maintain the item catalog'),
     };
     final theme = Theme.of(context);

@@ -60,7 +60,6 @@ function setup(blockedBy?: string, orphaned = false) {
     } as never,
     dependentModel('production assignments'),
     dependentModel('quality reports'),
-    {} as never,
     {
       async deleteMany(filter, options) {
         assert.deepEqual(filter, { tenant_id: 'tenant', item_id: { $in: ['item'] } });

@@ -61,9 +61,6 @@ export class Item {
   })
   measurement_unit: MeasurementUnit;
 
-  @Prop({ type: String, default: null })
-  country_code?: string | null;
-
   @Prop({ type: String, trim: true })
   packing_material?: string;
 
@@ -92,4 +89,3 @@ export class Item {
 export const ItemSchema = SchemaFactory.createForClass(Item);
 ItemSchema.index({ tenant_id: 1, sku: 1 }, { unique: true });
 ItemSchema.index({ tenant_id: 1 });
-

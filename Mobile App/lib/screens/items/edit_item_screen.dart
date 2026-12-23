@@ -1,5 +1,4 @@
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
-import '../../widgets/country_dropdown.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
@@ -38,7 +37,6 @@ class EditItemScreen extends StatefulWidget {
 class _EditItemScreenState extends State<EditItemScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late String? _countryCode = widget.item.countryCode;
   late final TextEditingController _quantityController;
   late final TextEditingController _descriptionController;
   final TextEditingController _ingredientSearchController =
@@ -246,8 +244,6 @@ class _EditItemScreenState extends State<EditItemScreen> {
       }
 
       final ok = await inventory.updateItem(
-        countryCode: _countryCode,
-        clearCountry: widget.item.countryCode != null && _countryCode == null,
         itemId: widget.item.itemId,
         itemName: finalItemName,
         itemType: _selectedItemType,
@@ -954,13 +950,6 @@ class _EditItemScreenState extends State<EditItemScreen> {
             }
             return null;
           },
-        ),
-        const SizedBox(height: 12),
-        CountryDropdown(
-          apiClient: context.read<InventoryProvider>().apiClient,
-          initialCode: _countryCode,
-          enabled: !_isSaving,
-          onChanged: (code) => _countryCode = code,
         ),
       ],
     );

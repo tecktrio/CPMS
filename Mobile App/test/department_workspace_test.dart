@@ -345,10 +345,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(client.lastGet, '/qc/ratechart');
     expect(find.text('Frozen peas'), findsOneWidget);
-    expect(find.text('Set rate'), findsNWidgets(2));
     expect(find.text('Carrots'), findsOneWidget);
     expect(find.text('No rates set'), findsOneWidget);
-    expect(find.byTooltip('Edit rate'), findsOneWidget);
+    await tester.tap(find.text('Frozen peas'));
+    await tester.pumpAndSettle();
+    expect(client.lastGet, '/countries');
+    expect(find.text('India'), findsOneWidget);
+    expect(find.text('United Kingdom'), findsOneWidget);
+    expect(find.text('United States'), findsNothing);
+    await tester.tap(find.text('Add country price'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Country'));
+    await tester.pumpAndSettle();
+    final picker = find.byType(AlertDialog).last;
+    expect(find.descendant(of: picker, matching: find.text('India')), findsNothing);
+    expect(find.descendant(of: picker, matching: find.text('United Kingdom')), findsNothing);
+    await tester.tap(find.text('United States'));
+    await tester.pumpAndSettle();
+    expect(find.text('Price in USD'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), '150');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(client.lastPut, '/qc/ratechart');
+    expect(client.putBody, {
+      'item_id': 'peas',
+      'country': 'US',
+      'price': 150.0,
+      'create_only': true,
+    });
+    expect(find.text('United States'), findsOneWidget);
   });
 
   for (final department in ['Sales', 'Export', 'Production Manager']) {
@@ -1782,6 +1807,9 @@ class _WorkClient extends ApiClient {
   }) async {
     lastPut = endpoint;
     putBody = body;
+    if (endpoint == '/qc/ratechart') {
+      return {...body as Map, 'country': 'United States', 'country_code': 'US', 'currency_code': 'USD'};
+    }
     final orders = await get('/purchase-orders') as List;
     return {...orders.first as Map<String, dynamic>, 'status': body['status']};
   }
@@ -1815,10 +1843,18 @@ class _WorkClient extends ApiClient {
   @override
   Future<dynamic> get(String endpoint, {Map<String, String>? headers}) async {
     lastGet = endpoint;
+    if (endpoint == '/countries') {
+      return [
+        {'code': 'IN', 'name': 'India', 'currency_code': 'INR', 'currency_decimals': 2},
+        {'code': 'GB', 'name': 'United Kingdom', 'currency_code': 'GBP', 'currency_decimals': 2},
+        {'code': 'US', 'name': 'United States', 'currency_code': 'USD', 'currency_decimals': 2},
+      ];
+    }
     if (endpoint == '/qc/ratechart') {
       return {
         'entries': [
-          {'item_id': 'peas', 'country': 'India', 'price_inr': 125},
+          {'item_id': 'peas', 'country': 'India', 'country_code': 'IN', 'price_inr': 125},
+          {'item_id': 'peas', 'country': 'United Kingdom', 'country_code': 'GB', 'price_inr': 175},
         ],
         'items': [
           {'item_id': 'peas', 'item_name': 'Frozen peas'},

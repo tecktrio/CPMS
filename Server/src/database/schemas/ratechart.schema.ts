@@ -17,8 +17,14 @@ export class RateChartEntry {
   @Prop({ type: String })
   country_code?: string;
 
-  @Prop({ type: Number, required: true, min: 0 })
-  price_inr: number;
+  @Prop({ type: Number, min: 0 })
+  price?: number;
+
+  @Prop({ type: String })
+  currency_code?: string;
+
+  @Prop({ type: Number, min: 0 })
+  price_inr?: number;
 }
 
 export const RateChartEntrySchema = SchemaFactory.createForClass(RateChartEntry);

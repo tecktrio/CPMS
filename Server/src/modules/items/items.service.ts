@@ -39,7 +39,6 @@ import {
   UpdatePackagingMaterialDto,
 } from './dtos/packaging-material.dto';
 import { RateChartEntry } from '../../database/schemas/ratechart.schema';
-import { CountriesService } from '../countries/countries.service';
 import { StorageService } from '../storage/storage.service';
 
 function normalizeIngredients(ingredients?: any[]): Array<{ item_id: string; quantity: number; unit?: string }> {
@@ -76,7 +75,6 @@ export class ItemsService {
     private readonly assignmentModel: Model<ProductionAssignmentDocument>,
     @InjectModel(QcReport.name)
     private readonly qcReportModel: Model<QcReportDocument>,
-    private readonly countries: CountriesService,
     @InjectModel(RateChartEntry.name)
     private readonly rateChartModel: Model<RateChartEntry>,
   ) {}
@@ -87,7 +85,6 @@ export class ItemsService {
       tenant_id: tenantId,
       item_name: dto.item_name.trim(),
       item_type: dto.item_type,
-      country_code: dto.country_code ? await this.countries.validateCode(dto.country_code) : null,
       measurement_unit: dto.measurement_unit,
       packing_material: dto.packing_material?.trim(),
       quantity: dto.quantity ?? 1,
@@ -249,9 +246,6 @@ export class ItemsService {
       throw new NotFoundException('Item not found');
     }
 
-    if (dto.country_code !== undefined) {
-      item.country_code = dto.country_code === null ? null : await this.countries.validateCode(dto.country_code);
-    }
     if (dto.item_name !== undefined) item.item_name = dto.item_name.trim();
     if (dto.item_type !== undefined) item.item_type = dto.item_type;
     if (dto.measurement_unit !== undefined)

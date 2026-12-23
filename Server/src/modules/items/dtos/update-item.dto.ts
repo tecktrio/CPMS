@@ -6,7 +6,6 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Length,
   Min,
 } from 'class-validator';
 import {
@@ -15,12 +14,6 @@ import {
 } from '../../../database/schemas/item.schema';
 
 export class UpdateItemDto {
-  @ApiPropertyOptional({ example: 'IN', nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(2, 2)
-  country_code?: string | null;
-
   // Accepted from older clients for backward compatibility.
   @ApiHideProperty()
   @IsOptional()

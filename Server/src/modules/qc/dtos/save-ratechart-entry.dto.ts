@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsOptional, IsNotEmpty, IsNumber, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class SaveRateChartEntryDto {
   @IsString()
@@ -15,6 +15,10 @@ export class SaveRateChartEntryDto {
 
   @IsNumber()
   @Min(0)
-  @Max(Number.MAX_SAFE_INTEGER / 100)
-  price_inr: number;
+  @Max(Number.MAX_SAFE_INTEGER / 10000)
+  price: number;
+
+  @IsOptional()
+  @IsBoolean()
+  create_only?: boolean;
 }

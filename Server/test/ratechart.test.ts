@@ -1,9 +1,24 @@
 import * as assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PERMISSIONS_KEY, REQUIRE_ANY_KEY } from '../src/common/decorators/require-permissions.decorator';
 import { QcController } from '../src/modules/qc/qc.controller';
 import { RateChartService } from '../src/modules/qc/ratechart.service';
+
+function selection<T>(result: T) {
+  return {
+    select() { return this; },
+    sort() { return this; },
+    lean: async () => result,
+  };
+}
+
+const countryCatalog = {
+  list: async () => [
+    { code: 'GB', name: 'United Kingdom', currency_code: 'GBP', currency_decimals: 2 },
+    { code: 'JP', name: 'Japan', currency_code: 'JPY', currency_decimals: 0 },
+  ],
+} as never;
 
 test('Rate Chart reads and writes use Export permissions', () => {
   assert.deepEqual(
@@ -16,64 +31,74 @@ test('Rate Chart reads and writes use Export permissions', () => {
   );
 });
 
-test('rates use the tenant, item and case-insensitive country as the upsert key', async () => {
+test('adding a country price uses its currency and scopes the price to the tenant and item', async () => {
   const service = new RateChartService({
-    async updateOne(filter, update, options) {
-      assert.deepEqual(filter, {
-        tenant_id: 'tenant-1', item_id: 'item-1', country_key: 'united kingdom',
+    findOne: () => selection(null),
+    async create(values) {
+      assert.deepEqual(values, {
+        tenant_id: 'tenant', item_id: 'peas', country_key: 'united kingdom',
+        country: 'United Kingdom', country_code: 'GB', currency_code: 'GBP', price: 100.25,
       });
-      assert.deepEqual(update, { $set: { country: 'United Kingdom', country_code: 'GB', price_inr: 100.25 } });
-      assert.deepEqual(options, { upsert: true });
     },
   } as never, {
     async exists(filter) {
-      assert.deepEqual(filter, {
-        tenant_id: 'tenant-1', item_id: 'item-1',
-        ...('is_active' in filter && { is_active: { $ne: false } }),
-      });
-      return { _id: 'item' };
+      assert.equal(filter.tenant_id, 'tenant');
+      assert.equal(filter.item_id, 'peas');
+      return { _id: 'peas' };
     },
-  } as never, { list: async () => [{ code: 'GB', name: 'United Kingdom' }] } as never);
+  } as never, countryCatalog);
 
-  const entry = { item_id: 'item-1', country: 'United Kingdom', price_inr: 100.25 };
-  assert.deepEqual(await service.save('tenant-1', { ...entry, country: 'GB' }), { ...entry, country_code: 'GB' });
+  assert.deepEqual(
+    await service.save('tenant', { item_id: 'peas', country: 'GB', price: 100.25, create_only: true }),
+    { item_id: 'peas', country: 'United Kingdom', country_code: 'GB', currency_code: 'GBP', price: 100.25 },
+  );
 });
 
-test('invalid fractional prices and items unavailable to the tenant are rejected', async () => {
+test('duplicate country prices, invalid minor units, and unavailable items are rejected', async () => {
   const service = new RateChartService({
-    updateOne() { assert.fail('Rejected rates must never be written'); },
-  } as never, { exists: async () => null } as never, {} as never);
-
-  const entry = { item_id: 'item-1', country: 'India', price_inr: 0.001 };
-  await assert.rejects(service.save('tenant-2', entry), BadRequestException);
-  await assert.rejects(service.save('tenant-2', { ...entry, price_inr: 10 }), NotFoundException);
+    findOne: () => selection({ country_key: 'united kingdom' }),
+    create() { assert.fail('Rejected rates must never be written'); },
+  } as never, { exists: async ({ item_id }) => item_id === 'peas' } as never, countryCatalog);
+  const entry = { item_id: 'peas', country: 'GB', price: 10, create_only: true };
+  await assert.rejects(service.save('tenant', entry), ConflictException);
+  await assert.rejects(service.save('tenant', { ...entry, country: 'JP', price: 0.5 }), BadRequestException);
+  await assert.rejects(service.save('tenant', { ...entry, item_id: 'missing' }), NotFoundException);
 });
 
-test('the catalog includes unrated active items and limits rates to that catalog', async () => {
+test('editing an existing legacy rate replaces the amount with an explicitly entered local price', async () => {
+  const service = new RateChartService({
+    findOne: () => selection({ country_key: 'united kingdom' }),
+    async updateOne(filter, update) {
+      assert.deepEqual(filter, { tenant_id: 'tenant', item_id: 'peas', country_key: 'united kingdom' });
+      assert.deepEqual(update, {
+        $set: { country: 'United Kingdom', country_code: 'GB', currency_code: 'GBP', price: 25 },
+        $unset: { price_inr: '' },
+      });
+      return { matchedCount: 1 };
+    },
+  } as never, { exists: async () => ({ _id: 'peas' }) } as never, countryCatalog);
+  const saved = await service.save('tenant', { item_id: 'peas', country: 'GB', price: 25 });
+  assert.equal(saved.currency_code, 'GBP');
+});
+
+test('items without prices are listed and legacy INR values retain their currency', async () => {
   const items = [
     { item_id: 'unrated', item_name: 'Carrots' },
     { item_id: 'rated', item_name: 'Peas' },
   ];
-  const entries = [{ item_id: 'rated', country: 'India', price_inr: 125 }];
-  const query = (rows: unknown[]) => ({
-    select() { return this; },
-    sort() { return this; },
-    lean: async () => rows,
-  });
-
   const service = new RateChartService({
     find(filter) {
-      assert.deepEqual(filter, {
-        tenant_id: 'tenant-1', item_id: { $in: ['unrated', 'rated'] },
-      });
-      return query(entries);
+      assert.deepEqual(filter, { tenant_id: 'tenant', item_id: { $in: ['unrated', 'rated'] } });
+      return selection([{ item_id: 'rated', country: 'United Kingdom', price_inr: 125 }]);
     },
   } as never, {
     find(filter) {
-      assert.deepEqual(filter, { tenant_id: 'tenant-1', is_active: { $ne: false } });
-      return query(items);
+      assert.deepEqual(filter, { tenant_id: 'tenant', is_active: { $ne: false } });
+      return selection(items);
     },
-  } as never, {} as never);
-
-  assert.deepEqual(await service.list('tenant-1'), { items, entries });
+  } as never, countryCatalog);
+  assert.deepEqual(await service.list('tenant'), {
+    items,
+    entries: [{ item_id: 'rated', country: 'United Kingdom', price: 125, currency_code: 'INR' }],
+  });
 });

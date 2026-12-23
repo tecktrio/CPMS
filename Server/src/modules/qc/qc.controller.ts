@@ -51,14 +51,14 @@ export class QcController {
     'permission.export.read',
     'permission.export.update',
   )
-  @ApiOperation({ summary: 'List item rates in INR by country' })
+  @ApiOperation({ summary: 'List item prices by country' })
   getRateChart(@CurrentTenant() tenantId: string) {
     return this.rateChart.list(tenantId);
   }
 
   @Put('ratechart')
   @RequirePermissions('permission.export.update')
-  @ApiOperation({ summary: 'Set an item rate in INR for a country' })
+  @ApiOperation({ summary: 'Set an item price in the country currency' })
   saveRateChartEntry(
     @CurrentTenant() tenantId: string,
     @Body() dto: SaveRateChartEntryDto,
