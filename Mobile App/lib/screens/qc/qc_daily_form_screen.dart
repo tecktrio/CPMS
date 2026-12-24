@@ -1,3 +1,6 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -35,7 +38,8 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
   @override
   void initState() {
     super.initState();
-    final existing = widget.initialRecord ??
+    final existing =
+        widget.initialRecord ??
         context.read<QcDailyReportProvider>().recordFor(widget.form.id);
     _payload = existing != null
         ? Map<String, dynamic>.from(existing.payload)
@@ -54,9 +58,8 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
         _tableRows = raw
             .whereType<Map>()
             .map(
-              (m) => m.map(
-                (k, v) => MapEntry(k.toString(), v?.toString() ?? ''),
-              ),
+              (m) =>
+                  m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')),
             )
             .toList();
       } else {
@@ -112,8 +115,8 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
         content: Text(
           ok
               ? (markCompleted
-                  ? '${widget.form.title} marked completed'
-                  : 'Draft saved')
+                    ? '${widget.form.title} marked completed'
+                    : 'Draft saved')
               : (provider.errorMessage ?? 'Could not save report'),
         ),
       ),
@@ -150,28 +153,28 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
     final form = widget.form;
     final provider = context.watch<QcDailyReportProvider>();
     final progress = form.calculateProgress(_payload);
-    final ratio =
-        progress.total > 0 ? (progress.completed / progress.total).clamp(0.0, 1.0) : 0.0;
+    final ratio = progress.total > 0
+        ? (progress.completed / progress.total).clamp(0.0, 1.0)
+        : 0.0;
     final percent = (ratio * 100).round();
 
     return Scaffold(
       backgroundColor: AppTheme.workspaceCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
-        title: CpmsPageTitle(
-          form.title,
-          icon: Icons.assignment_outlined,
-        ),
+        title: CpmsPageTitle(form.title, icon: Icons.assignment_outlined),
         actions: [
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Export',
             tooltip: 'Export Report',
             onPressed: _openExportDialog,
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.ink,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
             ),
           ),
+          const CpmsWebNavActions(),
         ],
       ),
       body: Column(
@@ -224,16 +227,24 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
               ignoring: widget.readOnly,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTheme.pageMaxWidth,
+                  ),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pageHorizontalPadding,
+                      10,
+                      AppTheme.pageHorizontalPadding,
+                      20,
+                    ),
                     children: [
                       if (form.headerFields.isNotEmpty) ...[
                         _sectionCard(
                           title: 'Report Details',
                           child: Column(
                             children: [
-                              for (final (i, field) in form.headerFields.indexed) ...[
+                              for (final (i, field)
+                                  in form.headerFields.indexed) ...[
                                 _buildField(
                                   storageKey: 'header_${field.key}',
                                   field: field,
@@ -260,7 +271,8 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                           title: 'Verification & Sign-off',
                           child: Column(
                             children: [
-                              for (final (i, field) in form.footerFields.indexed) ...[
+                              for (final (i, field)
+                                  in form.footerFields.indexed) ...[
                                 _buildField(
                                   storageKey: 'footer_${field.key}',
                                   field: field,
@@ -278,7 +290,12 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 8, AppTheme.pageHorizontalPadding, 10),
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.pageHorizontalPadding,
+              8,
+              AppTheme.pageHorizontalPadding,
+              10,
+            ),
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(top: BorderSide(color: AppTheme.workspaceBorder)),
@@ -287,7 +304,11 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
               top: false,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
+                  constraints: const BoxConstraints(
+                    maxWidth:
+                        AppTheme.pageMaxWidth -
+                        2 * AppTheme.pageHorizontalPadding,
+                  ),
                   child: widget.readOnly
                       ? SizedBox(
                           width: double.infinity,
@@ -397,19 +418,17 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
     );
   }
 
-  InputDecoration _compactInput(String label, {String? hint}) => InputDecoration(
-    labelText: label,
-    hintText: hint,
-    labelStyle: const TextStyle(fontSize: 12),
-    hintStyle: const TextStyle(fontSize: 12),
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-  );
+  InputDecoration _compactInput(String label, {String? hint}) =>
+      InputDecoration(
+        labelText: label,
+        hintText: hint,
+        labelStyle: const TextStyle(fontSize: 12),
+        hintStyle: const TextStyle(fontSize: 12),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      );
 
-  Widget _buildField({
-    required String storageKey,
-    required QcFieldDef field,
-  }) {
+  Widget _buildField({required String storageKey, required QcFieldDef field}) {
     final current = _payload[storageKey]?.toString() ?? '';
     if (field.options.isNotEmpty) {
       return Column(
@@ -448,10 +467,8 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
                     fontWeight: FontWeight.w700,
                     color: current == opt ? Colors.white : AppTheme.ink,
                   ),
-                  onSelected: (_) => _setPayloadValue(
-                    storageKey,
-                    current == opt ? '' : opt,
-                  ),
+                  onSelected: (_) =>
+                      _setPayloadValue(storageKey, current == opt ? '' : opt),
                 ),
             ],
           ),
@@ -802,7 +819,10 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 textStyle: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -830,8 +850,7 @@ class _QcDailyFormScreenState extends State<QcDailyFormScreen> {
     required bool isNegative,
     required VoidCallback onTap,
   }) {
-    final activeColor =
-        isNegative ? const Color(0xFFDC2626) : AppTheme.ink;
+    final activeColor = isNegative ? const Color(0xFFDC2626) : AppTheme.ink;
     return ChoiceChip(
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

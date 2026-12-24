@@ -1,7 +1,13 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../core/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+
 import '../../providers/purchase_order_provider.dart';
 import '../../services/purchase_order_export_service.dart';
 import '../../utils/file_downloader/file_downloader.dart';
@@ -72,8 +78,8 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
     try {
       final po = widget.po;
       await Printing.layoutPdf(
-          name: 'PO-${po.poNumber}',
-          onLayout: (format) => PurchaseOrderExportService.generatePdf(po),
+        name: 'PO-${po.poNumber}',
+        onLayout: (format) => PurchaseOrderExportService.generatePdf(po),
       );
     } catch (e) {
       if (mounted) {
@@ -98,12 +104,14 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+          icon: kIsWeb
+              ? const BackButtonIcon()
+              : const Icon(Icons.arrow_back, color: Colors.black, size: 24),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -113,15 +121,18 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Download',
             tooltip: 'Download selected format',
             onPressed: _isExporting ? null : _handleDownload,
             icon: const Icon(Icons.file_download_outlined),
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: UserProfileAvatar(),
-          ),
+          if (!kIsWeb)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: UserProfileAvatar(),
+            ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -251,38 +262,44 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                         runSpacing: 8,
                         spacing: 16,
                         children: [
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(
-                            Icons.calendar_today_outlined,
-                            size: 14,
-                            color: AppTheme.muted,
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 14,
+                                color: AppTheme.muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'PO Date: ${_dateFormat.format(po.poDate)}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.secondaryInk,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'PO Date: ${_dateFormat.format(po.poDate)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.secondaryInk,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.local_shipping_outlined,
+                                size: 14,
+                                color: AppTheme.muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Shipping Date: ${po.expectedShippingDate != null ? _dateFormat.format(po.expectedShippingDate!) : 'Not Specified'}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.secondaryInk,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                          ]),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(
-                            Icons.local_shipping_outlined,
-                            size: 14,
-                            color: AppTheme.muted,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Shipping Date: ${po.expectedShippingDate != null ? _dateFormat.format(po.expectedShippingDate!) : 'Not Specified'}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.secondaryInk,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          ]),
                         ],
                       ),
 
@@ -345,8 +362,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                   iconBg: const Color(0xFFFEF2F2),
                   iconColor: const Color(0xFFDC2626),
                   title: 'PDF Document (.pdf)',
-                  subtitle:
-                      'Official PO document with items table, consignee data, and packaging specs.',
+                  subtitle: 'Official PO document with items table, consignee data, and packaging specs.',
                   badge: 'RECOMMENDED',
                 ),
 
@@ -359,8 +375,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                   iconBg: AppTheme.softSurface,
                   iconColor: AppTheme.ink,
                   title: 'CSV Spreadsheet (.csv)',
-                  subtitle:
-                      'Comma-separated spreadsheet format for Excel, Google Sheets, or ERP integration.',
+                  subtitle: 'Comma-separated spreadsheet format for Excel, Google Sheets, or ERP integration.',
                   badge: 'DATA',
                 ),
 
@@ -378,10 +393,14 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppTheme.ink,
-                              side: const BorderSide(color: AppTheme.strongBorder),
+                              side: const BorderSide(
+                                color: AppTheme.strongBorder,
+                              ),
                               shape: const StadiumBorder(),
                             ),
-                            onPressed: _isExporting ? null : _handlePrintDirectly,
+                            onPressed: _isExporting
+                                ? null
+                                : _handlePrintDirectly,
                             icon: const Icon(Icons.print_outlined, size: 18),
                             label: const Text(
                               'Print Directly',
@@ -408,8 +427,11 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                             onPressed: _isExporting ? null : _handleDownload,
                             icon: _isExporting
                                 ? const SizedBox.shrink()
-                                : const Icon(Icons.download_outlined,
-                                    size: 18, color: Colors.white),
+                                : const Icon(
+                                    Icons.download_outlined,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
                             label: _isExporting
                                 ? const SizedBox(
                                     width: 20,
@@ -445,15 +467,16 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                       onPressed: _isExporting ? null : _handleDownload,
                       icon: _isExporting
                           ? const SizedBox.shrink()
-                          : const Icon(Icons.download_outlined,
-                              size: 18, color: Colors.white),
+                          : const Icon(
+                              Icons.download_outlined,
+                              size: 18,
+                              color: Colors.white,
+                            ),
                       label: _isExporting
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text(
                               'Download CSV File',
@@ -479,7 +502,11 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Icon(Icons.info_outline, size: 16, color: AppTheme.secondaryInk),
+                      Icon(
+                        Icons.info_outline,
+                        size: 16,
+                        color: AppTheme.secondaryInk,
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -549,16 +576,22 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                         title,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                          fontWeight: isSelected
+                              ? FontWeight.w900
+                              : FontWeight.w700,
                           color: Colors.black,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppTheme.ink : AppTheme.softSurface,
+                          color: isSelected
+                              ? AppTheme.ink
+                              : AppTheme.softSurface,
                           borderRadius: BorderRadius.circular(2),
                         ),
                         child: Text(
@@ -566,7 +599,9 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           style: TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
-                            color: isSelected ? Colors.white : AppTheme.secondaryInk,
+                            color: isSelected
+                                ? Colors.white
+                                : AppTheme.secondaryInk,
                           ),
                         ),
                       ),
@@ -598,4 +633,3 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
     );
   }
 }
-

@@ -1,11 +1,15 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_form_page.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -15,9 +19,7 @@ class ManagePackagingMaterialsModal extends StatefulWidget {
 
   static Future<void> show(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ManagePackagingMaterialsModal(),
-      ),
+      MaterialPageRoute(builder: (_) => const ManagePackagingMaterialsModal()),
     );
   }
 
@@ -38,7 +40,9 @@ class _ManagePackagingMaterialsModalState
     });
   }
 
-  Future<void> _showCreateOrEditDialog({PackagingMaterialModel? material}) async {
+  Future<void> _showCreateOrEditDialog({
+    PackagingMaterialModel? material,
+  }) async {
     final isEditing = material != null;
     final nameController = TextEditingController(text: material?.name ?? '');
     final formKey = GlobalKey<FormState>();
@@ -74,7 +78,9 @@ class _ManagePackagingMaterialsModalState
                   fillColor: AppTheme.softSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
+                    borderSide: const BorderSide(
+                      color: AppTheme.workspaceBorder,
+                    ),
                   ),
                 ),
                 validator: (val) {
@@ -96,8 +102,9 @@ class _ManagePackagingMaterialsModalState
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.adminItems,
               foregroundColor: Colors.white,
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
@@ -122,7 +129,8 @@ class _ManagePackagingMaterialsModalState
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                        inv.errorMessage ?? 'Failed to save packaging material'),
+                      inv.errorMessage ?? 'Failed to save packaging material',
+                    ),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -171,7 +179,8 @@ class _ManagePackagingMaterialsModalState
               TextSpan(
                 children: [
                   const TextSpan(
-                      text: 'Are you sure you want to delete the packaging material "'),
+                    text: 'Are you sure you want to delete the packaging material "',
+                  ),
                   TextSpan(
                     text: material.name,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -224,8 +233,9 @@ class _ManagePackagingMaterialsModalState
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
@@ -251,7 +261,8 @@ class _ManagePackagingMaterialsModalState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                inv.errorMessage ?? 'Failed to delete packaging material'),
+              inv.errorMessage ?? 'Failed to delete packaging material',
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -264,7 +275,8 @@ class _ManagePackagingMaterialsModalState
     final tenant = context.watch<TenantProvider>();
     final inventory = context.watch<InventoryProvider>();
     final isAdmin = tenant.isTenantAdmin;
-    final canManage = isAdmin ||
+    final canManage =
+        isAdmin ||
         tenant.hasPermission(AppPermissions.packagingMaterialManage) ||
         tenant.hasPermission(AppPermissions.itemCategoryManage);
 
@@ -272,19 +284,35 @@ class _ManagePackagingMaterialsModalState
         ? inventory.packagingMaterials
         : [
             PackagingMaterialModel(
-                materialId: 'preset_dup', name: 'Duplex', isPreset: true),
+              materialId: 'preset_dup',
+              name: 'Duplex',
+              isPreset: true,
+            ),
             PackagingMaterialModel(
-                materialId: 'preset_rid', name: 'Rider', isPreset: true),
+              materialId: 'preset_rid',
+              name: 'Rider',
+              isPreset: true,
+            ),
             PackagingMaterialModel(
-                materialId: 'preset_pwr',
-                name: 'Pouches with rider',
-                isPreset: true),
+              materialId: 'preset_pwr',
+              name: 'Pouches with rider',
+              isPreset: true,
+            ),
             PackagingMaterialModel(
-                materialId: 'preset_pou', name: 'Pouches', isPreset: true),
+              materialId: 'preset_pou',
+              name: 'Pouches',
+              isPreset: true,
+            ),
             PackagingMaterialModel(
-                materialId: 'preset_buc', name: 'Bucket', isPreset: true),
+              materialId: 'preset_buc',
+              name: 'Bucket',
+              isPreset: true,
+            ),
             PackagingMaterialModel(
-                materialId: 'preset_tub', name: 'Tub', isPreset: true),
+              materialId: 'preset_tub',
+              name: 'Tub',
+              isPreset: true,
+            ),
           ];
 
     return Scaffold(
@@ -296,7 +324,11 @@ class _ManagePackagingMaterialsModalState
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 22),
+          icon: const Icon(
+            Icons.arrow_back,
+            color: AppTheme.adminInk,
+            size: 22,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -306,7 +338,14 @@ class _ManagePackagingMaterialsModalState
           accent: AppTheme.adminItems,
         ),
         actions: [
-          CpmsExportButton(title: 'Packaging Materials', headers: const ['Material', 'Type'], rows: [for (final material in materials) [material.name, material.isPreset ? 'Preset' : 'Custom']]),
+          CpmsExportButton(
+            title: 'Packaging Materials',
+            headers: const ['Material', 'Type'],
+            rows: [
+              for (final material in materials)
+                [material.name, material.isPreset ? 'Preset' : 'Custom'],
+            ],
+          ),
           if (canManage)
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -315,8 +354,10 @@ class _ManagePackagingMaterialsModalState
                   backgroundColor: AppTheme.adminItems,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.add, size: 16),
@@ -341,91 +382,104 @@ class _ManagePackagingMaterialsModalState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          if (_isLoading) const CpmsSkeleton(height: 3),
-          Expanded(
-            child: inventory.isLoadingPackagingMaterials ? const SkeletonRows() : ListView.separated(
-              itemCount: materials.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (ctx, idx) {
-                final mat = materials[idx];
-                final count = inventory.items
-                    .where((i) =>
-                        i.itemType == 'PACKAGING' &&
-                        i.itemName.toLowerCase() == mat.name.toLowerCase())
-                    .length;
+                if (_isLoading) const CpmsSkeleton(height: 3),
+                Expanded(
+                  child: inventory.isLoadingPackagingMaterials
+                      ? const SkeletonRows()
+                      : ListView.separated(
+                          itemCount: materials.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (ctx, idx) {
+                            final mat = materials[idx];
+                            final count = inventory.items
+                                .where(
+                                  (i) =>
+                                      i.itemType == 'PACKAGING' &&
+                                      i.itemName.toLowerCase() ==
+                                          mat.name.toLowerCase(),
+                                )
+                                .length;
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                  title: Text(
-                    mat.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                              ),
+                              title: Text(
+                                mat.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              subtitle: inventory.isLoadingItems
+                                  ? const CpmsSkeleton(width: 100)
+                                  : Text(
+                                      '$count item(s) using this material',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.secondaryInk,
+                                      ),
+                                    ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (canManage) ...[
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                        color: AppTheme.ink,
+                                      ),
+                                      tooltip: 'Edit Packaging Material Name',
+                                      onPressed: () => _showCreateOrEditDialog(
+                                        material: mat,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 20,
+                                        color: Color(0xFFDC2626),
+                                      ),
+                                      tooltip: 'Delete Packaging Material',
+                                      onPressed: () =>
+                                          _confirmDeleteMaterial(mat),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                if (canManage) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.adminItems,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.add, size: 20),
+                      label: const Text(
+                        'Add Packaging Material',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onPressed: () => _showCreateOrEditDialog(),
                     ),
                   ),
-                  subtitle: inventory.isLoadingItems ? const CpmsSkeleton(width: 100) : Text(
-                    '$count item(s) using this material',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.secondaryInk,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (canManage) ...[
-                        IconButton(
-                          icon: const Icon(
-                            Icons.edit_outlined,
-                            size: 20,
-                            color: AppTheme.ink,
-                          ),
-                          tooltip: 'Edit Packaging Material Name',
-                          onPressed: () =>
-                              _showCreateOrEditDialog(material: mat),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            size: 20,
-                            color: Color(0xFFDC2626),
-                          ),
-                          tooltip: 'Delete Packaging Material',
-                          onPressed: () => _confirmDeleteMaterial(mat),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              },
+                ],
+              ],
             ),
           ),
-          if (canManage) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.adminItems,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.add, size: 20),
-                label: const Text(
-                  'Add Packaging Material',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-                onPressed: () => _showCreateOrEditDialog(),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
-    ),
-  ),
-),
-);
+    );
   }
 }
-

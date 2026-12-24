@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 enum PoSort {
   newest('Newest first'),
   oldest('Oldest first'),
@@ -77,7 +79,10 @@ class PoSearchControls extends StatelessWidget {
                 CheckedPopupMenuItem(
                   value: entry.key,
                   checked: entry.key == stage,
-                  child: Text(entry.value),
+                  child: Text(
+                    entry.value,
+                    style: const TextStyle(color: AppTheme.ink),
+                  ),
                 ),
           ],
         ),
@@ -94,7 +99,10 @@ class PoSearchControls extends StatelessWidget {
               CheckedPopupMenuItem(
                 value: option,
                 checked: option == sort,
-                child: Text(option.label),
+                child: Text(
+                  option.label,
+                  style: const TextStyle(color: AppTheme.ink),
+                ),
               ),
           ],
         ),

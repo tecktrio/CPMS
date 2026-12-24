@@ -1,3 +1,7 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -85,7 +89,10 @@ class _RateChartScreenState extends State<RateChartScreen> {
     final tenant = context.watch<TenantProvider>();
     final canEdit = tenant.hasPermission(AppPermissions.exportUpdate);
     return Scaffold(
-      appBar: AppBar(title: const Text('Rate Chart')),
+      appBar: AppBar(
+        title: const Text('Rate Chart'),
+        actions: const [CpmsWebNavActions()],
+      ),
       body: FutureBuilder<_Chart>(
         future: _chart,
         builder: (context, snapshot) {
@@ -191,7 +198,10 @@ class _ItemRatesScreenState extends State<_ItemRatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.item.name)),
+      appBar: AppBar(
+        title: Text(widget.item.name),
+        actions: const [CpmsWebNavActions()],
+      ),
       body: FutureBuilder(
         future: _countries,
         builder: (context, snapshot) {

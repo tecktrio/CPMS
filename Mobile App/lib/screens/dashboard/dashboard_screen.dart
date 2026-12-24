@@ -1,9 +1,13 @@
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
+
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -29,8 +33,9 @@ import '../purchase_orders/purchase_orders_list_screen.dart';
 import '../production/production_hub_screen.dart';
 import '../store_rooms/store_rooms_list_screen.dart';
 import '../../utils/app_update_helper.dart';
-import '../../widgets/cpms_bottom_nav_bar.dart';
 import '../../widgets/cpms_search_bar.dart';
+import '../../widgets/cpms_bottom_nav_bar.dart';
+import '../../widgets/cpms_web_nav_actions.dart';
 import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
 
@@ -42,13 +47,41 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
+class _DashboardRouteObserver extends NavigatorObserver {
+  _DashboardRouteObserver(this.onRootChanged);
+
+  final ValueChanged<bool> onRootChanged;
+  int _routeCount = 0;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _routeCount++;
+    onRootChanged(_routeCount <= 1);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_routeCount > 1) _routeCount--;
+    onRootChanged(_routeCount <= 1);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_routeCount > 1) _routeCount--;
+    onRootChanged(_routeCount <= 1);
+  }
+}
+
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   Timer? _dataRefreshTimer;
   bool _refreshingData = false;
   late int _currentNavIndex;
   late final ValueNotifier<int> _currentNavIndexNotifier;
-  final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>();
+  late final _DashboardRouteObserver _routeObserver;
+  bool _isRootRoute = true;
+  final GlobalKey<NavigatorState> _shellNavigatorKey =
+      GlobalKey<NavigatorState>();
 
   // Universal Search State
   final TextEditingController _searchController = TextEditingController();
@@ -70,6 +103,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void initState() {
     super.initState();
+    CpmsWebNavActions.onNavigate = _handleNavTap;
+    _routeObserver = _DashboardRouteObserver((isRoot) {
+      if (mounted && _isRootRoute != isRoot) {
+        setState(() => _isRootRoute = isRoot);
+      }
+    });
     WidgetsBinding.instance.addObserver(this);
     _dataRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) unawaited(_loadInitialData(background: true));
@@ -90,6 +129,9 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void dispose() {
+    if (CpmsWebNavActions.onNavigate == _handleNavTap) {
+      CpmsWebNavActions.onNavigate = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     _dataRefreshTimer?.cancel();
     _searchController.dispose();
@@ -128,8 +170,13 @@ class _DashboardScreenState extends State<DashboardScreen>
           if (!background &&
               DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.sales)
             orders.loadPurchaseOrders(),
-          if (!background && daily != null && DepartmentWorkspace.resolve(tenant) == DepartmentWorkspace.quality)
-            daily.loadDailyReports(DateTime.now().toIso8601String().substring(0, 10)),
+          if (!background &&
+              daily != null &&
+              DepartmentWorkspace.resolve(tenant) ==
+                  DepartmentWorkspace.quality)
+            daily.loadDailyReports(
+              DateTime.now().toIso8601String().substring(0, 10),
+            ),
           if (!background && _showEmergencyContacts) contacts.loadContacts(),
         ]);
       }
@@ -164,7 +211,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               ),
               SizedBox(width: 12),
               Text('Uploading profile picture to AWS S3...'),
@@ -223,7 +273,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                 Consumer<AuthProvider>(
                   builder: (context, currentAuth, _) {
                     final currentUser = currentAuth.user ?? user;
-                    final avatarUrl = ApiConstants.resolveImageUrl(currentUser?.avatarUrl);
+                    final avatarUrl = ApiConstants.resolveImageUrl(
+                      currentUser?.avatarUrl,
+                    );
                     return Column(
                       children: [
                         InkWell(
@@ -235,16 +287,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                               CircleAvatar(
                                 radius: 32,
                                 backgroundColor: AppTheme.ink,
-                                backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                                backgroundImage: avatarUrl != null
+                                    ? NetworkImage(avatarUrl)
+                                    : null,
                                 child: avatarUrl == null
                                     ? Text(
-                                        currentUser != null && currentUser.fullName.isNotEmpty
-                                            ? currentUser.fullName[0].toUpperCase()
+                                        currentUser != null &&
+                                                currentUser.fullName.isNotEmpty
+                                            ? currentUser.fullName[0]
+                                                  .toUpperCase()
                                             : 'U',
                                         style: const TextStyle(
-                                            fontSize: 24,
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.white),
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
                                       )
                                     : null,
                               ),
@@ -256,7 +313,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   decoration: BoxDecoration(
                                     color: AppTheme.ink,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.camera_alt,
@@ -284,12 +344,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                         Text(
                           currentUser?.fullName ?? 'Authenticated User',
                           style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         Text(
                           currentUser?.emailAddress ?? '',
                           style: const TextStyle(
-                              fontSize: 13, color: AppTheme.secondaryInk),
+                            fontSize: 13,
+                            color: AppTheme.secondaryInk,
+                          ),
                         ),
                       ],
                     );
@@ -306,7 +370,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ),
                   onTap: () async {
-                    final navigator = Navigator.of(context, rootNavigator: true);
+                    final navigator = Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    );
                     Navigator.pop(ctx);
                     tenant.clear();
                     context.read<InventoryProvider>().clear();
@@ -328,6 +395,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _handleNavTap(int index) {
+    final dashboardRoute = ModalRoute.of(context);
+    Navigator.of(context, rootNavigator: true).popUntil(
+      (route) => route == dashboardRoute || route.isFirst,
+    );
     if (_currentNavIndex == index) {
       _shellNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     } else {
@@ -335,6 +406,53 @@ class _DashboardScreenState extends State<DashboardScreen>
       _currentNavIndexNotifier.value = index;
       setState(() => _currentNavIndex = index);
     }
+  }
+
+  Widget _buildWebNavigationBar(BuildContext context) {
+    final tenant = context.watch<TenantProvider>();
+    final inventory = context.watch<InventoryProvider>();
+    final workspace = DepartmentWorkspace.resolve(tenant);
+    final hasAlerts =
+        workspace == DepartmentWorkspace.storeRoom &&
+        inventory.items.any((item) => item.isBelowReorderThreshold);
+    final navTitle = switch (_currentNavIndex) {
+      1 => 'Notifications',
+      3 => 'Settings',
+      _ => workspace?.title ?? 'Home',
+    };
+
+    return Material(
+      color: AppTheme.slackAubergine,
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppTheme.sidebarDivider, width: 1),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                navTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
+            CpmsWebNavActions(
+              selectedIndex: _currentNavIndex,
+              hasAlerts: hasAlerts,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -350,16 +468,20 @@ class _DashboardScreenState extends State<DashboardScreen>
     final isWide = screenWidth >= 650;
 
     // Resolve displayed department name (fixed single department assigned by Tenant Admin)
-    final resolvedDeptName = tenant.selectedDepartmentName ??
+    final resolvedDeptName =
+        tenant.selectedDepartmentName ??
         (isAdmin ? 'Administrator' : 'Assigned Department');
 
     // Module permission gating
     final hasItemAccess = isAdmin || tenant.hasAnyPermissionInModule('item');
-    final hasStoreRoomAccess = isAdmin || tenant.hasAnyPermissionInModule('storeroom');
-    final hasDeptAccess = isAdmin || tenant.hasAnyPermissionInModule('department');
+    final hasStoreRoomAccess =
+        isAdmin || tenant.hasAnyPermissionInModule('storeroom');
+    final hasDeptAccess =
+        isAdmin || tenant.hasAnyPermissionInModule('department');
     final hasUserAccess = isAdmin || tenant.hasAnyPermissionInModule('user');
     final hasPoAccess = isAdmin || tenant.hasAnyPermissionInModule('po');
-    final hasProductionAccess = isAdmin ||
+    final hasProductionAccess =
+        isAdmin ||
         tenant.hasPermission(AppPermissions.productionRead) ||
         tenant.hasPermission(AppPermissions.productionCreate) ||
         tenant.hasPermission(AppPermissions.productionUpdate) ||
@@ -410,8 +532,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-                builder: (_) => const PurchaseOrdersListScreen()),
+            MaterialPageRoute(builder: (_) => const PurchaseOrdersListScreen()),
           );
         },
       ),
@@ -426,8 +547,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-                builder: (_) => const ProductionHubScreen()),
+            MaterialPageRoute(builder: (_) => const ProductionHubScreen()),
           );
         },
       ),
@@ -442,8 +562,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-                builder: (_) => const DepartmentsListScreen()),
+            MaterialPageRoute(builder: (_) => const DepartmentsListScreen()),
           );
         },
       ),
@@ -451,175 +570,135 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     final allowedModules = modules.where((m) => m.isPermitted).toList();
 
-    final tenantDisplayName = activeTenant != null && activeTenant.companyName.isNotEmpty
+    final tenantDisplayName =
+        activeTenant != null && activeTenant.companyName.isNotEmpty
         ? activeTenant.companyName.toLowerCase()
         : 'organization';
     const horizontalPadding = AppTheme.pageHorizontalPadding;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, result) {
-          if (didPop) return;
-          final nav = _shellNavigatorKey.currentState;
-          if (nav != null && nav.canPop()) {
-            nav.pop();
-          }
-        },
-        child: Navigator(
-          key: _shellNavigatorKey,
-          onGenerateRoute: (settings) {
-            return MaterialPageRoute(
-              settings: settings,
-              builder: (navContext) => ValueListenableBuilder<int>(
-                valueListenable: _currentNavIndexNotifier,
-                builder: (context, activeNavIndex, _) {
-                  final currentTenant = context.watch<TenantProvider>();
-                  final profile = context.select<AuthProvider, AuthUser?>(
-                    (auth) => auth.user,
-                  );
-                  final profileName = profile?.fullName.trim() ?? '';
-                  final userInitial = profileName.isEmpty
-                      ? 'U'
-                      : profileName.characters.first.toUpperCase();
-                  final userAvatarUrl = ApiConstants.resolveImageUrl(profile?.avatarUrl);
-                  final workspace = DepartmentWorkspace.resolve(currentTenant);
-                  return SafeArea(
-                    child: Column(
-                      children: [
-                        if (activeNavIndex == 0)
-                          Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: horizontalPadding,
-                                  vertical: isWide ? 20 : 14,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            currentTenant.activeTenant?.companyName ??
-                                                tenantDisplayName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(context).textTheme.titleMedium,
-                                          ),
-                                          Text(
-                                            workspace?.label ?? resolvedDeptName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: workspace?.color ?? AppTheme.secondaryInk,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-
-                                    InkWell(
-                                      onTap: () => _showProfileModal(context),
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 20,
-                                            backgroundColor: AppTheme.workspaceBorder,
-                                            backgroundImage: userAvatarUrl != null
-                                                ? NetworkImage(userAvatarUrl)
-                                                : null,
-                                            child: userAvatarUrl == null
-                                                ? Text(
-                                                    userInitial,
-                                                    style: const TextStyle(
-                                                      color: AppTheme.ink,
-                                                      fontWeight: FontWeight.w800,
-                                                      fontSize: 15,
-                                                    ),
-                                                  )
-                                                : null,
-                                          ),
-                                          Positioned(
-                                            bottom: 0,
-                                            right: 0,
-                                            child: Container(
-                                              width: 9,
-                                              height: 9,
-                                              decoration: BoxDecoration(
-                                                color: Colors.black,
-                                                shape: BoxShape.circle,
-                                                border: Border.all(color: Colors.white, width: 1.5),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-
-                        // Tab Body: Search (Tab 0), Alerts (Tab 1), Modules (Tab 2), Settings (Tab 3)
-                        Expanded(
-                          child: activeNavIndex == 2 && workspace != null
-                              ? DepartmentWorkspaceView(
-                                  key: ValueKey((currentTenant.activeTenant?.tenantId, workspace)),
-                                  workspace: workspace,
-                                  onRefresh: _loadInitialData,
-                                  userName: profileName,
-                                  userAvatarUrl: userAvatarUrl,
-                                  onProfileTap: () => _showProfileModal(context),
-                                )
-                              : activeNavIndex == 1
-                              ? DepartmentAlertsPage(
-                                  key: ValueKey((currentTenant.activeTenant?.tenantId, workspace)),
-                                  workspace: workspace,
-                                  inventory: inventory,
-                                  canOpenItems: currentTenant.hasPermission(AppPermissions.itemRead),
-                                  canOpenStoreRooms: currentTenant.hasPermission(AppPermissions.storeroomRead),
-                                  onRefresh: _loadInitialData,
-                                )
-                              : _buildCurrentTabBody(
-                                  activeNavIndex: activeNavIndex,
-                                  isWide: isWide,
-                                  horizontalPadding: horizontalPadding,
-                                  tenant: currentTenant,
-                                  inventory: inventory,
-                                  deptProvider: deptProvider,
-                                  allowedModules: allowedModules,
-                                  resolvedDeptName: resolvedDeptName,
-                                  tenantDisplayName: tenantDisplayName,
-                                  isAdmin: isAdmin,
-                                ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            );
-          },
+    final shellTheme = Theme.of(context).copyWith(
+      appBarTheme: Theme.of(context).appBarTheme.copyWith(
+        backgroundColor: AppTheme.slackAubergine,
+        surfaceTintColor: AppTheme.slackAubergine,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        actionsIconTheme: const IconThemeData(color: Colors.white),
+        shape: Border(
+          bottom: BorderSide(color: AppTheme.sidebarDivider, width: 1),
+        ),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
         ),
       ),
-      bottomNavigationBar: ValueListenableBuilder<int>(
-        valueListenable: _currentNavIndexNotifier,
-        builder: (context, activeNavIndex, _) {
-          return CpmsBottomNavBar(
-            currentIndex: activeNavIndex,
-            onNavTap: _handleNavTap,
-          );
-        },
+    );
+
+    final useTopNav = CpmsWebNavActions.usesTopNav(context);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          if (useTopNav && _isRootRoute)
+            SafeArea(bottom: false, child: _buildWebNavigationBar(context)),
+          Expanded(
+            child: Theme(
+              data: useTopNav ? shellTheme : Theme.of(context),
+              child: PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (didPop) return;
+                  final nav = _shellNavigatorKey.currentState;
+                  if (nav != null && nav.canPop()) {
+                    nav.pop();
+                  }
+                },
+                child: Navigator(
+                  key: _shellNavigatorKey,
+                  observers: [_routeObserver],
+                  onGenerateRoute: (settings) {
+                    return MaterialPageRoute(
+                      settings: settings,
+                      builder: (navContext) => ValueListenableBuilder<int>(
+                        valueListenable: _currentNavIndexNotifier,
+                        builder: (context, activeNavIndex, _) {
+                          final currentTenant = context.watch<TenantProvider>();
+                          final profile = context
+                              .select<AuthProvider, AuthUser?>(
+                                (auth) => auth.user,
+                              );
+                          final profileName = profile?.fullName.trim() ?? '';
+                          final workspace = DepartmentWorkspace.resolve(
+                            currentTenant,
+                          );
+                          return SafeArea(
+                            top: !useTopNav,
+                            child: activeNavIndex == 2 && workspace != null
+                                ? DepartmentWorkspaceView(
+                                    key: ValueKey((
+                                      currentTenant.activeTenant?.tenantId,
+                                      workspace,
+                                    )),
+                                    workspace: workspace,
+                                    onRefresh: _loadInitialData,
+                                    userName: profileName,
+                                    userAvatarUrl: ApiConstants.resolveImageUrl(
+                                      profile?.avatarUrl,
+                                    ),
+                                    onProfileTap: () =>
+                                        _showProfileModal(context),
+                                  )
+                                : activeNavIndex == 1
+                                ? DepartmentAlertsPage(
+                                    key: ValueKey((
+                                      currentTenant.activeTenant?.tenantId,
+                                      workspace,
+                                    )),
+                                    workspace: workspace,
+                                    inventory: inventory,
+                                    canOpenItems: currentTenant.hasPermission(
+                                      AppPermissions.itemRead,
+                                    ),
+                                    canOpenStoreRooms: currentTenant
+                                        .hasPermission(
+                                          AppPermissions.storeroomRead,
+                                        ),
+                                    onRefresh: _loadInitialData,
+                                  )
+                                : _buildCurrentTabBody(
+                                    activeNavIndex: activeNavIndex,
+                                    isWide: isWide,
+                                    horizontalPadding: horizontalPadding,
+                                    tenant: currentTenant,
+                                    inventory: inventory,
+                                    deptProvider: deptProvider,
+                                    allowedModules: allowedModules,
+                                    resolvedDeptName: resolvedDeptName,
+                                    tenantDisplayName: tenantDisplayName,
+                                    isAdmin: isAdmin,
+                                  ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
+      bottomNavigationBar: useTopNav
+          ? null
+          : ValueListenableBuilder<int>(
+              valueListenable: _currentNavIndexNotifier,
+              builder: (context, activeNavIndex, _) => CpmsBottomNavBar(
+                currentIndex: activeNavIndex,
+                onNavTap: _handleNavTap,
+              ),
+            ),
     );
   }
 
@@ -652,11 +731,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
 
     // Default: Modules Operations Tab (Tab 2)
-    if (!tenant.hasLoadedPermissions && !tenant.isTenantAdmin && allowedModules.isEmpty) {
+    if (!tenant.hasLoadedPermissions &&
+        !tenant.isTenantAdmin &&
+        allowedModules.isEmpty) {
       return ListView(
         padding: EdgeInsets.all(horizontalPadding),
         children: [
-          Text(tenant.activeTenant?.companyName ?? 'Home', style: Theme.of(context).textTheme.headlineSmall),
+          Text(
+            tenant.activeTenant?.companyName ?? 'Home',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           const SizedBox(height: 20),
           SignageEmbedBanner(isWide: isWide),
           const SizedBox(height: 20),
@@ -730,10 +814,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                           tenant.loadTenantPermissions();
                         },
                         icon: const Icon(Icons.refresh_rounded, size: 16),
-                        label: const Text('Refresh Permissions', style: TextStyle(fontSize: 12)),
+                        label: const Text(
+                          'Refresh Permissions',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.ink,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           side: const BorderSide(color: AppTheme.strongBorder),
                         ),
                       ),
@@ -751,7 +841,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                         : (width / 88).floor().clamp(3, 4);
                     final spacing = isWide ? 16.0 : 6.0;
                     final itemWidth =
-                        ((width - ((count - 1) * spacing)) / count).floorToDouble();
+                        ((width - ((count - 1) * spacing)) / count)
+                            .floorToDouble();
                     return Wrap(
                       spacing: spacing,
                       runSpacing: isWide ? 20 : 12,
@@ -809,10 +900,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           r.divisions.any((div) => div.toLowerCase().contains(query));
     }).toList();
 
-    final showItems = _selectedSearchModule == 'ALL' || _selectedSearchModule == 'ITEMS';
-    final showRooms = _selectedSearchModule == 'ALL' || _selectedSearchModule == 'STORE_ROOMS';
+    final showItems =
+        _selectedSearchModule == 'ALL' || _selectedSearchModule == 'ITEMS';
+    final showRooms =
+        _selectedSearchModule == 'ALL' ||
+        _selectedSearchModule == 'STORE_ROOMS';
 
-    final totalResults = (showItems ? matchingItems.length : 0) +
+    final totalResults =
+        (showItems ? matchingItems.length : 0) +
         (showRooms ? matchingRooms.length : 0);
 
     return Center(
@@ -822,7 +917,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           children: [
             // Search Input Field
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 8),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 8,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -831,9 +929,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                       hintText: 'Search across all modules...',
                       filter: CpmsFilterMenu(
                         label: 'Filter search by module',
-                        options: const {'ALL': 'All modules', 'ITEMS': 'Items & Products', 'STORE_ROOMS': 'Store Rooms'},
+                        options: const {
+                          'ALL': 'All modules',
+                          'ITEMS': 'Items & Products',
+                          'STORE_ROOMS': 'Store Rooms',
+                        },
                         value: _selectedSearchModule,
-                        onChanged: (value) => setState(() => _selectedSearchModule = value),
+                        onChanged: (value) =>
+                            setState(() => _selectedSearchModule = value),
                       ),
                       onChanged: (val) {
                         setState(() {
@@ -853,9 +956,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                     headers: const ['Module', 'Name', 'Details'],
                     rows: [
                       if (showItems)
-                        for (final item in matchingItems) ['Items', item.itemName, item.specification],
+                        for (final item in matchingItems)
+                          ['Items', item.itemName, item.specification],
                       if (showRooms)
-                        for (final room in matchingRooms) ['Store Rooms', room.roomName, room.roomCode],
+                        for (final room in matchingRooms)
+                          ['Store Rooms', room.roomName, room.roomCode],
                     ],
                   ),
                 ],
@@ -879,8 +984,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.search_off,
-                                      size: 48, color: Colors.grey.shade400),
+                                  Icon(
+                                    Icons.search_off,
+                                    size: 48,
+                                    color: Colors.grey.shade400,
+                                  ),
                                   const SizedBox(height: 12),
                                   Text(
                                     query.isEmpty
@@ -888,7 +996,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         : 'No matching results found for "$query".',
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                        color: AppTheme.secondaryInk, fontSize: 14),
+                                      color: AppTheme.secondaryInk,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -899,82 +1009,98 @@ class _DashboardScreenState extends State<DashboardScreen>
                     : ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.symmetric(
-                            horizontal: horizontalPadding, vertical: 10),
-                      children: [
-                        // SECTION: ITEMS & PRODUCTS
-                        if (showItems && matchingItems.isNotEmpty) ...[
-                          _buildSearchSectionHeader('ITEMS & PRODUCTS'),
-                          ...matchingItems.map((item) {
-                            final room = inventory.storeRooms.firstWhere(
-                              (r) => r.storeRoomId == item.storeRoomId,
-                              orElse: () => StoreRoomModel(
-                                storeRoomId: '',
-                                tenantId: '',
-                                roomCode: '',
-                                roomName: 'Store Room',
-                                totalCapacityUnits: 0,
-                                currentOccupancyUnits: 0,
-                                capacityUtilizationPercentage: 0,
-                                activeBatchesCount: 0,
-                                isActive: true,
-                              ),
-                            );
-                            final divInfo = item.division != null && item.division!.isNotEmpty
-                                ? ' • ${item.division!}'
-                                : '';
+                          horizontal: horizontalPadding,
+                          vertical: 10,
+                        ),
+                        children: [
+                          // SECTION: ITEMS & PRODUCTS
+                          if (showItems && matchingItems.isNotEmpty) ...[
+                            _buildSearchSectionHeader('ITEMS & PRODUCTS'),
+                            ...matchingItems.map((item) {
+                              final room = inventory.storeRooms.firstWhere(
+                                (r) => r.storeRoomId == item.storeRoomId,
+                                orElse: () => StoreRoomModel(
+                                  storeRoomId: '',
+                                  tenantId: '',
+                                  roomCode: '',
+                                  roomName: 'Store Room',
+                                  totalCapacityUnits: 0,
+                                  currentOccupancyUnits: 0,
+                                  capacityUtilizationPercentage: 0,
+                                  activeBatchesCount: 0,
+                                  isActive: true,
+                                ),
+                              );
+                              final divInfo =
+                                  item.division != null &&
+                                      item.division!.isNotEmpty
+                                  ? ' • ${item.division!}'
+                                  : '';
 
-                            return _buildSearchResultCard(
-                              leadingIcon: Icons.view_in_ar_outlined,
-                              imageUrl: item.imageUrl,
-                              title: '${item.itemName} (${item.specification})',
-                              subtitleLine1: item.itemType.replaceAll('_', ' '),
-                              subtitleLine2: '${room.roomName}$divInfo',
-                              badgeText: '${item.totalAvailableStock.toStringAsFixed(1)} ${item.measurementUnit}',
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ItemDetailScreen(item: item),
-                                  ),
-                                );
-                              },
-                            );
-                          }),
-                          const SizedBox(height: 16),
+                              return _buildSearchResultCard(
+                                leadingIcon: Icons.view_in_ar_outlined,
+                                imageUrl: item.imageUrl,
+                                title:
+                                    '${item.itemName} (${item.specification})',
+                                subtitleLine1: item.itemType.replaceAll(
+                                  '_',
+                                  ' ',
+                                ),
+                                subtitleLine2: '${room.roomName}$divInfo',
+                                badgeText:
+                                    '${item.totalAvailableStock.toStringAsFixed(1)} ${item.measurementUnit}',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          ItemDetailScreen(item: item),
+                                    ),
+                                  );
+                                },
+                              );
+                            }),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // SECTION: STORE ROOMS
+                          if (showRooms && matchingRooms.isNotEmpty) ...[
+                            _buildSearchSectionHeader('STORE ROOMS'),
+                            ...matchingRooms.map((room) {
+                              final divCount = room.divisions.length;
+                              final uniqueItemCount = room.items
+                                  .map((it) => it.itemId)
+                                  .where((id) => id.isNotEmpty)
+                                  .toSet()
+                                  .length;
+                              return _buildSearchResultCard(
+                                leadingIcon: Icons.inbox_outlined,
+                                title: '${room.roomName} (${room.roomCode})',
+                                subtitleLine1:
+                                    '$divCount Sections active • $uniqueItemCount ${uniqueItemCount == 1 ? "Item" : "Items"}',
+                                subtitleLine2: room.temperature != null
+                                    ? 'Temp: ${room.temperature}°C'
+                                    : 'Standard Store Room',
+                                badgeText: room.temperature != null
+                                    ? '${room.temperature}°C'
+                                    : 'Active',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const StoreRoomsListScreen(),
+                                    ),
+                                  );
+                                },
+                              );
+                            }),
+                            const SizedBox(height: 16),
+                          ],
+
+                          const AppFooter(topPadding: 16, bottomPadding: 24),
                         ],
-
-                        // SECTION: STORE ROOMS
-                        if (showRooms && matchingRooms.isNotEmpty) ...[
-                          _buildSearchSectionHeader('STORE ROOMS'),
-                          ...matchingRooms.map((room) {
-                            final divCount = room.divisions.length;
-                            final uniqueItemCount = room.items
-                                .map((it) => it.itemId)
-                                .where((id) => id.isNotEmpty)
-                                .toSet()
-                                .length;
-                            return _buildSearchResultCard(
-                              leadingIcon: Icons.inbox_outlined,
-                              title: '${room.roomName} (${room.roomCode})',
-                              subtitleLine1: '$divCount Sections active • $uniqueItemCount ${uniqueItemCount == 1 ? "Item" : "Items"}',
-                              subtitleLine2: room.temperature != null ? 'Temp: ${room.temperature}°C' : 'Standard Store Room',
-                              badgeText: room.temperature != null ? '${room.temperature}°C' : 'Active',
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const StoreRoomsListScreen(),
-                                  ),
-                                );
-                              },
-                            );
-                          }),
-                          const SizedBox(height: 16),
-                        ],
-
-                        const AppFooter(topPadding: 16, bottomPadding: 24),
-                      ],
-                    ),
+                      ),
               ),
             ),
           ],
@@ -982,7 +1108,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
   }
-
 
   Widget _buildSearchSectionHeader(String title) {
     return Padding(
@@ -1042,7 +1167,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: AppTheme.workspaceBorder),
                           ),
-                          child: Icon(leadingIcon, size: 22, color: Colors.black),
+                          child: Icon(
+                            leadingIcon,
+                            size: 22,
+                            color: Colors.black,
+                          ),
                         ),
                       )
                     : Container(
@@ -1092,7 +1221,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ],
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
                         borderRadius: BorderRadius.circular(4),
@@ -1123,7 +1255,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (_settingsInitialized || user == null) return;
     final parts = user.fullName.trim().split(' ');
     _firstNameController.text = parts.isNotEmpty ? parts.first : '';
-    _lastNameController.text = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    _lastNameController.text = parts.length > 1
+        ? parts.sublist(1).join(' ')
+        : '';
     _phoneController.text = user.phoneNumber ?? '';
     _settingsInitialized = true;
   }
@@ -1168,11 +1302,11 @@ class _DashboardScreenState extends State<DashboardScreen>
         fillColor: AppTheme.softSurface,
         filled: true,
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(wide ? 8 : 4),
+          borderRadius: BorderRadius.circular(AppTheme.inputRadius),
           borderSide: BorderSide(color: Color(wide ? 0xFFDAE3EF : 0xFFCBD5E1)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(wide ? 8 : 4),
+          borderRadius: BorderRadius.circular(AppTheme.inputRadius),
           borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
         ),
       ),
@@ -1720,9 +1854,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ? const SizedBox(
                         width: 20,
                         height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Text(
                         'Save Changes',
@@ -1808,10 +1940,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
         ),
         const SizedBox(height: 4),
-        Text(
-          help,
-          style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-        ),
+        Text(help, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
       ],
     );
 
@@ -1869,7 +1998,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             const SizedBox(height: 3),
             Text(
               'Installed Version: v${AppUpdateHelper.appVersion} (Build ${AppUpdateHelper.buildNumber})',
-              style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppTheme.secondaryInk,
+              ),
             ),
             const SizedBox(height: 16),
             updateButton,
@@ -2433,8 +2565,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                     isAdministrator
                         ? 'No emergency contacts added yet. Tap "Update" above to configure hotlines.'
                         : 'No emergency contacts configured for this organization.',
-                    style:
-                        const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryInk,
+                    ),
                   ),
                 ),
               ],
@@ -2450,10 +2584,11 @@ class _DashboardScreenState extends State<DashboardScreen>
               thickness: 1,
               color: AppTheme.softSurface,
             ),
-            itemBuilder: (context, index) => _buildEmergencyContactCardFromModel(
-              contacts[index],
-              isWide: isWide,
-            ),
+            itemBuilder: (context, index) =>
+                _buildEmergencyContactCardFromModel(
+                  contacts[index],
+                  isWide: isWide,
+                ),
           ),
       ],
     );

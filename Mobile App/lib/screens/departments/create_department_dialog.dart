@@ -1,7 +1,11 @@
 import '../../core/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 
@@ -53,7 +57,9 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
     if (_selectedPermissionIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please assign at least one permission to this department.'),
+          content: Text(
+            'Please assign at least one permission to this department.',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -121,209 +127,270 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
     final modules = deptProvider.permissionsByModule;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit department' : 'Create department')),
+      appBar: AppBar(
+        title: Text(isEditing ? 'Edit department' : 'Create department'),
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 620, maxHeight: 700),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD97706).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 700),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD97706).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          isEditing ? Icons.edit_note : Icons.apartment,
+                          color: const Color(0xFFD97706),
+                        ),
                       ),
-                      child: Icon(
-                        isEditing ? Icons.edit_note : Icons.apartment,
-                        color: const Color(0xFFD97706),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isEditing
+                                  ? 'Edit Department'
+                                  : 'Create Tenant Department',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              isEditing
+                                  ? 'Update name, description, and manage allocated permissions.'
+                                  : 'Define role boundaries and operational permissions.',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.secondaryInk,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isEditing ? 'Edit Department' : 'Create Tenant Department',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            isEditing
-                                ? 'Update name, description, and manage allocated permissions.'
-                                : 'Define role boundaries and operational permissions.',
-                            style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Name
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Department Name *',
-                    hintText: 'e.g. Quality Control & Lab',
-                    prefixIcon: Icon(Icons.domain, size: 20),
+                    ],
                   ),
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) return 'Department name is required';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 16),
 
-                // Description
-                TextFormField(
-                  controller: _descController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (Optional)',
-                    hintText: 'e.g. Responsible for raw milk quality checks and inward staging',
-                    prefixIcon: Icon(Icons.notes, size: 20),
+                  // Name
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Department Name *',
+                      hintText: 'e.g. Quality Control & Lab',
+                      prefixIcon: Icon(Icons.domain, size: 20),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty)
+                        return 'Department name is required';
+                      return null;
+                    },
                   ),
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
-                // Permissions List Header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Manage Department Permissions *',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  // Description
+                  TextFormField(
+                    controller: _descController,
+                    decoration: const InputDecoration(
+                      labelText: 'Description (Optional)',
+                      hintText: 'e.g. Responsible for raw milk quality checks and inward staging',
+                      prefixIcon: Icon(Icons.notes, size: 20),
                     ),
-                    Text(
-                      '${_selectedPermissionIds.length} Selected',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.ink,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Permissions List Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Manage Department Permissions *',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                      Text(
+                        '${_selectedPermissionIds.length} Selected',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
 
-                // Permissions Modules Checkboxes
-                Expanded(
-                  child: deptProvider.isLoadingSystemPermissions && modules.isEmpty
-                      ? const SkeletonRows()
-                      : Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(color: AppTheme.workspaceBorder),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: ListView(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            children: modules.entries.map((entry) {
-                              final moduleName = entry.key;
-                              final perms = entry.value;
+                  // Permissions Modules Checkboxes
+                  Expanded(
+                    child:
+                        deptProvider.isLoadingSystemPermissions &&
+                            modules.isEmpty
+                        ? const SkeletonRows()
+                        : Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: AppTheme.workspaceBorder,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: ListView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              children: modules.entries.map((entry) {
+                                final moduleName = entry.key;
+                                final perms = entry.value;
 
-                              return ExpansionTile(
-                                initiallyExpanded: true,
-                                title: Text(
-                                  moduleName.toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                    color: AppTheme.ink,
+                                return ExpansionTile(
+                                  initiallyExpanded: true,
+                                  title: Text(
+                                    moduleName.toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                      color: AppTheme.ink,
+                                    ),
                                   ),
-                                ),
-                                children: perms.map((p) {
-                                  final isChecked = _selectedPermissionIds.contains(p.permissionId);
-                                  return CheckboxListTile(
-                                    dense: true,
-                                    value: isChecked,
-                                    activeColor: AppTheme.ink,
-                                    title: Text(
-                                      p.displayName,
-                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                                    ),
-                                    subtitle: Text(
-                                      p.description,
-                                      style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
-                                    ),
-                                    onChanged: (val) {
-                                      setState(() {
-                                        if (val == true) {
-                                          _selectedPermissionIds.add(p.permissionId);
-                                          // Auto-select read permission for this module
-                                          for (final m in perms) {
-                                            if (m.permissionId.endsWith('.read')) {
-                                              _selectedPermissionIds.add(m.permissionId);
+                                  children: perms.map((p) {
+                                    final isChecked = _selectedPermissionIds
+                                        .contains(p.permissionId);
+                                    return CheckboxListTile(
+                                      dense: true,
+                                      value: isChecked,
+                                      activeColor: AppTheme.ink,
+                                      title: Text(
+                                        p.displayName,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        p.description,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppTheme.secondaryInk,
+                                        ),
+                                      ),
+                                      onChanged: (val) {
+                                        setState(() {
+                                          if (val == true) {
+                                            _selectedPermissionIds.add(
+                                              p.permissionId,
+                                            );
+                                            // Auto-select read permission for this module
+                                            for (final m in perms) {
+                                              if (m.permissionId.endsWith(
+                                                '.read',
+                                              )) {
+                                                _selectedPermissionIds.add(
+                                                  m.permissionId,
+                                                );
+                                              }
                                             }
-                                          }
-                                        } else {
-                                          if (p.permissionId.endsWith('.read')) {
-                                            final hasOther = perms.any((m) =>
-                                                m.permissionId != p.permissionId &&
-                                                _selectedPermissionIds.contains(m.permissionId));
-                                            if (hasOther) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text('Read permission is required when other module permissions are selected.'),
-                                                  duration: Duration(seconds: 2),
-                                                ),
+                                          } else {
+                                            if (p.permissionId.endsWith(
+                                              '.read',
+                                            )) {
+                                              final hasOther = perms.any(
+                                                (m) =>
+                                                    m.permissionId !=
+                                                        p.permissionId &&
+                                                    _selectedPermissionIds
+                                                        .contains(
+                                                          m.permissionId,
+                                                        ),
                                               );
-                                              return;
+                                              if (hasOther) {
+                                                ScaffoldMessenger.of(context)
+                                                    .showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Read permission is required when other module permissions are selected.',
+                                                        ),
+                                                        duration: Duration(
+                                                          seconds: 2,
+                                                        ),
+                                                      ),
+                                                    );
+                                                return;
+                                              }
                                             }
+                                            _selectedPermissionIds.remove(
+                                              p.permissionId,
+                                            );
                                           }
-                                          _selectedPermissionIds.remove(p.permissionId);
-                                        }
-                                      });
-                                    },
-                                  );
-                                }).toList(),
-                              );
-                            }).toList(),
+                                        });
+                                      },
+                                    );
+                                  }).toList(),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Actions
+                  Wrap(
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.ink,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
                           ),
                         ),
-                ),
-                const SizedBox(height: 16),
-
-                // Actions
-                Wrap(
-                  runSpacing: 8, alignment: WrapAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
-
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        onPressed: _isSubmitting ? null : _submit,
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                isEditing
+                                    ? 'Save Changes'
+                                    : 'Create Department',
+                              ),
                       ),
-                      onPressed: _isSubmitting ? null : _submit,
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(isEditing ? 'Save Changes' : 'Create Department'),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

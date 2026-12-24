@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../providers/inventory_provider.dart';
 
 class CreateStoreRoomDialog extends StatefulWidget {
@@ -63,58 +66,63 @@ class _CreateStoreRoomDialogState extends State<CreateStoreRoomDialog> {
       icon: Icons.warehouse_outlined,
       title: const Text('Add Cold Store Room'),
       content: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Room Name',
-                  prefixIcon: Icon(Icons.label_outline, size: 20),
-                ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return 'Room name is required';
-                  }
-                  return null;
-                },
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: 'Room Name',
+                prefixIcon: Icon(Icons.label_outline, size: 20),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _descController,
-                decoration: const InputDecoration(
-                  labelText: 'Description (Optional)',
-                  prefixIcon: Icon(Icons.notes_outlined, size: 20),
-                ),
+              validator: (val) {
+                if (val == null || val.trim().isEmpty) {
+                  return 'Room name is required';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _descController,
+              decoration: const InputDecoration(
+                labelText: 'Description (Optional)',
+                prefixIcon: Icon(Icons.notes_outlined, size: 20),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _tempController,
-                keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Temperature (°C, optional)',
-                  prefixIcon: Icon(Icons.thermostat, size: 20),
-                ),
-                validator: (val) {
-                  final input = val?.trim() ?? '';
-                  if (input.isEmpty) return null;
-                  return double.tryParse(input)?.isFinite == true
-                      ? null
-                      : 'Enter a valid temperature';
-                },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _tempController,
+              keyboardType: const TextInputType.numberWithOptions(
+                signed: true,
+                decimal: true,
               ),
-            ],
-          ),
+              decoration: const InputDecoration(
+                labelText: 'Temperature (°C, optional)',
+                prefixIcon: Icon(Icons.thermostat, size: 20),
+              ),
+              validator: (val) {
+                final input = val?.trim() ?? '';
+                if (input.isEmpty) return null;
+                return double.tryParse(input)?.isFinite == true
+                    ? null
+                    : 'Enter a valid temperature';
+              },
+            ),
+          ],
         ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.adminStorage),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.adminStorage,
+          ),
           onPressed: _submit,
           child: const Text('Create Room'),
         ),
@@ -122,4 +130,3 @@ class _CreateStoreRoomDialogState extends State<CreateStoreRoomDialog> {
     );
   }
 }
-

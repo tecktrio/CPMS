@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../providers/purchase_order_provider.dart';
 
 class CartonSplitTable extends StatefulWidget {
@@ -120,7 +121,11 @@ class _CartonSplitTableState extends State<CartonSplitTable> {
         initialValue: '$value',
         readOnly: !editable,
         decoration: const InputDecoration(
-          border: OutlineInputBorder(),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(AppTheme.inputRadius),
+            ),
+          ),
           isDense: true,
         ),
         keyboardType: TextInputType.number,

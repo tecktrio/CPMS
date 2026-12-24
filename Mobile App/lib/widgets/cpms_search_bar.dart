@@ -14,6 +14,7 @@ class CpmsSearchBar extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final Color? accentColor;
   final Widget? filter;
+  final bool dark;
 
   const CpmsSearchBar({
     super.key,
@@ -28,6 +29,7 @@ class CpmsSearchBar extends StatelessWidget {
     this.margin,
     this.accentColor,
     this.filter,
+    this.dark = false,
   });
 
   @override
@@ -36,8 +38,8 @@ class CpmsSearchBar extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: AppTheme.softSurface,
-        borderRadius: BorderRadius.circular(height / 2),
+        color: dark ? const Color(0xFF68416B) : AppTheme.softSurface,
+        borderRadius: BorderRadius.circular(AppTheme.inputRadius),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -46,7 +48,7 @@ class CpmsSearchBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Icon(
               Icons.search,
-              color: accentColor ?? AppTheme.ink,
+              color: dark ? Colors.white : accentColor ?? AppTheme.ink,
               size: 20,
             ),
           ),
@@ -60,15 +62,17 @@ class CpmsSearchBar extends StatelessWidget {
                   autofocus: autofocus,
                   onSubmitted: onSubmitted,
                   onChanged: onChanged,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.ink,
+                    color: dark ? Colors.white : AppTheme.ink,
                   ),
                   decoration: InputDecoration(
                     hintText: hintText,
-                    hintStyle: const TextStyle(
-                      color: AppTheme.secondaryInk,
+                    hintStyle: TextStyle(
+                      color: dark
+                          ? const Color(0xFFD8C5DB)
+                          : AppTheme.secondaryInk,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w400,
                     ),
@@ -93,9 +97,9 @@ class CpmsSearchBar extends StatelessWidget {
                 return const SizedBox(width: 8);
               }
               return IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.clear,
-                  color: AppTheme.muted,
+                  color: dark ? Colors.white70 : AppTheme.muted,
                   size: 18,
                 ),
                 tooltip: 'Clear search',
@@ -111,7 +115,13 @@ class CpmsSearchBar extends StatelessWidget {
               );
             },
           ),
-          if (filter != null) filter!,
+          if (filter != null)
+            IconTheme.merge(
+              data: IconThemeData(
+                color: dark ? const Color(0xFFD8C5DB) : AppTheme.ink,
+              ),
+              child: filter!,
+            ),
         ],
       ),
     );

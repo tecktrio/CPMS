@@ -1,13 +1,18 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../purchase_orders/carton_breakdown_table.dart';
 import '../purchase_orders/purchase_order_panels.dart';
 import '../../models/production_assignment_model.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import '../../widgets/cpms_skeleton.dart';
 
+import '../../widgets/cpms_skeleton.dart';
 
 import '../../widgets/cpms_page_title.dart';
 
@@ -97,7 +102,9 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
   Widget build(BuildContext context) {
     final detail = _detail;
     final rawOrder = detail?['order'];
-    final items = rawOrder is WorkRecord ? workRecords(rawOrder['items']) : const <WorkRecord>[];
+    final items = rawOrder is WorkRecord
+        ? workRecords(rawOrder['items'])
+        : const <WorkRecord>[];
     return Scaffold(
       appBar: AppBar(
         primary: !widget.embedded,
@@ -108,10 +115,18 @@ class _OrderAccountDetailScreenState extends State<OrderAccountDetailScreen> {
             headers: const ['Item', 'Cartons', 'Packets', 'Status'],
             rows: [
               for (final item in items)
-                [for (final field in ['item_name', 'cartons', 'total_packets', 'item_status'])
-                  workText(item, field)],
+                [
+                  for (final field in [
+                    'item_name',
+                    'cartons',
+                    'total_packets',
+                    'item_status',
+                  ])
+                    workText(item, field),
+                ],
             ],
           ),
+          const CpmsWebNavActions(),
         ],
         title: const CpmsPageTitle(
           'Purchase order details',

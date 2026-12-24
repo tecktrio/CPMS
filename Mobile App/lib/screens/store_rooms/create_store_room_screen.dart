@@ -1,7 +1,13 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../providers/inventory_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
@@ -10,11 +16,7 @@ class CreateStoreRoomScreen extends StatefulWidget {
   final bool embedded;
   final VoidCallback? onClose;
 
-  const CreateStoreRoomScreen({
-    super.key,
-    this.embedded = false,
-    this.onClose,
-  });
+  const CreateStoreRoomScreen({super.key, this.embedded = false, this.onClose});
 
   @override
   State<CreateStoreRoomScreen> createState() => _CreateStoreRoomScreenState();
@@ -200,13 +202,21 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: AppTheme.adminCanvas,
-        foregroundColor: AppTheme.adminInk,
+        backgroundColor: kIsWeb
+            ? const Color(0xFF4A154B)
+            : AppTheme.adminCanvas,
+        foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
+          icon: kIsWeb
+              ? const BackButtonIcon()
+              : const Icon(
+                  Icons.arrow_back,
+                  color: AppTheme.adminInk,
+                  size: 24,
+                ),
           onPressed: () {
             if (widget.embedded) {
               widget.onClose?.call();
@@ -222,11 +232,12 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
           accent: AppTheme.adminStorage,
         ),
         actions: [
-          if (!widget.embedded)
+          if (!kIsWeb && !widget.embedded)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: UserProfileAvatar(),
             ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -357,8 +368,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                       _buildFieldLabel('TEMPERATURE (°C) (OPTIONAL)'),
                       TextFormField(
                         controller: _tempController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           signed: true,
                           decimal: true,
                         ),
@@ -400,7 +410,8 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
 
                   // Divisions & Sections Header
                   Wrap(
-                    runSpacing: 8, alignment: WrapAlignment.spaceBetween,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +518,10 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
           child: Center(
             heightFactor: 1.0,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
+              constraints: const BoxConstraints(
+                maxWidth:
+                    AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding,
+              ),
               child: SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -523,9 +537,7 @@ class _CreateStoreRoomScreenState extends State<CreateStoreRoomScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Row(
                           mainAxisAlignment: MainAxisAlignment.center,

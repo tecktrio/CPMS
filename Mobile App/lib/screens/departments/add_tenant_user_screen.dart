@@ -1,8 +1,14 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
+
 import '../../core/theme/app_theme.dart';
 import 'available_staff_picker.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../widgets/user_profile_avatar.dart';
@@ -80,7 +86,9 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(deptProvider.errorMessage ?? 'Failed to save staff user.'),
+          content: Text(
+            deptProvider.errorMessage ?? 'Failed to save staff user.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -94,10 +102,13 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Update Staff Departments' : 'Add Staff Member'),
+        title: Text(
+          isEditing ? 'Update Staff Departments' : 'Add Staff Member',
+        ),
         actions: const [
-          UserProfileAvatar(),
-          SizedBox(width: 4),
+          if (!kIsWeb) UserProfileAvatar(),
+          if (!kIsWeb) SizedBox(width: 4),
+          CpmsWebNavActions(),
         ],
       ),
       body: Center(
@@ -106,233 +117,290 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.softSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.workspaceBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.people_outline, color: AppTheme.ink, size: 24),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        isEditing
-                            ? 'Operational Module: Staff Directory\nPermission: permission.user.update'
-                            : 'Operational Module: Staff Directory\nPermission: permission.user.add',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.ink,
-                        ),
-                      ),
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softSurface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.workspaceBorder),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Username / Global User Search
-              if (isEditing)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppTheme.softSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppTheme.workspaceBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: AppTheme.ink,
-                        child: Text(
-                          (widget.existingUser!.fullName.isNotEmpty
-                                  ? widget.existingUser!.fullName[0]
-                                  : widget.existingUser!.userName.isNotEmpty
-                                      ? widget.existingUser!.userName[0]
-                                      : 'U')
-                              .toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.people_outline,
+                          color: AppTheme.ink,
+                          size: 24,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            isEditing
+                                ? 'Operational Module: Staff Directory\nPermission: permission.user.update'
+                                : 'Operational Module: Staff Directory\nPermission: permission.user.add',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.ink,
+                            ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Username / Global User Search
+                  if (isEditing)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softSurface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.workspaceBorder),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.existingUser!.fullName.isNotEmpty
-                                  ? widget.existingUser!.fullName
-                                  : 'Staff Member',
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: AppTheme.ink,
+                            child: Text(
+                              (widget.existingUser!.fullName.isNotEmpty
+                                      ? widget.existingUser!.fullName[0]
+                                      : widget.existingUser!.userName.isNotEmpty
+                                      ? widget.existingUser!.userName[0]
+                                      : 'U')
+                                  .toUpperCase(),
                               style: const TextStyle(
+                                color: Colors.white,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              widget.existingUser!.userName.isNotEmpty
-                                  ? '@${widget.existingUser!.userName} • ${widget.existingUser!.emailAddress}'
-                                  : widget.existingUser!.emailAddress,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.secondaryInk,
-                              ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.existingUser!.fullName.isNotEmpty
+                                      ? widget.existingUser!.fullName
+                                      : 'Staff Member',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  widget.existingUser!.userName.isNotEmpty
+                                      ? '@${widget.existingUser!.userName} • ${widget.existingUser!.emailAddress}'
+                                      : widget.existingUser!.emailAddress,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppTheme.secondaryInk,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    AvailableStaffPicker(
+                      selected: _selectedSuggestion,
+                      enabled: !_isSubmitting,
+                      onSelected: (user) =>
+                          setState(() => _selectedSuggestion = user),
+                    ),
+
+                  const SizedBox(height: 24),
+
+                  // Department Assignment
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Assign Department *',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.workspaceBorder),
+                        ),
+                        child: Text(
+                          _selectedDepartmentId != null
+                              ? '1 Selected'
+                              : 'Required',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.ink,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                )
-              else
-                AvailableStaffPicker(
-                  selected: _selectedSuggestion,
-                  enabled: !_isSubmitting,
-                  onSelected: (user) => setState(() => _selectedSuggestion = user),
-                ),
-
-              const SizedBox(height: 24),
-
-              // Department Assignment
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+                  const SizedBox(height: 8),
                   const Text(
-                    'Assign Department *',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.workspaceBorder),
-                    ),
-                    child: Text(
-                      _selectedDepartmentId != null ? '1 Selected' : 'Required',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.ink),
+                    'Select the department this staff user belongs to. In this organization, each user is assigned to exactly one department.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryInk,
                     ),
                   ),
+                  const SizedBox(height: 12),
+
+                  tenant.isLoadingDepartments && departments.isEmpty
+                      ? const SkeletonRows(count: 2)
+                      : departments.isEmpty
+                      ? Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'No departments configured. Please create a department first.',
+                          ),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: departments.length,
+                          itemBuilder: (context, idx) {
+                            final d = departments[idx];
+                            final isChecked =
+                                _selectedDepartmentId == d.departmentId;
+
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                side: BorderSide(
+                                  color: isChecked
+                                      ? AppTheme.ink
+                                      : AppTheme.workspaceBorder,
+                                  width: isChecked ? 1.5 : 1,
+                                ),
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: () {
+                                  setState(() {
+                                    _selectedDepartmentId = d.departmentId;
+                                  });
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              d.departmentName,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${d.permissionIds.length} permissions granted',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: AppTheme.secondaryInk,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          color: isChecked
+                                              ? AppTheme.ink
+                                              : Colors.white,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isChecked
+                                                ? AppTheme.ink
+                                                : AppTheme.strongBorder,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: isChecked
+                                            ? const Icon(
+                                                Icons.check,
+                                                size: 13,
+                                                color: Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                  const SizedBox(height: 30),
+
+                  // Submit
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.ink,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: _isSubmitting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.check),
+                      label: Text(
+                        _isSubmitting
+                            ? 'Saving...'
+                            : (isEditing
+                                  ? 'Update Staff User'
+                                  : 'Add Staff to Tenant'),
+                      ),
+                      onPressed: _canSubmit ? _submit : null,
+                    ),
+                  ),
+                  const AppFooter(topPadding: 16, bottomPadding: 24),
                 ],
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Select the department this staff user belongs to. In this organization, each user is assigned to exactly one department.',
-                style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
-              ),
-              const SizedBox(height: 12),
-
-              tenant.isLoadingDepartments && departments.isEmpty ? const SkeletonRows(count: 2) : departments.isEmpty
-                  ? Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text('No departments configured. Please create a department first.'),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: departments.length,
-                      itemBuilder: (context, idx) {
-                        final d = departments[idx];
-                        final isChecked = _selectedDepartmentId == d.departmentId;
-
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: isChecked ? AppTheme.ink : AppTheme.workspaceBorder,
-                              width: isChecked ? 1.5 : 1,
-                            ),
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () {
-                              setState(() {
-                                _selectedDepartmentId = d.departmentId;
-                              });
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(d.departmentName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                        const SizedBox(height: 2),
-                                        Text('${d.permissionIds.length} permissions granted', style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk)),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    width: 20,
-                                    height: 20,
-                                    decoration: BoxDecoration(
-                                      color: isChecked ? AppTheme.ink : Colors.white,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: isChecked ? AppTheme.ink : AppTheme.strongBorder,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: isChecked
-                                        ? const Icon(Icons.check, size: 13, color: Colors.white)
-                                        : null,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-              const SizedBox(height: 30),
-
-              // Submit
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.ink,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  icon: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check),
-                  label: Text(_isSubmitting ? 'Saving...' : (isEditing ? 'Update Staff User' : 'Add Staff to Tenant')),
-                  onPressed: _canSubmit ? _submit : null,
-                ),
-              ),
-              const AppFooter(topPadding: 16, bottomPadding: 24),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  ),
-);
+    );
   }
 }

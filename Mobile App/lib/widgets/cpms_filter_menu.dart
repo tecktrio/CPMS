@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 class CpmsFilterMenu<T> extends StatelessWidget {
   const CpmsFilterMenu({
     super.key,
@@ -7,12 +9,14 @@ class CpmsFilterMenu<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.iconColor,
   });
 
   final String label;
   final Map<T, String> options;
   final T value;
   final ValueChanged<T> onChanged;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<T>(
@@ -20,7 +24,7 @@ class CpmsFilterMenu<T> extends StatelessWidget {
     initialValue: value,
     icon: Badge(
       isLabelVisible: value != options.keys.first,
-      child: const Icon(Icons.filter_list),
+      child: Icon(Icons.filter_list, color: iconColor),
     ),
     onSelected: onChanged,
     itemBuilder: (_) => [
@@ -28,7 +32,10 @@ class CpmsFilterMenu<T> extends StatelessWidget {
         CheckedPopupMenuItem<T>(
           value: option.key,
           checked: value == option.key,
-          child: Text(option.value),
+          child: Text(
+            option.value,
+            style: const TextStyle(color: AppTheme.ink),
+          ),
         ),
     ],
   );

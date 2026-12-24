@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:math' as math;
 
 import '../../providers/purchase_order_provider.dart';
@@ -24,7 +25,8 @@ class PurchaseOrderStockPicker extends StatefulWidget {
   final List<PurchaseOrderStockAllocation> initial;
 
   @override
-  State<PurchaseOrderStockPicker> createState() => _PurchaseOrderStockPickerState();
+  State<PurchaseOrderStockPicker> createState() =>
+      _PurchaseOrderStockPickerState();
 }
 
 class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
@@ -37,7 +39,9 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
 
   late final _controllers = {
     for (final room in widget.rooms)
-      room.id: TextEditingController(text: (_selected[room.id] ?? 0).toString()),
+      room.id: TextEditingController(
+        text: (_selected[room.id] ?? 0).toString(),
+      ),
   };
 
   @override
@@ -53,7 +57,11 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
     math.max(0, widget.orderedPackets - _total + (_selected[room.id] ?? 0)),
   );
 
-  void _setPackets(PurchaseOrderRoomStock room, int entered, {bool empty = false}) {
+  void _setPackets(
+    PurchaseOrderRoomStock room,
+    int entered, {
+    bool empty = false,
+  }) {
     final packets = entered.clamp(0, _maximum(room));
     final controller = _controllers[room.id]!;
     if (!empty && controller.text != '$packets') {
@@ -73,14 +81,20 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
       var stock = _total;
       cartons = 0;
       for (final group in widget.cartonGroups) {
-        final covered = math.min(group.cartons, stock ~/ group.packetsPerCarton);
+        final covered = math.min(
+          group.cartons,
+          stock ~/ group.packetsPerCarton,
+        );
         stock -= covered * group.packetsPerCarton;
         if (covered < group.cartons) stock = 0;
         cartons += group.cartons - covered;
       }
     }
 
-    final available = widget.rooms.fold<int>(0, (total, room) => total + room.packets);
+    final available = widget.rooms.fold<int>(
+      0,
+      (total, room) => total + room.packets,
+    );
     final roomCount = widget.rooms.length;
     final location = roomCount == 1 ? '1 store room' : '$roomCount store rooms';
 
@@ -95,28 +109,43 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
             columnWidths: const {0: FlexColumnWidth(2), 1: FlexColumnWidth()},
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             border: TableBorder(
-              horizontalInside: BorderSide(color: Theme.of(context).dividerColor),
+              horizontalInside: BorderSide(
+                color: Theme.of(context).dividerColor,
+              ),
             ),
             children: [
               const TableRow(
                 children: [
                   Padding(
                     padding: EdgeInsets.all(8),
-                    child: Text('Store room', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Store room',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                   Padding(
                     padding: EdgeInsets.all(8),
-                    child: Text('Available packets', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(
+                      'Available packets',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ],
               ),
               for (final room in widget.rooms)
                 TableRow(
                   children: [
-                    Padding(padding: const EdgeInsets.all(8), child: Text(room.name)),
                     Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Text('${room.packets}', textAlign: TextAlign.right),
+                      child: Text(room.name),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        '${room.packets}',
+                        textAlign: TextAlign.right,
+                      ),
                     ),
                   ],
                 ),
@@ -145,33 +174,42 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
                       decoration: InputDecoration(
                         labelText: 'Packets',
                         hintText: '0',
-                        semanticCounterText: 'Maximum ${_maximum(room)} packets',
+                        semanticCounterText:
+                            'Maximum ${_maximum(room)} packets',
                       ),
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       onChanged: (value) => _setPackets(
-                        room, int.tryParse(value) ?? 0, empty: value.isEmpty,
+                        room,
+                        int.tryParse(value) ?? 0,
+                        empty: value.isEmpty,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: 'Use one more packet from ${room.name}',
-                    onPressed: remaining <= 0 || (_selected[room.id] ?? 0) >= room.packets
+                    onPressed:
+                        remaining <= 0 ||
+                            (_selected[room.id] ?? 0) >= room.packets
                         ? null
-                        : () => _setPackets(room, (_selected[room.id] ?? 0) + 1),
+                        : () =>
+                              _setPackets(room, (_selected[room.id] ?? 0) + 1),
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                 ],
               ),
             const SizedBox(height: 8),
-            Text('Production remaining: $remaining packets across $cartons cartons'),
+            Text(
+              'Production remaining: $remaining packets across $cartons cartons',
+            ),
           ],
         ],
       ),
       actions: [
         if (_usingStock)
           TextButton(
-            onPressed: () => Navigator.pop(context, const <PurchaseOrderStockAllocation>[]),
+            onPressed: () =>
+                Navigator.pop(context, const <PurchaseOrderStockAllocation>[]),
             child: const Text('Continue without stock'),
           ),
         if (_usingStock)
@@ -179,18 +217,19 @@ class _PurchaseOrderStockPickerState extends State<PurchaseOrderStockPicker> {
             onPressed: _total == 0 || remaining < 0
                 ? null
                 : () => Navigator.pop(context, [
-                      for (final room in widget.rooms)
-                        if ((_selected[room.id] ?? 0) > 0)
-                          PurchaseOrderStockAllocation(
-                            storeRoomId: room.id,
-                            packets: _selected[room.id]!,
-                          ),
-                    ]),
+                    for (final room in widget.rooms)
+                      if ((_selected[room.id] ?? 0) > 0)
+                        PurchaseOrderStockAllocation(
+                          storeRoomId: room.id,
+                          packets: _selected[room.id]!,
+                        ),
+                  ]),
             child: const Text('Use selected stock'),
           )
         else ...[
           TextButton(
-            onPressed: () => Navigator.pop(context, const <PurchaseOrderStockAllocation>[]),
+            onPressed: () =>
+                Navigator.pop(context, const <PurchaseOrderStockAllocation>[]),
             child: const Text('No'),
           ),
           FilledButton(

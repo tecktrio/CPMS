@@ -1,10 +1,17 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
+
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -154,11 +161,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(ok
-                        ? 'Item deleted successfully'
-                        : (inventory.errorMessage ?? 'Delete failed')),
-                    backgroundColor:
-                        ok ? AppTheme.ink : Colors.red.shade700,
+                    content: Text(
+                      ok
+                          ? 'Item deleted successfully'
+                          : (inventory.errorMessage ?? 'Delete failed'),
+                    ),
+                    backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -189,7 +197,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
   String _resolveQuantity(ItemModel item) {
     return item.quantity.toStringAsFixed(
-        item.quantity.truncateToDouble() == item.quantity ? 0 : 2);
+      item.quantity.truncateToDouble() == item.quantity ? 0 : 2,
+    );
   }
 
   String _resolveUnit(ItemModel item) {
@@ -232,8 +241,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     final inventory = context.watch<InventoryProvider>();
     final tenant = context.watch<TenantProvider>();
     final isAdmin = tenant.isTenantAdmin;
-    final canUpdate = isAdmin || tenant.hasPermission(AppPermissions.itemUpdate);
-    final canDelete = isAdmin || tenant.hasPermission(AppPermissions.itemDelete);
+    final canUpdate =
+        isAdmin || tenant.hasPermission(AppPermissions.itemUpdate);
+    final canDelete =
+        isAdmin || tenant.hasPermission(AppPermissions.itemDelete);
 
     final currentItem = inventory.items.firstWhere(
       (i) => i.itemId == widget.item.itemId,
@@ -306,8 +317,11 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.camera_alt,
-                                  color: Colors.white, size: 12),
+                              Icon(
+                                Icons.camera_alt,
+                                color: Colors.white,
+                                size: 12,
+                              ),
                               SizedBox(width: 4),
                               Text(
                                 'Edit',
@@ -341,7 +355,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 width: isWide ? 160 : double.infinity,
                 height: 160,
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 20),
+                  horizontal: 16,
+                  vertical: 20,
+                ),
                 alignment: Alignment.center,
                 child: _isUploadingImage
                     ? const SizedBox(
@@ -402,7 +418,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               _buildMetaStat('QUANTITY', _resolveQuantity(currentItem)),
               _buildMetaStat('UNIT', _resolveUnit(currentItem)),
               _buildMetaStat(
-                  'PACKING MATERIAL', _resolvePackingMaterial(currentItem)),
+                'PACKING MATERIAL',
+                _resolvePackingMaterial(currentItem),
+              ),
             ],
           )
         : Wrap(
@@ -413,7 +431,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
               _buildMetaStat('QUANTITY', _resolveQuantity(currentItem)),
               _buildMetaStat('UNIT', _resolveUnit(currentItem)),
               _buildMetaStat(
-                  'PACKING MATERIAL', _resolvePackingMaterial(currentItem)),
+                'PACKING MATERIAL',
+                _resolvePackingMaterial(currentItem),
+              ),
             ],
           );
 
@@ -422,8 +442,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: AppTheme.adminCanvas,
-        foregroundColor: AppTheme.adminInk,
+        backgroundColor: kIsWeb
+            ? const Color(0xFF4A154B)
+            : AppTheme.adminCanvas,
+        foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -432,27 +454,54 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             : widget.embedded
             ? null
             : IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
+                icon: kIsWeb
+                    ? const BackButtonIcon()
+                    : const Icon(
+                        Icons.arrow_back,
+                        color: AppTheme.adminInk,
+                        size: 24,
+                      ),
                 onPressed: () => Navigator.pop(context),
               ),
-        title: CpmsPageTitle(currentItem.itemName, icon: Icons.inventory_2_outlined, accent: AppTheme.adminItems),
+        title: CpmsPageTitle(
+          currentItem.itemName,
+          icon: Icons.inventory_2_outlined,
+          accent: AppTheme.adminItems,
+        ),
         actions: [
           CpmsExportButton(
             title: currentItem.itemName,
-            headers: const ['Item', 'Type', 'Specification', 'Unit', 'Available stock'],
+            headers: const [
+              'Item',
+              'Type',
+              'Specification',
+              'Unit',
+              'Available stock',
+            ],
             rows: [
-              [currentItem.itemName, _resolveItemType(currentItem), currentItem.specification,
-                _resolveUnit(currentItem), '${currentItem.totalAvailableStock}'],
+              [
+                currentItem.itemName,
+                _resolveItemType(currentItem),
+                currentItem.specification,
+                _resolveUnit(currentItem),
+                '${currentItem.totalAvailableStock}',
+              ],
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.black, size: 22),
+          CpmsToolbarAction(
+            label: 'Refresh',
+            icon: const Icon(
+              Icons.refresh,
+              color: kIsWeb ? Colors.white : Colors.black,
+              size: 22,
+            ),
             tooltip: 'Refresh',
             onPressed: () {
               inventory.loadItems();
               inventory.loadStoreRooms();
             },
           ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -649,12 +698,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             if (currentItem.hasIngredients)
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppTheme.softSurface,
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(
-                                      color: AppTheme.workspaceBorder),
+                                    color: AppTheme.workspaceBorder,
+                                  ),
                                 ),
                                 child: Text(
                                   '${currentItem.ingredients.length} ${currentItem.ingredients.length == 1 ? 'Raw Material' : 'Raw Materials'}',
@@ -676,7 +728,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                  color: AppTheme.workspaceBorder),
+                                color: AppTheme.workspaceBorder,
+                              ),
                             ),
                             child: const Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,7 +776,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                               color: AppTheme.softSurface,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                  color: AppTheme.workspaceBorder),
+                                color: AppTheme.workspaceBorder,
+                              ),
                             ),
                             child: const Text(
                               'No raw materials assigned as ingredients yet. Tap Edit Item Details to select ingredients.',
@@ -736,10 +790,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           )
                         else
                           ...currentItem.ingredients.map((ing) {
-                            final match = inventory.items
-                                .where((i) => i.itemId == ing.itemId);
-                            final ingItem =
-                                match.isNotEmpty ? match.first : null;
+                            final match = inventory.items.where(
+                              (i) => i.itemId == ing.itemId,
+                            );
+                            final ingItem = match.isNotEmpty
+                                ? match.first
+                                : null;
                             final ingName = ingItem != null
                                 ? ingItem.itemName
                                 : 'Unknown Raw Material';
@@ -751,23 +807,24 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             final ingUnit = ing.unit.isNotEmpty
                                 ? ing.unit.toUpperCase()
                                 : (ingItem != null
-                                    ? ingItem.measurementUnit.toUpperCase()
-                                    : '');
+                                      ? ingItem.measurementUnit.toUpperCase()
+                                      : '');
                             final formattedQty = ing.quantity.toStringAsFixed(
-                                ing.quantity.truncateToDouble() ==
-                                        ing.quantity
-                                    ? 0
-                                    : 2);
+                              ing.quantity.truncateToDouble() == ing.quantity
+                                  ? 0
+                                  : 2,
+                            );
 
                             return Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 12),
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFAFAFA),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                    color: AppTheme.softSurface),
+                                border: Border.all(color: AppTheme.softSurface),
                               ),
                               child: Row(
                                 children: [
@@ -776,10 +833,10 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     height: 36,
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      borderRadius:
-                                          BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
-                                          color: AppTheme.workspaceBorder),
+                                        color: AppTheme.workspaceBorder,
+                                      ),
                                     ),
                                     alignment: Alignment.center,
                                     child: const Icon(
@@ -818,13 +875,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   ),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 5),
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: Colors.white,
-                                      borderRadius:
-                                          BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.circular(4),
                                       border: Border.all(
-                                          color: AppTheme.workspaceBorder),
+                                        color: AppTheme.workspaceBorder,
+                                      ),
                                     ),
                                     child: Text(
                                       '$formattedQty $ingUnit',
@@ -860,7 +919,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
 
                     // Buttons Row Aligned to Right
                     Wrap(
-                      runSpacing: 8, alignment: WrapAlignment.end,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.end,
                       children: [
                         Wrap(
                           alignment: WrapAlignment.end,

@@ -1,9 +1,11 @@
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/production_assignment_model.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/production_provider.dart';
@@ -23,16 +25,20 @@ class ProductionStatusDialogs {
 
     // Resolve the Supervisor & Admin department IDs
     final supervisorDeptIds = tenantProv.tenantDepartments
-        .where((d) =>
-            d.departmentName.trim().toLowerCase() == 'supervisor' ||
-            d.departmentName.trim().toLowerCase().contains('supervisor'))
+        .where(
+          (d) =>
+              d.departmentName.trim().toLowerCase() == 'supervisor' ||
+              d.departmentName.trim().toLowerCase().contains('supervisor'),
+        )
         .map((d) => d.departmentId)
         .toSet();
 
     final adminDeptIds = tenantProv.tenantDepartments
-        .where((d) =>
-            d.departmentName.trim().toLowerCase() == 'administrator' ||
-            d.departmentName.trim().toLowerCase().contains('admin'))
+        .where(
+          (d) =>
+              d.departmentName.trim().toLowerCase() == 'administrator' ||
+              d.departmentName.trim().toLowerCase().contains('admin'),
+        )
         .map((d) => d.departmentId)
         .toSet();
 
@@ -46,13 +52,15 @@ class ProductionStatusDialogs {
         return false;
       }
 
-      final hasSupervisorDept =
-          u.departmentIds.any((id) => supervisorDeptIds.contains(id));
+      final hasSupervisorDept = u.departmentIds.any(
+        (id) => supervisorDeptIds.contains(id),
+      );
       if (!hasSupervisorDept) return false;
 
       // Exclude users assigned to the Administrator department
-      final hasAdminDept =
-          u.departmentIds.any((id) => adminDeptIds.contains(id));
+      final hasAdminDept = u.departmentIds.any(
+        (id) => adminDeptIds.contains(id),
+      );
       if (hasAdminDept) return false;
 
       // Exclude users assigned to all departments (e.g. tenant creator/owner)
@@ -64,10 +72,18 @@ class ProductionStatusDialogs {
       return true;
     }).toList();
 
-    String? selectedUserId = supervisorUsers.isNotEmpty ? supervisorUsers.first.userId : null;
+    String? selectedUserId = supervisorUsers.isNotEmpty
+        ? supervisorUsers.first.userId
+        : null;
     final prodProvInit = context.read<ProductionProvider>();
-    final initialExisting = prodProvInit.assignmentsForItem(po.poId, item.itemId);
-    final initialAssigned = initialExisting.fold<int>(0, (s, a) => s + a.assignedCartons);
+    final initialExisting = prodProvInit.assignmentsForItem(
+      po.poId,
+      item.itemId,
+    );
+    final initialAssigned = initialExisting.fold<int>(
+      0,
+      (s, a) => s + a.assignedCartons,
+    );
     final initialRemaining = item.cartons - initialAssigned;
     int assignedQty = initialRemaining > 0 ? initialRemaining : 0;
     final notesController = TextEditingController();
@@ -79,10 +95,20 @@ class ProductionStatusDialogs {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final prodProv = ctx.watch<ProductionProvider>();
-          final existingAssignments = prodProv.assignmentsForItem(po.poId, item.itemId);
-          final totalAssigned = existingAssignments.fold<int>(0, (s, a) => s + a.assignedCartons);
-          final remainingToAssign = (item.cartons - totalAssigned).clamp(0, item.cartons);
-          final canAssignMore = remainingToAssign > 0 && supervisorUsers.isNotEmpty;
+          final existingAssignments = prodProv.assignmentsForItem(
+            po.poId,
+            item.itemId,
+          );
+          final totalAssigned = existingAssignments.fold<int>(
+            0,
+            (s, a) => s + a.assignedCartons,
+          );
+          final remainingToAssign = (item.cartons - totalAssigned).clamp(
+            0,
+            item.cartons,
+          );
+          final canAssignMore =
+              remainingToAssign > 0 && supervisorUsers.isNotEmpty;
           if (remainingToAssign <= 0) {
             assignedQty = 0;
           } else if (assignedQty <= 0 || assignedQty > remainingToAssign) {
@@ -92,14 +118,19 @@ class ProductionStatusDialogs {
           return CpmsFormPage(
             title: Row(
               children: [
-                const Icon(Icons.assignment_ind_outlined,
-                    size: 20, color: Colors.black),
+                const Icon(
+                  Icons.assignment_ind_outlined,
+                  size: 20,
+                  color: Colors.black,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Assign: ${item.itemName}',
-                    style:
-                        const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -118,12 +149,26 @@ class ProductionStatusDialogs {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        _summaryChip('PO Requirement: ${item.cartons} ctns', AppTheme.softSurface, AppTheme.ink),
-                        _summaryChip('Assigned: $totalAssigned ctns', AppTheme.softSurface, AppTheme.ink),
                         _summaryChip(
-                          remainingToAssign > 0 ? 'Remaining: $remainingToAssign ctns' : 'Fully Assigned',
-                          remainingToAssign > 0 ? const Color(0xFFFFFBEB) : AppTheme.softSurface,
-                          remainingToAssign > 0 ? const Color(0xFFB45309) : AppTheme.ink,
+                          'PO Requirement: ${item.cartons} ctns',
+                          AppTheme.softSurface,
+                          AppTheme.ink,
+                        ),
+                        _summaryChip(
+                          'Assigned: $totalAssigned ctns',
+                          AppTheme.softSurface,
+                          AppTheme.ink,
+                        ),
+                        _summaryChip(
+                          remainingToAssign > 0
+                              ? 'Remaining: $remainingToAssign ctns'
+                              : 'Fully Assigned',
+                          remainingToAssign > 0
+                              ? const Color(0xFFFFFBEB)
+                              : AppTheme.softSurface,
+                          remainingToAssign > 0
+                              ? const Color(0xFFB45309)
+                              : AppTheme.ink,
                         ),
                       ],
                     ),
@@ -142,7 +187,10 @@ class ProductionStatusDialogs {
                       ...existingAssignments.map((a) {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             color: AppTheme.softSurface,
                             borderRadius: BorderRadius.circular(6),
@@ -150,14 +198,20 @@ class ProductionStatusDialogs {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.person_outline, size: 18, color: AppTheme.ink),
+                              const Icon(
+                                Icons.person_outline,
+                                size: 18,
+                                color: AppTheme.ink,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      a.supervisorName.isNotEmpty ? a.supervisorName : a.supervisorUserId,
+                                      a.supervisorName.isNotEmpty
+                                          ? a.supervisorName
+                                          : a.supervisorUserId,
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
@@ -175,7 +229,10 @@ class ProductionStatusDialogs {
                                     if (a.notes.isNotEmpty)
                                       Text(
                                         a.notes,
-                                        style: const TextStyle(fontSize: 10.5, color: AppTheme.muted),
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          color: AppTheme.muted,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -183,46 +240,89 @@ class ProductionStatusDialogs {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 17, color: AppTheme.ink),
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  size: 17,
+                                  color: AppTheme.ink,
+                                ),
                                 tooltip: 'Reassign / Edit Qty',
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
                                 onPressed: () async {
-                                  final poProv = context.read<PurchaseOrderProvider>();
-                                  final prodProvInner = context.read<ProductionProvider>();
+                                  final poProv = context
+                                      .read<PurchaseOrderProvider>();
+                                  final prodProvInner = context
+                                      .read<ProductionProvider>();
                                   await _showEditAssignmentDialog(
                                     context,
                                     assignment: a,
-                                    maxAllowedCartons: item.cartons - (totalAssigned - a.assignedCartons),
+                                    maxAllowedCartons:
+                                        item.cartons -
+                                        (totalAssigned - a.assignedCartons),
                                     supervisorUsers: supervisorUsers,
-                                    tenantDepartments: tenantProv.tenantDepartments,
+                                    tenantDepartments:
+                                        tenantProv.tenantDepartments,
                                     onUpdated: () async {
                                       await poProv.loadPurchaseOrders();
                                       await prodProvInner.loadAllAssignments();
-                                      final updatedList = prodProvInner.assignmentsForItem(po.poId, item.itemId);
-                                      final newAssigned = updatedList.fold<int>(0, (s, x) => s + x.assignedCartons);
+                                      final updatedList = prodProvInner
+                                          .assignmentsForItem(
+                                            po.poId,
+                                            item.itemId,
+                                          );
+                                      final newAssigned = updatedList.fold<int>(
+                                        0,
+                                        (s, x) => s + x.assignedCartons,
+                                      );
                                       final newRem = item.cartons - newAssigned;
-                                      setDialogState(() => assignedQty = newRem > 0 ? newRem : 0);
+                                      setDialogState(
+                                        () => assignedQty = newRem > 0
+                                            ? newRem
+                                            : 0,
+                                      );
                                       onUpdated?.call();
                                     },
                                   );
                                 },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, size: 17, color: Color(0xFFDC2626)),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 17,
+                                  color: Color(0xFFDC2626),
+                                ),
                                 tooltip: 'Unassign',
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                                constraints: const BoxConstraints(
+                                  minWidth: 30,
+                                  minHeight: 30,
+                                ),
                                 onPressed: () async {
-                                  final poProv = context.read<PurchaseOrderProvider>();
-                                  final prodProvInner = context.read<ProductionProvider>();
-                                  final ok = await prodProvInner.cancelAssignment(a.assignmentId);
+                                  final poProv = context
+                                      .read<PurchaseOrderProvider>();
+                                  final prodProvInner = context
+                                      .read<ProductionProvider>();
+                                  final ok = await prodProvInner
+                                      .cancelAssignment(a.assignmentId);
                                   if (ok) {
                                     await poProv.loadPurchaseOrders();
-                                    final updatedList = prodProvInner.assignmentsForItem(po.poId, item.itemId);
-                                    final newAssigned = updatedList.fold<int>(0, (s, x) => s + x.assignedCartons);
+                                    final updatedList = prodProvInner
+                                        .assignmentsForItem(
+                                          po.poId,
+                                          item.itemId,
+                                        );
+                                    final newAssigned = updatedList.fold<int>(
+                                      0,
+                                      (s, x) => s + x.assignedCartons,
+                                    );
                                     final newRem = item.cartons - newAssigned;
-                                    setDialogState(() => assignedQty = newRem > 0 ? newRem : 0);
+                                    setDialogState(
+                                      () =>
+                                          assignedQty = newRem > 0 ? newRem : 0,
+                                    );
                                     onUpdated?.call();
                                   }
                                 },
@@ -231,7 +331,10 @@ class ProductionStatusDialogs {
                           ),
                         );
                       }),
-                      const Divider(height: 18, color: AppTheme.workspaceBorder),
+                      const Divider(
+                        height: 18,
+                        color: AppTheme.workspaceBorder,
+                      ),
                     ],
 
                     const SizedBox(height: 6),
@@ -240,282 +343,347 @@ class ProductionStatusDialogs {
                           ? 'Assign Another / Additional Supervisor'
                           : 'Select Supervisor',
                       style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.ink),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.ink,
+                      ),
                     ),
                     const SizedBox(height: 6),
-                if (supervisorUsers.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFFECACA)),
-                    ),
-                    child: const Row(
+                    if (supervisorUsers.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFFECACA)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 18,
+                              color: Color(0xFFDC2626),
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Your tenant has no supervisors to assign.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFFDC2626),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedUserId,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: supervisorUsers.map((u) {
+                          final dept = tenantProv.tenantDepartments.firstWhere(
+                            (d) => u.departmentIds.contains(d.departmentId),
+                            orElse: () => DepartmentModel(
+                              departmentId: '',
+                              tenantId: '',
+                              departmentName: 'Supervisor',
+                              description: '',
+                              permissionIds: [],
+                              isActive: true,
+                            ),
+                          );
+                          final name = u.fullName.isNotEmpty
+                              ? u.fullName
+                              : u.userName;
+                          final username = u.userName.isNotEmpty
+                              ? '(@${u.userName})'
+                              : '';
+                          final display =
+                              '$name $username • ${dept.departmentName}'.trim();
+                          return DropdownMenuItem(
+                            value: u.userId,
+                            child: Text(
+                              display,
+                              style: const TextStyle(fontSize: 13),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() => selectedUserId = val);
+                          }
+                        },
+                      ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(Icons.info_outline, size: 18, color: Color(0xFFDC2626)),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Your tenant has no supervisors to assign.',
-                            style: TextStyle(fontSize: 12, color: Color(0xFFDC2626), fontWeight: FontWeight.w600),
+                        const Text(
+                          'Assigned Cartons',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.ink,
+                          ),
+                        ),
+                        Text(
+                          'Max available: $remainingToAssign ctns',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: remainingToAssign > 0
+                                ? AppTheme.ink
+                                : const Color(0xFFDC2626),
                           ),
                         ),
                       ],
                     ),
-                  )
-                else
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedUserId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14)),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const SizedBox(height: 6),
+                    _buildCartonStepper(
+                      value: assignedQty,
+                      min: remainingToAssign > 0 ? 1 : 0,
+                      max: remainingToAssign,
+                      enabled: canAssignMore,
+                      onChanged: (val) =>
+                          setDialogState(() => assignedQty = val),
                     ),
-                    items: supervisorUsers.map((u) {
-                      final dept = tenantProv.tenantDepartments.firstWhere(
-                        (d) => u.departmentIds.contains(d.departmentId),
-                        orElse: () => DepartmentModel(
-                          departmentId: '',
-                          tenantId: '',
-                          departmentName: 'Supervisor',
-                          description: '',
-                          permissionIds: [],
-                          isActive: true,
-                        ),
-                      );
-                      final name = u.fullName.isNotEmpty ? u.fullName : u.userName;
-                      final username = u.userName.isNotEmpty ? '(@${u.userName})' : '';
-                      final display = '$name $username • ${dept.departmentName}'.trim();
-                      return DropdownMenuItem(
-                        value: u.userId,
-                        child: Text(display,
-                            style: const TextStyle(fontSize: 13),
-                            overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setDialogState(() => selectedUserId = val);
-                      }
-                    },
-                  ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Assigned Cartons',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.ink)),
-                    Text(
-                      'Max available: $remainingToAssign ctns',
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Due date (required)',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: remainingToAssign > 0
-                            ? AppTheme.ink
-                            : const Color(0xFFDC2626),
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    InkWell(
+                      onTap: canAssignMore
+                          ? () async {
+                              final picked = await openCpmsDatePage(
+                                context: ctx,
+                                initialDate: selectedTargetDate,
+                                firstDate: DateTime(2024),
+                                lastDate: DateTime(2035),
+                              );
+                              if (picked != null) {
+                                setDialogState(
+                                  () => selectedTargetDate = picked,
+                                );
+                              }
+                            }
+                          : null,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: canAssignMore
+                              ? AppTheme.softSurface
+                              : AppTheme.softSurface,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppTheme.strongBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.calendar_today_outlined,
+                              size: 16,
+                              color: AppTheme.secondaryInk,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                selectedTargetDate == null
+                                    ? 'Select due date'
+                                    : dateFmt.format(selectedTargetDate!),
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.ink,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.edit_calendar_outlined,
+                              size: 16,
+                              color: AppTheme.secondaryInk,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (remainingToAssign <= 0) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softSurface,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppTheme.workspaceBorder),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline,
+                              size: 16,
+                              color: AppTheme.ink,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '0 cartons left to assign. Edit or unassign an existing supervisor above to free cartons.',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Production Instructions / Notes',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: notesController,
+                      enabled: canAssignMore,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'Target line, specific machinery, shift...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                _buildCartonStepper(
-                  value: assignedQty,
-                  min: remainingToAssign > 0 ? 1 : 0,
-                  max: remainingToAssign,
-                  enabled: canAssignMore,
-                  onChanged: (val) => setDialogState(() => assignedQty = val),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(
+                  'Close',
+                  style: TextStyle(color: AppTheme.secondaryInk),
                 ),
-                const SizedBox(height: 14),
-                const Text('Due date (required)',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.ink)),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: canAssignMore
-                      ? () async {
-                          final picked = await openCpmsDatePage(
-                            context: ctx,
-                            initialDate: selectedTargetDate,
-                            firstDate: DateTime(2024),
-                            lastDate: DateTime(2035),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: canAssignMore
+                      ? AppTheme.ink
+                      : AppTheme.muted,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: !canAssignMore || selectedTargetDate == null
+                    ? null
+                    : () async {
+                        final qty = assignedQty;
+                        if (selectedUserId == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Your tenant has no supervisors to assign.',
+                              ),
+                            ),
                           );
-                          if (picked != null) {
-                            setDialogState(() => selectedTargetDate = picked);
+                          return;
+                        }
+                        if (qty <= 0 || qty > remainingToAssign) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Please select a carton count between 1 and $remainingToAssign.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        final prodProv = context.read<ProductionProvider>();
+                        final poProv = context.read<PurchaseOrderProvider>();
+                        final success = await prodProv.createAssignment(
+                          poId: po.poId,
+                          itemId: item.itemId,
+                          supervisorUserId: selectedUserId!,
+                          assignedCartons: qty,
+                          notes: notesController.text.trim(),
+                          targetDate: selectedTargetDate,
+                        );
+                        if (success) {
+                          notesController.clear();
+                          await poProv.loadPurchaseOrders();
+                          await prodProv.loadAllAssignments();
+                          final updatedList = prodProv.assignmentsForItem(
+                            po.poId,
+                            item.itemId,
+                          );
+                          final newAssigned = updatedList.fold<int>(
+                            0,
+                            (s, x) => s + x.assignedCartons,
+                          );
+                          final newRem = item.cartons - newAssigned;
+                          setDialogState(
+                            () => assignedQty = newRem > 0 ? newRem : 0,
+                          );
+                          onUpdated?.call();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Successfully assigned $qty cartons to supervisor.',
+                                ),
+                                backgroundColor: AppTheme.ink,
+                              ),
+                            );
+                          }
+                        } else {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  prodProv.errorMessage ??
+                                      'Failed to assign supervisor.',
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
                           }
                         }
-                      : null,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: canAssignMore
-                          ? AppTheme.softSurface
-                          : AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.strongBorder),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.calendar_today_outlined,
-                            size: 16, color: AppTheme.secondaryInk),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            selectedTargetDate == null ? 'Select due date' : dateFmt.format(selectedTargetDate!),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.ink,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.edit_calendar_outlined,
-                            size: 16, color: AppTheme.secondaryInk),
-                      ],
-                    ),
-                  ),
-                ),
-                if (remainingToAssign <= 0) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.workspaceBorder),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.check_circle_outline,
-                            size: 16, color: AppTheme.ink),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '0 cartons left to assign. Edit or unassign an existing supervisor above to free cartons.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: AppTheme.ink,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                const Text('Production Instructions / Notes',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.ink)),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: notesController,
-                  enabled: canAssignMore,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    hintText: 'Target line, specific machinery, shift...',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-              ],
-            ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close',
-                  style: TextStyle(color: AppTheme.secondaryInk)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    canAssignMore ? AppTheme.ink : AppTheme.muted,
-                foregroundColor: Colors.white,
-                shape: const StadiumBorder(),
+                      },
+                child: const Text('Assign Task'),
               ),
-              onPressed: !canAssignMore || selectedTargetDate == null
-                  ? null
-                  : () async {
-                      final qty = assignedQty;
-                      if (selectedUserId == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text(
-                                  'Your tenant has no supervisors to assign.')),
-                        );
-                        return;
-                      }
-                      if (qty <= 0 || qty > remainingToAssign) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text(
-                                  'Please select a carton count between 1 and $remainingToAssign.')),
-                        );
-                        return;
-                      }
-                      final prodProv = context.read<ProductionProvider>();
-                      final poProv = context.read<PurchaseOrderProvider>();
-                      final success = await prodProv.createAssignment(
-                        poId: po.poId,
-                        itemId: item.itemId,
-                        supervisorUserId: selectedUserId!,
-                        assignedCartons: qty,
-                        notes: notesController.text.trim(),
-                        targetDate: selectedTargetDate,
-                      );
-                      if (success) {
-                        notesController.clear();
-                        await poProv.loadPurchaseOrders();
-                        await prodProv.loadAllAssignments();
-                        final updatedList = prodProv.assignmentsForItem(po.poId, item.itemId);
-                        final newAssigned = updatedList.fold<int>(0, (s, x) => s + x.assignedCartons);
-                        final newRem = item.cartons - newAssigned;
-                        setDialogState(() => assignedQty = newRem > 0 ? newRem : 0);
-                        onUpdated?.call();
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  'Successfully assigned $qty cartons to supervisor.'),
-                              backgroundColor: AppTheme.ink,
-                            ),
-                          );
-                        }
-                      } else {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(prodProv.errorMessage ??
-                                  'Failed to assign supervisor.'),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      }
-                    },
-              child: const Text('Assign Task'),
-            ),
-          ],
-        );
-      },
-    ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -546,21 +714,24 @@ class ProductionStatusDialogs {
       height: 44,
       decoration: BoxDecoration(
         color: enabled ? Colors.white : AppTheme.softSurface,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppTheme.inputRadius),
         border: Border.all(color: AppTheme.strongBorder),
       ),
       child: Row(
         children: [
           InkWell(
             onTap: canDecrement ? () => onChanged(value - 1) : null,
-            borderRadius:
-                const BorderRadius.horizontal(left: Radius.circular(5)),
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(AppTheme.inputRadius),
+            ),
             child: Container(
               width: 48,
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                border: Border(right: BorderSide(color: AppTheme.workspaceBorder)),
+                border: Border(
+                  right: BorderSide(color: AppTheme.workspaceBorder),
+                ),
               ),
               child: Icon(
                 Icons.remove,
@@ -576,23 +747,24 @@ class ProductionStatusDialogs {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: enabled
-                      ? AppTheme.ink
-                      : AppTheme.muted,
+                  color: enabled ? AppTheme.ink : AppTheme.muted,
                 ),
               ),
             ),
           ),
           InkWell(
             onTap: canIncrement ? () => onChanged(value + 1) : null,
-            borderRadius:
-                const BorderRadius.horizontal(right: Radius.circular(5)),
+            borderRadius: const BorderRadius.horizontal(
+              right: Radius.circular(AppTheme.inputRadius),
+            ),
             child: Container(
               width: 48,
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: AppTheme.workspaceBorder)),
+                border: Border(
+                  left: BorderSide(color: AppTheme.workspaceBorder),
+                ),
               ),
               child: Icon(
                 Icons.add,
@@ -616,11 +788,15 @@ class ProductionStatusDialogs {
   }) async {
     String? editedSupervisorId =
         supervisorUsers.any((u) => u.userId == assignment.supervisorUserId)
-            ? assignment.supervisorUserId
-            : (supervisorUsers.isNotEmpty ? supervisorUsers.first.userId : null);
-    final minAllowed =
-        assignment.completedCartons > 0 ? assignment.completedCartons : 1;
-    int editedQty = assignment.assignedCartons.clamp(minAllowed, maxAllowedCartons);
+        ? assignment.supervisorUserId
+        : (supervisorUsers.isNotEmpty ? supervisorUsers.first.userId : null);
+    final minAllowed = assignment.completedCartons > 0
+        ? assignment.completedCartons
+        : 1;
+    int editedQty = assignment.assignedCartons.clamp(
+      minAllowed,
+      maxAllowedCartons,
+    );
     final notesCtrl = TextEditingController(text: assignment.notes);
     DateTime? editedDate = assignment.targetDate;
     final dateFmt = DateFormat('dd/MM/yyyy');
@@ -640,11 +816,16 @@ class ProductionStatusDialogs {
               children: [
                 Text(
                   'Produced so far: ${assignment.completedCartons} ctns',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.secondaryInk,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                const Text('Supervisor',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Supervisor',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 6),
                 if (supervisorUsers.isNotEmpty)
                   DropdownButtonFormField<String>(
@@ -652,9 +833,12 @@ class ProductionStatusDialogs {
                     isExpanded: true,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14)),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                     items: supervisorUsers.map((u) {
                       final dept = tenantDepartments.firstWhere(
@@ -668,8 +852,12 @@ class ProductionStatusDialogs {
                           isActive: true,
                         ),
                       );
-                      final name = u.fullName.isNotEmpty ? u.fullName : u.userName;
-                      final username = u.userName.isNotEmpty ? '(@${u.userName})' : '';
+                      final name = u.fullName.isNotEmpty
+                          ? u.fullName
+                          : u.userName;
+                      final username = u.userName.isNotEmpty
+                          ? '(@${u.userName})'
+                          : '';
                       return DropdownMenuItem(
                         value: u.userId,
                         child: Text(
@@ -684,8 +872,13 @@ class ProductionStatusDialogs {
                     },
                   ),
                 const SizedBox(height: 12),
-                Text('Assigned Cartons (Max: $maxAllowedCartons)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                Text(
+                  'Assigned Cartons (Max: $maxAllowedCartons)',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 _buildCartonStepper(
                   value: editedQty,
@@ -695,8 +888,10 @@ class ProductionStatusDialogs {
                   onChanged: (val) => setDlgState(() => editedQty = val),
                 ),
                 const SizedBox(height: 12),
-                const Text('Due date (required)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Due date (required)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 6),
                 InkWell(
                   onTap: () async {
@@ -712,7 +907,9 @@ class ProductionStatusDialogs {
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
                       borderRadius: BorderRadius.circular(6),
@@ -720,14 +917,21 @@ class ProductionStatusDialogs {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.calendar_today_outlined,
-                            size: 16, color: AppTheme.secondaryInk),
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 16,
+                          color: AppTheme.secondaryInk,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            editedDate == null ? 'Select due date' : dateFmt.format(editedDate!),
+                            editedDate == null
+                                ? 'Select due date'
+                                : dateFmt.format(editedDate!),
                             style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -735,17 +939,22 @@ class ProductionStatusDialogs {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text('Notes',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const Text(
+                  'Notes',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: notesCtrl,
                   maxLines: 2,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ],
@@ -754,47 +963,53 @@ class ProductionStatusDialogs {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel',
-                  style: TextStyle(color: AppTheme.secondaryInk)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.secondaryInk),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
               ),
-              onPressed: editedDate == null ? null : () async {
-                final newQty = editedQty;
-                if (newQty < minAllowed || newQty > maxAllowedCartons) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Assigned cartons must be between $minAllowed and $maxAllowedCartons.',
-                      ),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                  return;
-                }
-                Navigator.pop(ctx);
-                final ok = await context.read<ProductionProvider>().updateAssignment(
-                      assignmentId: assignment.assignmentId,
-                      supervisorUserId: editedSupervisorId,
-                      assignedCartons: newQty,
-                      notes: notesCtrl.text.trim(),
-                      targetDate: editedDate,
-                    );
-                if (ok) {
-                  await onUpdated();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Assignment updated successfully.'),
-                        backgroundColor: AppTheme.ink,
-                      ),
-                    );
-                  }
-                }
-              },
+              onPressed: editedDate == null
+                  ? null
+                  : () async {
+                      final newQty = editedQty;
+                      if (newQty < minAllowed || newQty > maxAllowedCartons) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Assigned cartons must be between $minAllowed and $maxAllowedCartons.',
+                            ),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                        return;
+                      }
+                      Navigator.pop(ctx);
+                      final ok = await context
+                          .read<ProductionProvider>()
+                          .updateAssignment(
+                            assignmentId: assignment.assignmentId,
+                            supervisorUserId: editedSupervisorId,
+                            assignedCartons: newQty,
+                            notes: notesCtrl.text.trim(),
+                            targetDate: editedDate,
+                          );
+                      if (ok) {
+                        await onUpdated();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Assignment updated successfully.'),
+                              backgroundColor: AppTheme.ink,
+                            ),
+                          );
+                        }
+                      }
+                    },
               child: const Text('Save Changes'),
             ),
           ],
@@ -821,14 +1036,19 @@ class ProductionStatusDialogs {
         builder: (ctx, setDialogState) => CpmsFormPage(
           title: Row(
             children: [
-              const Icon(Icons.verified_outlined,
-                  size: 20, color: AppTheme.ink),
+              const Icon(
+                Icons.verified_outlined,
+                size: 20,
+                color: AppTheme.ink,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'QC: ${item.itemName}',
-                  style:
-                      const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -843,45 +1063,64 @@ class ProductionStatusDialogs {
                 Text(
                   'Total Cartons: ${item.cartons} | Produced: ${item.completedCartons}',
                   style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.secondaryInk,
-                      fontWeight: FontWeight.w500),
+                    fontSize: 12,
+                    color: AppTheme.secondaryInk,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Verdict',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.ink)),
+                const Text(
+                  'Verdict',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.ink,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   initialValue: qcStatus,
                   isExpanded: true,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   items: const [
                     DropdownMenuItem(
-                        value: 'PASSED',
-                        child: Text('PASSED (Approved)',
-                            style: TextStyle(
-                                color: AppTheme.ink,
-                                fontWeight: FontWeight.w700))),
+                      value: 'PASSED',
+                      child: Text(
+                        'PASSED (Approved)',
+                        style: TextStyle(
+                          color: AppTheme.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                     DropdownMenuItem(
-                        value: 'CONDITIONAL_PASS',
-                        child: Text('CONDITIONAL PASS',
-                            style: TextStyle(
-                                color: Color(0xFFB45309),
-                                fontWeight: FontWeight.w700))),
+                      value: 'CONDITIONAL_PASS',
+                      child: Text(
+                        'CONDITIONAL PASS',
+                        style: TextStyle(
+                          color: Color(0xFFB45309),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                     DropdownMenuItem(
-                        value: 'FAILED',
-                        child: Text('FAILED (Rejected)',
-                            style: TextStyle(
-                                color: Color(0xFFDC2626),
-                                fontWeight: FontWeight.w700))),
+                      value: 'FAILED',
+                      child: Text(
+                        'FAILED (Rejected)',
+                        style: TextStyle(
+                          color: Color(0xFFDC2626),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ],
                   onChanged: (val) {
                     if (val != null) setDialogState(() => qcStatus = val);
@@ -894,20 +1133,26 @@ class ProductionStatusDialogs {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Inspected',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.ink)),
+                          const Text(
+                            'Inspected',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.ink,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           TextField(
                             controller: inspectedController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14)),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                             ),
                           ),
                         ],
@@ -918,20 +1163,26 @@ class ProductionStatusDialogs {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Rejected',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.ink)),
+                          const Text(
+                            'Rejected',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.ink,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           TextField(
                             controller: rejectedController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14)),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                             ),
                           ),
                         ],
@@ -940,11 +1191,14 @@ class ProductionStatusDialogs {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const Text('Remarks',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.ink)),
+                const Text(
+                  'Remarks',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.ink,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: remarksController,
@@ -952,9 +1206,12 @@ class ProductionStatusDialogs {
                   decoration: InputDecoration(
                     hintText: 'Weight check, sealing, etc.',
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                 ),
               ],
@@ -963,8 +1220,10 @@ class ProductionStatusDialogs {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel',
-                  style: TextStyle(color: AppTheme.secondaryInk)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.secondaryInk),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -973,7 +1232,8 @@ class ProductionStatusDialogs {
                 shape: const StadiumBorder(),
               ),
               onPressed: () async {
-                final insp = int.tryParse(inspectedController.text.trim()) ??
+                final insp =
+                    int.tryParse(inspectedController.text.trim()) ??
                     item.cartons;
                 final rej = int.tryParse(rejectedController.text.trim()) ?? 0;
                 Navigator.pop(ctx);
@@ -991,8 +1251,9 @@ class ProductionStatusDialogs {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content:
-                            Text('QC report submitted: marked as $qcStatus.'),
+                        content: Text(
+                          'QC report submitted: marked as $qcStatus.',
+                        ),
                         backgroundColor: AppTheme.ink,
                       ),
                     );
@@ -1003,8 +1264,10 @@ class ProductionStatusDialogs {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(prodProv.errorMessage ??
-                            'Failed to submit QC report.'),
+                        content: Text(
+                          prodProv.errorMessage ??
+                              'Failed to submit QC report.',
+                        ),
                         backgroundColor: Colors.red,
                       ),
                     );
@@ -1027,22 +1290,27 @@ class ProductionStatusDialogs {
     VoidCallback? onUpdated,
   }) {
     final controller = TextEditingController(
-        text:
-            '${item.packedCartons > 0 ? item.packedCartons : item.cartons}');
+      text: '${item.packedCartons > 0 ? item.packedCartons : item.cartons}',
+    );
 
     openCpmsPage(
       context: context,
       builder: (ctx) => CpmsFormPage(
         title: Row(
           children: [
-            const Icon(Icons.inventory_2_outlined,
-                size: 20, color: AppTheme.ink),
+            const Icon(
+              Icons.inventory_2_outlined,
+              size: 20,
+              color: AppTheme.ink,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Pack: ${item.itemName}',
-                style:
-                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1055,23 +1323,32 @@ class ProductionStatusDialogs {
           children: [
             Text(
               'Total Cartons Required: ${item.cartons} | Produced: ${item.completedCartons}',
-              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.secondaryInk,
+              ),
             ),
             const SizedBox(height: 16),
-            const Text('Total Packed Cartons',
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.ink)),
+            const Text(
+              'Total Packed Cartons',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.ink,
+              ),
+            ),
             const SizedBox(height: 6),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
             ),
           ],
@@ -1079,8 +1356,10 @@ class ProductionStatusDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppTheme.secondaryInk)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppTheme.secondaryInk),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1102,7 +1381,8 @@ class ProductionStatusDialogs {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'Updated packing: $packed / ${item.cartons} cartons.'),
+                        'Updated packing: $packed / ${item.cartons} cartons.',
+                      ),
                       backgroundColor: AppTheme.ink,
                     ),
                   );
@@ -1113,7 +1393,8 @@ class ProductionStatusDialogs {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          poProv.errorMessage ?? 'Failed to update packing.'),
+                        poProv.errorMessage ?? 'Failed to update packing.',
+                      ),
                       backgroundColor: Colors.red,
                     ),
                   );
@@ -1135,10 +1416,11 @@ class ProductionStatusDialogs {
     VoidCallback? onUpdated,
   }) {
     final controller = TextEditingController(
-        text:
-            '${item.shippedCartons > 0 ? item.shippedCartons : item.cartons}');
-    String itemStatus =
-        item.itemStatus.isNotEmpty ? item.itemStatus : 'SHIPPED';
+      text: '${item.shippedCartons > 0 ? item.shippedCartons : item.cartons}',
+    );
+    String itemStatus = item.itemStatus.isNotEmpty
+        ? item.itemStatus
+        : 'SHIPPED';
 
     openCpmsPage(
       context: context,
@@ -1146,14 +1428,19 @@ class ProductionStatusDialogs {
         builder: (ctx, setDialogState) => CpmsFormPage(
           title: Row(
             children: [
-              const Icon(Icons.local_shipping_outlined,
-                  size: 20, color: AppTheme.ink),
+              const Icon(
+                Icons.local_shipping_outlined,
+                size: 20,
+                color: AppTheme.ink,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Shipping: ${item.itemName}',
-                  style:
-                      const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1166,43 +1453,63 @@ class ProductionStatusDialogs {
             children: [
               Text(
                 'Total Cartons: ${item.cartons} | Packed: ${item.packedCartons}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.secondaryInk,
+                ),
               ),
               const SizedBox(height: 16),
-              const Text('Total Shipped Cartons',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.ink)),
+              const Text(
+                'Total Shipped Cartons',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.ink,
+                ),
+              ),
               const SizedBox(height: 6),
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
-              const Text('Line Item Status',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.ink)),
+              const Text(
+                'Line Item Status',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.ink,
+                ),
+              ),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
                 initialValue: itemStatus,
                 isExpanded: true,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                 ),
                 items: [
-                  for (final status in {if (item.itemStatus.isNotEmpty) item.itemStatus, 'IN_PRODUCTION', 'SHIPPED', 'DELIVERED'})
+                  for (final status in {
+                    if (item.itemStatus.isNotEmpty) item.itemStatus,
+                    'IN_PRODUCTION',
+                    'SHIPPED',
+                    'DELIVERED',
+                  })
                     DropdownMenuItem(
                       value: status,
                       child: Text(status.replaceAll('_', ' ')),
@@ -1217,8 +1524,10 @@ class ProductionStatusDialogs {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel',
-                  style: TextStyle(color: AppTheme.secondaryInk)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.secondaryInk),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -1241,7 +1550,8 @@ class ProductionStatusDialogs {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                            'Updated shipping: $shipped / ${item.cartons} cartons ($itemStatus).'),
+                          'Updated shipping: $shipped / ${item.cartons} cartons ($itemStatus).',
+                        ),
                         backgroundColor: AppTheme.ink,
                       ),
                     );
@@ -1251,8 +1561,9 @@ class ProductionStatusDialogs {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(poProv.errorMessage ??
-                            'Failed to update shipping.'),
+                        content: Text(
+                          poProv.errorMessage ?? 'Failed to update shipping.',
+                        ),
                         backgroundColor: Colors.red,
                       ),
                     );
@@ -1328,154 +1639,175 @@ class ProductionStatusDialogs {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Update Production Order Status',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black,
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Update Production Order Status',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.black,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close,
+                            size: 20,
+                            color: AppTheme.secondaryInk,
+                          ),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Select a new status for PO #${po.poNumber}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.secondaryInk,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close,
-                          size: 20, color: AppTheme.secondaryInk),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Select a new status for PO #${po.poNumber}',
-                  style:
-                      const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
-                ),
-                const SizedBox(height: 14),
-                ...availableStatuses.map((st) {
-                  final code = st['code'] as String;
-                  final label = st['label'] as String;
-                  final desc = st['description'] as String;
-                  final icon = st['icon'] as IconData;
-                  final bg = st['bg'] as Color;
-                  final col = st['color'] as Color;
-                  final isCurrent = po.status.toUpperCase() == code;
+                    const SizedBox(height: 14),
+                    ...availableStatuses.map((st) {
+                      final code = st['code'] as String;
+                      final label = st['label'] as String;
+                      final desc = st['description'] as String;
+                      final icon = st['icon'] as IconData;
+                      final bg = st['bg'] as Color;
+                      final col = st['color'] as Color;
+                      final isCurrent = po.status.toUpperCase() == code;
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: isCurrent ? AppTheme.softSurface : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: isCurrent ? AppTheme.ink : AppTheme.workspaceBorder,
-                          width: isCurrent ? 1.5 : 1,
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 2),
-                      leading: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Icon(icon, size: 18, color: col),
-                      ),
-                      title: Row(
-                        children: [
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: isCurrent
-                                  ? FontWeight.w900
-                                  : FontWeight.w700,
-                              color: Colors.black,
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: isCurrent
+                              ? AppTheme.softSurface
+                              : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: isCurrent
+                                  ? AppTheme.ink
+                                  : AppTheme.workspaceBorder,
+                              width: isCurrent ? 1.5 : 1,
                             ),
                           ),
-                          if (isCurrent) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 2,
+                            ),
+                            leading: Container(
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Colors.black,
+                                color: bg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
-                                'CURRENT',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
+                              child: Icon(icon, size: 18, color: col),
+                            ),
+                            title: Row(
+                              children: [
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: isCurrent
+                                        ? FontWeight.w900
+                                        : FontWeight.w700,
+                                    color: Colors.black,
+                                  ),
                                 ),
+                                if (isCurrent) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'CURRENT',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Text(
+                              desc,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.muted,
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                      subtitle: Text(
-                        desc,
-                        style: const TextStyle(
-                            fontSize: 11, color: AppTheme.muted),
-                      ),
-                      trailing: isCurrent
-                          ? const Icon(Icons.check,
-                              color: Colors.black, size: 18)
-                          : null,
-                      onTap: () async {
-                        Navigator.pop(ctx);
-                        if (code == po.status.toUpperCase()) return;
+                            trailing: isCurrent
+                                ? const Icon(
+                                    Icons.check,
+                                    color: Colors.black,
+                                    size: 18,
+                                  )
+                                : null,
+                            onTap: () async {
+                              Navigator.pop(ctx);
+                              if (code == po.status.toUpperCase()) return;
 
-                        final poProvider =
-                            context.read<PurchaseOrderProvider>();
-                        final success =
-                            await poProvider.updatePurchaseOrder(
-                          poId: po.poId,
-                          status: code,
-                        );
+                              final poProvider = context
+                                  .read<PurchaseOrderProvider>();
+                              final success = await poProvider
+                                  .updatePurchaseOrder(
+                                    poId: po.poId,
+                                    status: code,
+                                  );
 
-                        if (context.mounted) {
-                          if (success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                    'PO #${po.poNumber} status updated to $label'),
-                                backgroundColor: AppTheme.ink,
-                              ),
-                            );
-                            onUpdated?.call();
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(poProvider.errorMessage ??
-                                    'Failed to update PO status'),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
-                          }
-                        }
-                      },
-                    ),
-                    ),
-                  );
-                }),
-              ],
+                              if (context.mounted) {
+                                if (success) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'PO #${po.poNumber} status updated to $label',
+                                      ),
+                                      backgroundColor: AppTheme.ink,
+                                    ),
+                                  );
+                                  onUpdated?.call();
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        poProvider.errorMessage ??
+                                            'Failed to update PO status',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
-  },
-);
   }
 }

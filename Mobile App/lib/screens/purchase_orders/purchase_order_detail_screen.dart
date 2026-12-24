@@ -1,11 +1,17 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
+
 import '../../core/theme/app_theme.dart';
 import 'carton_breakdown_table.dart';
 import 'purchase_order_panels.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/production_provider.dart';
@@ -72,7 +78,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       context: context,
       builder: (ctx) => CpmsFormPage(
         title: const Text('Move purchase order to draft?'),
-        content: Text('Moving ${order.poNumber} to draft removes it from operational workspaces.'),
+        content: Text(
+          'Moving ${order.poNumber} to draft removes it from operational workspaces.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -88,13 +96,21 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     if (!mounted || confirmed != true || _movingToDraft) return;
     setState(() => _movingToDraft = true);
     final provider = context.read<PurchaseOrderProvider>();
-    final saved = await provider.updatePurchaseOrder(poId: order.poId, status: 'DRAFT');
+    final saved = await provider.updatePurchaseOrder(
+      poId: order.poId,
+      status: 'DRAFT',
+    );
     if (!mounted) return;
     setState(() => _movingToDraft = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(saved
-          ? 'Purchase order moved to draft'
-          : provider.errorMessage ?? 'Could not move the purchase order to draft.')),
+      SnackBar(
+        content: Text(
+          saved
+              ? 'Purchase order moved to draft'
+              : provider.errorMessage ??
+                    'Could not move the purchase order to draft.',
+        ),
+      ),
     );
   }
 
@@ -105,7 +121,11 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       builder: (ctx) => CpmsFormPage(
         title: const Text(
           'Delete Purchase Order',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppTheme.ink),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            color: AppTheme.ink,
+          ),
         ),
         content: Text(
           'Are you sure you want to delete PO "${po.poNumber}"? This action cannot be undone.',
@@ -114,7 +134,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk, fontWeight: FontWeight.w600)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.secondaryInk,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -124,7 +150,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
               shape: const StadiumBorder(),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -213,7 +242,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(order.poNumber, style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  order.poNumber,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   initialValue: initial,
@@ -221,19 +253,29 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                   decoration: const InputDecoration(labelText: 'Order status'),
                   items: [
                     for (final status in statuses.entries)
-                      DropdownMenuItem(value: status.key, child: Text(status.value)),
+                      DropdownMenuItem(
+                        value: status.key,
+                        child: Text(status.value),
+                      ),
                   ],
-                  onChanged: saving ? null : (value) {
-                    if (value == null) return;
-                    setDialogState(() {
-                      selected = value;
-                      error = null;
-                    });
-                  },
+                  onChanged: saving
+                      ? null
+                      : (value) {
+                          if (value == null) return;
+                          setDialogState(() {
+                            selected = value;
+                            error = null;
+                          });
+                        },
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 12),
-                  Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -243,22 +285,26 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: saving || selected == initial ? null : () async {
-                  setDialogState(() => saving = true);
-                  final saved = await provider.updatePurchaseOrder(
-                    poId: order.poId,
-                    status: selected,
-                  );
-                  if (!dialogContext.mounted) return;
-                  if (saved) {
-                    Navigator.pop(dialogContext);
-                  } else {
-                    setDialogState(() {
-                      saving = false;
-                      error = provider.errorMessage ?? 'The order status could not be updated.';
-                    });
-                  }
-                },
+                onPressed: saving || selected == initial
+                    ? null
+                    : () async {
+                        setDialogState(() => saving = true);
+                        final saved = await provider.updatePurchaseOrder(
+                          poId: order.poId,
+                          status: selected,
+                        );
+                        if (!dialogContext.mounted) return;
+                        if (saved) {
+                          Navigator.pop(dialogContext);
+                        } else {
+                          setDialogState(() {
+                            saving = false;
+                            error =
+                                provider.errorMessage ??
+                                'The order status could not be updated.';
+                          });
+                        }
+                      },
                 child: Text(saving ? 'Saving…' : 'Save status'),
               ),
             ],
@@ -327,18 +373,24 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     final poProvider = context.watch<PurchaseOrderProvider>();
     final poList = poProvider.purchaseOrders;
     final tenant = context.watch<TenantProvider>();
-    final poIndex = poList.indexWhere((order) =>
-        order.poId == widget.poId &&
-        order.tenantId == tenant.activeTenant?.tenantId &&
-        (!tenant.isUserInSupervisorDepartment || order.wasConfirmed));
+    final poIndex = poList.indexWhere(
+      (order) =>
+          order.poId == widget.poId &&
+          order.tenantId == tenant.activeTenant?.tenantId &&
+          (!tenant.isUserInSupervisorDepartment || order.wasConfirmed),
+    );
 
     if (poIndex < 0 && poProvider.isLoadingPurchaseOrders) {
       return Scaffold(
         appBar: AppBar(
           primary: !widget.embedded,
           automaticallyImplyLeading: !widget.embedded,
-          leading: widget.onBack == null ? null : BackButton(onPressed: widget.onBack),
+          leading: widget.onBack == null
+              ? null
+              : BackButton(onPressed: widget.onBack),
           title: const Text('Purchase order details'),
+
+          actions: const [CpmsWebNavActions()],
         ),
         body: const Padding(padding: EdgeInsets.all(16), child: SkeletonRows()),
       );
@@ -349,17 +401,28 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         appBar: AppBar(
           primary: !widget.embedded,
           automaticallyImplyLeading: !widget.embedded,
-          backgroundColor: Colors.white,
+          backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
           elevation: 0,
           leading: widget.onBack != null
-            ? BackButton(onPressed: widget.onBack)
-            : widget.embedded
+              ? BackButton(onPressed: widget.onBack)
+              : widget.embedded
               ? null
               : IconButton(
-                  icon: const Icon(Icons.arrow_back, color: AppTheme.ink),
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: kIsWeb ? Colors.white : AppTheme.ink,
+                  ),
                   onPressed: () => Navigator.pop(context),
                 ),
-          title: const Text('Purchase Order', style: TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w800)),
+          title: const Text(
+            'Purchase Order',
+            style: TextStyle(
+              color: kIsWeb ? Colors.white : AppTheme.ink,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+
+          actions: const [CpmsWebNavActions()],
         ),
         body: RefreshIndicator(
           color: AppTheme.ink,
@@ -383,14 +446,27 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     final isAdmin = tenant.isTenantAdmin;
     final department = tenant.selectedDepartmentName?.trim().toLowerCase();
     final sales = !isAdmin && department == 'sales';
-    final hasOperationalPoManagement = !isAdmin && const {'export', 'exports', 'exporting team', 'production manager', 'production managers'}.contains(department);
-    final compactSalesToolbar = sales && !widget.embedded && MediaQuery.sizeOf(context).width < 540;
-    final canUpdatePo = isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
+    final hasOperationalPoManagement =
+        !isAdmin &&
+        const {
+          'export',
+          'exports',
+          'exporting team',
+          'production manager',
+          'production managers',
+        }.contains(department);
+    final compactSalesToolbar =
+        sales && !widget.embedded && MediaQuery.sizeOf(context).width < 540;
+    final canUpdatePo =
+        isAdmin || tenant.hasPermission(AppPermissions.poUpdate);
     final draft = po.status.toUpperCase() == 'DRAFT';
-    final canMoveToDraft = (sales || hasOperationalPoManagement) && canUpdatePo && !draft;
-    final canDeletePo = draft && (isAdmin ||
-        tenant.hasPermission(AppPermissions.poDelete) ||
-        tenant.hasPermission(AppPermissions.poDeleteDraft));
+    final canMoveToDraft =
+        (sales || hasOperationalPoManagement) && canUpdatePo && !draft;
+    final canDeletePo =
+        draft &&
+        (isAdmin ||
+            tenant.hasPermission(AppPermissions.poDelete) ||
+            tenant.hasPermission(AppPermissions.poDeleteDraft));
 
     if (widget.editInPane && _editing && canUpdatePo) {
       return CreatePurchaseOrderScreen(
@@ -403,13 +479,14 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       onPressed: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => PurchaseOrderExportScreen(po: po),
-          ),
+          MaterialPageRoute(builder: (_) => PurchaseOrderExportScreen(po: po)),
         );
       },
       icon: const Icon(Icons.file_upload_outlined, size: 16),
-      label: const Text('Export', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+      label: const Text(
+        'Export',
+        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+      ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.ink,
         foregroundColor: Colors.white,
@@ -420,8 +497,19 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
     );
     final deleteAction = OutlinedButton.icon(
       onPressed: _deleting ? null : () => _handleDelete(po),
-      icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFDC2626)),
-      label: const Text('Delete PO', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700, fontSize: 13)),
+      icon: const Icon(
+        Icons.delete_outline,
+        size: 16,
+        color: Color(0xFFDC2626),
+      ),
+      label: const Text(
+        'Delete PO',
+        style: TextStyle(
+          color: Color(0xFFDC2626),
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+        ),
+      ),
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: Color(0xFFFECACA)),
         backgroundColor: Colors.white,
@@ -452,7 +540,14 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         );
       },
       icon: const Icon(Icons.edit_outlined, size: 16, color: AppTheme.ink),
-      label: const Text('Edit Purchase Order', style: TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w700, fontSize: 13)),
+      label: const Text(
+        'Edit Purchase Order',
+        style: TextStyle(
+          color: AppTheme.ink,
+          fontWeight: FontWeight.w700,
+          fontSize: 13,
+        ),
+      ),
       style: OutlinedButton.styleFrom(
         side: const BorderSide(color: AppTheme.workspaceBorder),
         backgroundColor: Colors.white,
@@ -466,7 +561,7 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -475,7 +570,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
             : widget.embedded
             ? null
             : IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppTheme.ink, size: 22),
+                icon: kIsWeb
+                    ? const BackButtonIcon()
+                    : const Icon(
+                        Icons.arrow_back,
+                        color: AppTheme.ink,
+                        size: 22,
+                      ),
                 onPressed: () => Navigator.pop(context),
               ),
         title: const CpmsPageTitle(
@@ -484,37 +585,57 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
         ),
         actions: [
           if (!widget.embedded && !sales)
-            IconButton(
+            CpmsToolbarAction(
+              label: 'Export',
               tooltip: 'Export Purchase Order',
               onPressed: exportAction.onPressed,
               icon: const Icon(Icons.file_download_outlined),
             ),
           if (widget.embedded || sales) ...[
-            if (compactSalesToolbar) ...[
-              IconButton(
+            if (kIsWeb || compactSalesToolbar) ...[
+              CpmsToolbarAction(
+                label: 'Export',
                 tooltip: 'Export',
                 onPressed: exportAction.onPressed,
                 icon: const Icon(Icons.file_download_outlined),
               ),
               if (canUpdatePo)
-                IconButton(
+                CpmsToolbarAction(
+                  label: 'Edit',
                   tooltip: 'Edit Purchase Order',
                   onPressed: editAction.onPressed,
                   icon: const Icon(Icons.edit_outlined),
                 ),
+              if (kIsWeb &&
+                  canDeletePo &&
+                  !sales &&
+                  !hasOperationalPoManagement)
+                CpmsToolbarAction(
+                  label: 'Delete PO',
+                  tooltip: 'Delete PO',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: deleteAction.onPressed,
+                ),
             ] else ...[
               exportAction,
               if (canUpdatePo) editAction,
-              if (canDeletePo && !sales && !hasOperationalPoManagement) deleteAction,
+              if (canDeletePo && !sales && !hasOperationalPoManagement)
+                deleteAction,
             ],
           ],
-          IconButton(
-            icon: const Icon(Icons.refresh, color: AppTheme.ink, size: 20),
+          CpmsToolbarAction(
+            label: 'Refresh',
+            icon: const Icon(
+              Icons.refresh,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
+              size: 20,
+            ),
             tooltip: 'Refresh',
             onPressed: () {
               poProvider.loadPurchaseOrders();
             },
           ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -524,474 +645,626 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
       body: sales
           ? _salesOrderDetail(po, poProvider, canUpdatePo, lifecycleAction)
           : RefreshIndicator(
-        color: AppTheme.ink,
-        onRefresh: () async {
-          await poProvider.loadPurchaseOrders();
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth - 2 * AppTheme.pageHorizontalPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 1. TOP PO HERO CARD
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.workspaceBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+              color: AppTheme.ink,
+              onRefresh: () async {
+                await poProvider.loadPurchaseOrders();
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTheme.pageHorizontalPadding,
+                  vertical: 24,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth:
+                          AppTheme.pageMaxWidth -
+                          2 * AppTheme.pageHorizontalPadding,
                     ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          po.poNumber,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (po.customerName.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(po.customerName, style: Theme.of(context).textTheme.bodyMedium),
-                        ],
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (lifecycleAction != null) lifecycleAction,
-                            if (!isAdmin &&
-                                canUpdatePo &&
-                                po.status.toUpperCase() == 'DRAFT')
-                              FilledButton.icon(
-                                onPressed: _confirming
-                                    ? null
-                                    : () => _confirmOrder(po),
-                                icon: const Icon(Icons.check, size: 18),
-                                label: Text(
-                                  _confirming ? 'Confirming…' : 'Confirm PO',
-                                ),
+                        // 1. TOP PO HERO CARD
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.workspaceBorder),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
                               ),
-                            InkWell(
-                              onTap: isAdmin
-                                  ? () => _showStatusUpdate(po, poProvider)
-                                  : null,
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: _getStatusBg(po.status),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: _getStatusBorder(po.status)),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                po.poNumber,
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
+                              ),
+                              if (po.customerName.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  po.customerName,
+                                  style: Theme.of(context).textTheme.bodyMedium,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
+                              ],
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (lifecycleAction != null) lifecycleAction,
+                                  if (!isAdmin &&
+                                      canUpdatePo &&
+                                      po.status.toUpperCase() == 'DRAFT')
+                                    FilledButton.icon(
+                                      onPressed: _confirming
+                                          ? null
+                                          : () => _confirmOrder(po),
+                                      icon: const Icon(Icons.check, size: 18),
+                                      label: Text(
+                                        _confirming
+                                            ? 'Confirming…'
+                                            : 'Confirm PO',
+                                      ),
+                                    ),
+                                  InkWell(
+                                    onTap: isAdmin
+                                        ? () =>
+                                              _showStatusUpdate(po, poProvider)
+                                        : null,
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
                                       decoration: BoxDecoration(
-                                        color: _getStatusTextColor(po.status),
-                                        shape: BoxShape.circle,
+                                        color: _getStatusBg(po.status),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: _getStatusBorder(po.status),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              color: _getStatusTextColor(
+                                                po.status,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            po.status
+                                                .replaceAll('_', ' ')
+                                                .toUpperCase(),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w800,
+                                              color: _getStatusTextColor(
+                                                po.status,
+                                              ),
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                          if (isAdmin) ...[
+                                            const SizedBox(width: 4),
+                                            Icon(
+                                              Icons.edit_outlined,
+                                              size: 15,
+                                              color: _getStatusTextColor(
+                                                po.status,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      po.status.replaceAll('_', ' ').toUpperCase(),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        color: _getStatusTextColor(po.status),
-                                        letterSpacing: 0.4,
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 20),
+
+                              // Bottom Row inside Top Card: Dates & Counts Strip
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 16,
+                                runSpacing: 10,
+                                children: [
+                                  // PO Date
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 14,
+                                        color: AppTheme.muted,
                                       ),
-                                    ),
-                                    if (isAdmin) ...[
-                                      const SizedBox(width: 4),
-                                      Icon(
-                                        Icons.edit_outlined,
-                                        size: 15,
-                                        color: _getStatusTextColor(po.status),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'PO Date: ',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: AppTheme.secondaryInk,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      Text(
+                                        _dateFormat.format(po.poDate),
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.ink,
+                                        ),
                                       ),
                                     ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // Bottom Row inside Top Card: Dates & Counts Strip
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 16,
-                          runSpacing: 10,
-                          children: [
-                            // PO Date
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.calendar_today_outlined, size: 14, color: AppTheme.muted),
-                                const SizedBox(width: 6),
-                                const Text('PO Date: ', style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500)),
-                                Text(
-                                  _dateFormat.format(po.poDate),
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.ink),
-                                ),
-                              ],
-                            ),
-
-                            Container(width: 1, height: 14, color: AppTheme.workspaceBorder),
-
-                            // Shipping Date
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.calendar_today_outlined, size: 14, color: AppTheme.muted),
-                                const SizedBox(width: 6),
-                                const Text('Shipping Date: ', style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500)),
-                                Text(
-                                  po.expectedShippingDate != null
-                                      ? _dateFormat.format(po.expectedShippingDate!)
-                                      : 'Not set',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: po.expectedShippingDate != null ? AppTheme.ink : AppTheme.secondaryInk,
                                   ),
-                                ),
-                              ],
-                            ),
 
-                            Container(width: 1, height: 14, color: AppTheme.workspaceBorder),
+                                  Container(
+                                    width: 1,
+                                    height: 14,
+                                    color: AppTheme.workspaceBorder,
+                                  ),
 
-                            // Total Items
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.description_outlined, size: 14, color: AppTheme.muted),
-                                const SizedBox(width: 6),
-                                const Text('Total Items: ', style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500)),
-                                Text(
-                                  '${po.items.length}',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.ink),
-                                ),
-                              ],
-                            ),
+                                  // Shipping Date
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 14,
+                                        color: AppTheme.muted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'Shipping Date: ',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: AppTheme.secondaryInk,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      Text(
+                                        po.expectedShippingDate != null
+                                            ? _dateFormat.format(
+                                                po.expectedShippingDate!,
+                                              )
+                                            : 'Not set',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: po.expectedShippingDate != null
+                                              ? AppTheme.ink
+                                              : AppTheme.secondaryInk,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
 
-                            Container(width: 1, height: 14, color: AppTheme.workspaceBorder),
+                                  Container(
+                                    width: 1,
+                                    height: 14,
+                                    color: AppTheme.workspaceBorder,
+                                  ),
 
-                            // Total Cartons
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.inventory_2_outlined, size: 14, color: AppTheme.muted),
-                                const SizedBox(width: 6),
-                                const Text('Total Cartons: ', style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk, fontWeight: FontWeight.w500)),
-                                Text(
-                                  '${po.totalCartons}',
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.ink),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                                  // Total Items
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.description_outlined,
+                                        size: 14,
+                                        color: AppTheme.muted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'Total Items: ',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: AppTheme.secondaryInk,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${po.items.length}',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
 
-                  const SizedBox(height: 24),
+                                  Container(
+                                    width: 1,
+                                    height: 14,
+                                    color: AppTheme.workspaceBorder,
+                                  ),
 
-                  // 2. PRODUCTION & FULFILLMENT STATUS CARD
-                  _buildProductionWorkflowCard(po),
-
-                  const SizedBox(height: 24),
-
-                  // 3. SECTION: ITEMS & CARTON SPECIFICATION
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'ITEMS & CARTON SPECIFICATION',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.secondaryInk,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${po.items.length} ${po.items.length == 1 ? 'item' : 'items'}',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.secondaryInk,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  // Items Table
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.workspaceBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        // Black Table Header
-                        Container(
-                          color: Colors.black,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: const Row(
-                            children: [
-                              SizedBox(
-                                width: 36,
-                                child: Text(
-                                  'SL.',
-                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.white),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 6,
-                                child: Text(
-                                  'ITEMS',
-                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.white),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  'PKT / CTN BOX',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.white),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  'CTNS',
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.white),
-                                ),
+                                  // Total Cartons
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.inventory_2_outlined,
+                                        size: 14,
+                                        color: AppTheme.muted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'Total Cartons: ',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: AppTheme.secondaryInk,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${po.totalCartons}',
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
 
-                        // Table rows
-                        if (po.items.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(32),
-                            child: Center(
-                              child: Text(
-                                'No items configured in this purchase order.',
-                                style: TextStyle(color: AppTheme.muted, fontSize: 13),
+                        const SizedBox(height: 24),
+
+                        // 2. PRODUCTION & FULFILLMENT STATUS CARD
+                        _buildProductionWorkflowCard(po),
+
+                        const SizedBox(height: 24),
+
+                        // 3. SECTION: ITEMS & CARTON SPECIFICATION
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'ITEMS & CARTON SPECIFICATION',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.secondaryInk,
+                                letterSpacing: 0.5,
                               ),
                             ),
-                          )
-                        else
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: po.items.length,
-                            separatorBuilder: (_, _) => const Divider(height: 1, color: AppTheme.softSurface),
-                            itemBuilder: (context, idx) {
-                              final item = po.items[idx];
-                              final itemDescription = item.specification.isNotEmpty
-                                  ? item.specification
-                                  : PurchaseOrderExportService.formatQtyPerPacketShort(
-                                      item.quantityPerPacket,
-                                      item.unit,
-                                    );
-                              return Container(
-                                color: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                child: Row(
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.softSurface,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${po.items.length} ${po.items.length == 1 ? 'item' : 'items'}',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.secondaryInk,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // Items Table
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.workspaceBorder),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
+                              // Black Table Header
+                              Container(
+                                color: Colors.black,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                child: const Row(
                                   children: [
                                     SizedBox(
                                       width: 36,
                                       child: Text(
-                                        '${idx + 1}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                          color: AppTheme.ink,
+                                        'SL.',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11,
+                                          color: Colors.white,
                                         ),
                                       ),
                                     ),
                                     Expanded(
                                       flex: 6,
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item.itemName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13.5,
-                                              color: AppTheme.ink,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          if (itemDescription.isNotEmpty)
-                                            Text(
-                                              '$itemDescription per packet',
-                                              style: const TextStyle(fontSize: 11.5, color: AppTheme.secondaryInk),
-                                            ),
-                                          if (item.cartonSplits.isNotEmpty) ...[
-                                            const SizedBox(height: 8),
-                                            CartonBreakdownTable(groups: item.cartonGroups),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    Expanded(
-                                      flex: 2,
                                       child: Text(
-                                        item.cartonSplits.isEmpty ? '${item.packetPerCarton}' : '',
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                          color: AppTheme.ink,
+                                        'ITEMS',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11,
+                                          color: Colors.white,
                                         ),
                                       ),
                                     ),
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        '${item.cartons}',
+                                        'PKT / CTN BOX',
+                                        textAlign: TextAlign.right,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        'CTNS',
+                                        textAlign: TextAlign.right,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // Table rows
+                              if (po.items.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.all(32),
+                                  child: Center(
+                                    child: Text(
+                                      'No items configured in this purchase order.',
+                                      style: TextStyle(
+                                        color: AppTheme.muted,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: po.items.length,
+                                  separatorBuilder: (_, _) => const Divider(
+                                    height: 1,
+                                    color: AppTheme.softSurface,
+                                  ),
+                                  itemBuilder: (context, idx) {
+                                    final item = po.items[idx];
+                                    final itemDescription =
+                                        item.specification.isNotEmpty
+                                        ? item.specification
+                                        : PurchaseOrderExportService.formatQtyPerPacketShort(
+                                            item.quantityPerPacket,
+                                            item.unit,
+                                          );
+                                    return Container(
+                                      color: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 14,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 36,
+                                            child: Text(
+                                              '${idx + 1}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13,
+                                                color: AppTheme.ink,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 6,
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item.itemName,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 13.5,
+                                                    color: AppTheme.ink,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                if (itemDescription.isNotEmpty)
+                                                  Text(
+                                                    '$itemDescription per packet',
+                                                    style: const TextStyle(
+                                                      fontSize: 11.5,
+                                                      color:
+                                                          AppTheme.secondaryInk,
+                                                    ),
+                                                  ),
+                                                if (item
+                                                    .cartonSplits
+                                                    .isNotEmpty) ...[
+                                                  const SizedBox(height: 8),
+                                                  CartonBreakdownTable(
+                                                    groups: item.cartonGroups,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Text(
+                                              item.cartonSplits.isEmpty
+                                                  ? '${item.packetPerCarton}'
+                                                  : '',
+                                              textAlign: TextAlign.right,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13,
+                                                color: AppTheme.ink,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Text(
+                                              '${item.cartons}',
+                                              textAlign: TextAlign.right,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13,
+                                                color: AppTheme.ink,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+
+                              // Table Footer showing TOTAL CARTONS
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border(
+                                    top: BorderSide(
+                                      color: AppTheme.workspaceBorder,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 36),
+                                    const Expanded(
+                                      flex: 6,
+                                      child: Text(
+                                        'TOTAL CARTONS',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12.5,
+                                          color: AppTheme.ink,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        '${po.totalPackets} pkts',
                                         textAlign: TextAlign.right,
                                         style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w600,
                                           fontSize: 13,
+                                          color: AppTheme.secondaryInk,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        '${po.totalCartons}',
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14,
                                           color: AppTheme.ink,
                                         ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              );
-                            },
-                          ),
-
-                        // Table Footer showing TOTAL CARTONS
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            border: Border(top: BorderSide(color: AppTheme.workspaceBorder)),
-                          ),
-                          child: Row(
-                            children: [
-                              const SizedBox(width: 36),
-                              const Expanded(
-                                flex: 6,
-                                child: Text(
-                                  'TOTAL CARTONS',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
-                                    color: AppTheme.ink,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  '${po.totalPackets} pkts',
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                    color: AppTheme.secondaryInk,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  '${po.totalCartons}',
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                    color: AppTheme.ink,
-                                  ),
-                                ),
                               ),
                             ],
                           ),
                         ),
+
+                        const SizedBox(height: 24),
+
+                        // 4. BOTTOM ACTION BUTTONS
+                        if (!widget.embedded)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (canDeletePo && !hasOperationalPoManagement)
+                                deleteAction,
+                              if (canDeletePo &&
+                                  !hasOperationalPoManagement &&
+                                  canUpdatePo)
+                                const SizedBox(width: 12),
+                              if (canUpdatePo) editAction,
+                            ],
+                          ),
+
+                        const SizedBox(height: 32),
+
+                        // 5. COPYRIGHT FOOTER
+                        const Center(
+                          child: Text(
+                            'Developed by Bigburry Hypersystems',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.muted,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 24),
-
-                  // 4. BOTTOM ACTION BUTTONS
-                  if (!widget.embedded) Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      if (canDeletePo && !hasOperationalPoManagement) deleteAction,
-                      if (canDeletePo && !hasOperationalPoManagement && canUpdatePo) const SizedBox(width: 12),
-                      if (canUpdatePo) editAction,
-                    ],
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  // 5. COPYRIGHT FOOTER
-                  const Center(
-                    child: Text(
-                      'Developed by Bigburry Hypersystems',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1052,7 +1325,9 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                           if (po.customerName.isNotEmpty)
                             Text(
                               po.customerName,
-                              style: const TextStyle(color: AppTheme.secondaryInk),
+                              style: const TextStyle(
+                                color: AppTheme.secondaryInk,
+                              ),
                             ),
                         ],
                       ),
@@ -1070,9 +1345,13 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     children: [
                       if (canUpdate && po.status.toUpperCase() == 'DRAFT')
                         FilledButton.icon(
-                          onPressed: _confirming ? null : () => _confirmOrder(po),
+                          onPressed: _confirming
+                              ? null
+                              : () => _confirmOrder(po),
                           icon: const Icon(Icons.check, size: 18),
-                          label: Text(_confirming ? 'Confirming…' : 'Confirm PO'),
+                          label: Text(
+                            _confirming ? 'Confirming…' : 'Confirm PO',
+                          ),
                         ),
                       if (lifecycleAction != null) lifecycleAction,
                     ],
@@ -1102,9 +1381,11 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           const SizedBox(height: 20),
           purchaseOrderPanel(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: production.isLoadingAssignmentsByPo(po.poId) ? const CpmsSkeleton(height: 36) : purchaseOrderPipeline(
-              buildPurchaseOrderSummaryStages(po, assignments),
-            ),
+            child: production.isLoadingAssignmentsByPo(po.poId)
+                ? const CpmsSkeleton(height: 36)
+                : purchaseOrderPipeline(
+                    buildPurchaseOrderSummaryStages(po, assignments),
+                  ),
           ),
           const SizedBox(height: 28),
           const Text(
@@ -1206,7 +1487,10 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
           Flexible(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.secondaryInk,
+              ),
             ),
           ),
         ],
@@ -1215,10 +1499,18 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
   );
 
   Widget _buildProductionWorkflowCard(PurchaseOrderModel po) {
-    final producedRatio = po.totalCartons > 0 ? (po.totalCompletedCartons / po.totalCartons).clamp(0.0, 1.0) : 0.0;
-    final packedRatio = po.totalCartons > 0 ? (po.totalPackedCartons / po.totalCartons).clamp(0.0, 1.0) : 0.0;
-    final shippedRatio = po.totalCartons > 0 ? (po.totalShippedCartons / po.totalCartons).clamp(0.0, 1.0) : 0.0;
-    final qcRatio = po.items.isNotEmpty ? (po.totalQcPassedItems / po.items.length).clamp(0.0, 1.0) : 0.0;
+    final producedRatio = po.totalCartons > 0
+        ? (po.totalCompletedCartons / po.totalCartons).clamp(0.0, 1.0)
+        : 0.0;
+    final packedRatio = po.totalCartons > 0
+        ? (po.totalPackedCartons / po.totalCartons).clamp(0.0, 1.0)
+        : 0.0;
+    final shippedRatio = po.totalCartons > 0
+        ? (po.totalShippedCartons / po.totalCartons).clamp(0.0, 1.0)
+        : 0.0;
+    final qcRatio = po.items.isNotEmpty
+        ? (po.totalQcPassedItems / po.items.length).clamp(0.0, 1.0)
+        : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1262,7 +1554,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     Expanded(
                       child: _buildStageCard(
                         title: '1. Production',
-                        progressText: '${po.totalCompletedCartons}/${po.totalCartons} ctns',
+                        progressText:
+                            '${po.totalCompletedCartons}/${po.totalCartons} ctns',
                         ratio: producedRatio,
                         badgeColor: AppTheme.successGreen,
                         badgeBg: AppTheme.softSurface,
@@ -1273,7 +1566,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     Expanded(
                       child: _buildStageCard(
                         title: '2. QC Inspection',
-                        progressText: '${po.totalQcPassedItems}/${po.items.length} items',
+                        progressText:
+                            '${po.totalQcPassedItems}/${po.items.length} items',
                         ratio: qcRatio,
                         badgeColor: AppTheme.successGreen,
                         badgeBg: AppTheme.softSurface,
@@ -1284,7 +1578,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     Expanded(
                       child: _buildStageCard(
                         title: '3. Packing',
-                        progressText: '${po.totalPackedCartons}/${po.totalCartons} ctns',
+                        progressText:
+                            '${po.totalPackedCartons}/${po.totalCartons} ctns',
                         ratio: packedRatio,
                         badgeColor: AppTheme.ink,
                         badgeBg: AppTheme.softSurface,
@@ -1295,7 +1590,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                     Expanded(
                       child: _buildStageCard(
                         title: '4. Shipping',
-                        progressText: '${po.totalShippedCartons}/${po.totalCartons} ctns',
+                        progressText:
+                            '${po.totalShippedCartons}/${po.totalCartons} ctns',
                         ratio: shippedRatio,
                         badgeColor: AppTheme.ink,
                         badgeBg: AppTheme.softSurface,
@@ -1312,7 +1608,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         Expanded(
                           child: _buildStageCard(
                             title: '1. Production',
-                            progressText: '${po.totalCompletedCartons}/${po.totalCartons} ctns',
+                            progressText:
+                                '${po.totalCompletedCartons}/${po.totalCartons} ctns',
                             ratio: producedRatio,
                             badgeColor: AppTheme.successGreen,
                             badgeBg: AppTheme.softSurface,
@@ -1323,7 +1620,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         Expanded(
                           child: _buildStageCard(
                             title: '2. QC Inspection',
-                            progressText: '${po.totalQcPassedItems}/${po.items.length} items',
+                            progressText:
+                                '${po.totalQcPassedItems}/${po.items.length} items',
                             ratio: qcRatio,
                             badgeColor: AppTheme.successGreen,
                             badgeBg: AppTheme.softSurface,
@@ -1338,7 +1636,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         Expanded(
                           child: _buildStageCard(
                             title: '3. Packing',
-                            progressText: '${po.totalPackedCartons}/${po.totalCartons} ctns',
+                            progressText:
+                                '${po.totalPackedCartons}/${po.totalCartons} ctns',
                             ratio: packedRatio,
                             badgeColor: AppTheme.ink,
                             badgeBg: AppTheme.softSurface,
@@ -1349,7 +1648,8 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
                         Expanded(
                           child: _buildStageCard(
                             title: '4. Shipping',
-                            progressText: '${po.totalShippedCartons}/${po.totalCartons} ctns',
+                            progressText:
+                                '${po.totalShippedCartons}/${po.totalCartons} ctns',
                             ratio: shippedRatio,
                             badgeColor: AppTheme.ink,
                             badgeBg: AppTheme.softSurface,
@@ -1434,9 +1734,12 @@ class _PurchaseOrderDetailScreenState extends State<PurchaseOrderDetailScreen> {
   }
 }
 
-
 class _SalesItemCard extends StatefulWidget {
-  const _SalesItemCard({required super.key, required this.item, required this.poId});
+  const _SalesItemCard({
+    required super.key,
+    required this.item,
+    required this.poId,
+  });
   final String poId;
 
   final PurchaseOrderItemModel item;
@@ -1451,7 +1754,11 @@ class _SalesItemCardState extends State<_SalesItemCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final assignments = context.watch<ProductionProvider>().poAssignments.where((a) => a.poId == widget.poId).toList();
+    final assignments = context
+        .watch<ProductionProvider>()
+        .poAssignments
+        .where((a) => a.poId == widget.poId)
+        .toList();
     final quantity = NumberFormat('0.##').format(item.quantityPerPacket);
     return purchaseOrderPanel(
       padding: const EdgeInsets.all(15),
@@ -1510,10 +1817,15 @@ class _SalesItemCardState extends State<_SalesItemCard> {
           const SizedBox(height: 8),
           const Divider(color: AppTheme.workspaceBorder),
           const SizedBox(height: 4),
-          if (context.watch<ProductionProvider>().isLoadingAssignmentsByPo(widget.poId)) const CpmsSkeleton(height: 24) else purchaseOrderPipeline(
-            buildPurchaseOrderItemStages(item, assignments),
-            compact: true,
-          ),
+          if (context.watch<ProductionProvider>().isLoadingAssignmentsByPo(
+            widget.poId,
+          ))
+            const CpmsSkeleton(height: 24)
+          else
+            purchaseOrderPipeline(
+              buildPurchaseOrderItemStages(item, assignments),
+              compact: true,
+            ),
         ],
       ),
     );

@@ -1,9 +1,12 @@
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
+
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../providers/inventory_provider.dart';
+import '../../widgets/order_split_view.dart';
 import 'department_workspace.dart';
 import '../items/item_detail_screen.dart';
 import '../store_rooms/store_room_detail_screen.dart';
@@ -94,67 +97,119 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 760;
+        final wide = constraints.maxWidth >= OrderSplitView.minimumWidth;
         final inset = wide ? 20.0 : 12.0;
         final details = _departmentPane(wide, inset, visible, selectedRoom);
         if (!_canBrowseDepartments) {
           return ColoredBox(color: _canvas, child: details);
         }
+        if (wide) {
+          return ColoredBox(
+            color: _canvas,
+            child: OrderSplitView(
+              orders: _departmentListContent(alerts, wide),
+              detail: details,
+            ),
+          );
+        }
         final directory = _departmentList(alerts, wide);
         return ColoredBox(
           color: _canvas,
-          child: wide
-              ? Row(
-                  children: [
-                    SizedBox(width: 235, child: directory),
-                    const VerticalDivider(width: 1, thickness: 1, color: _line),
-                    Expanded(child: details),
-                  ],
-                )
-              : PopScope(
-                  canPop: !_showDepartmentOnMobile,
-                  onPopInvokedWithResult: (didPop, _) {
-                    if (!didPop) {
-                      setState(() => _showDepartmentOnMobile = false);
-                    }
-                  },
-                  child: _showDepartmentOnMobile ? details : directory,
-                ),
+          child: PopScope(
+            canPop: !_showDepartmentOnMobile,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) {
+                setState(() => _showDepartmentOnMobile = false);
+              }
+            },
+            child: _showDepartmentOnMobile ? details : directory,
+          ),
         );
       },
     );
   }
 
-  Widget _departmentList(List<ItemModel> alerts, bool wide) => Material(
-    color: Colors.white,
-    child: ListView(
-      primary: false,
-      padding: const EdgeInsets.symmetric(vertical: 16),
+  Widget _departmentListContent(List<ItemModel> alerts, bool wide) {
+    final departments = DepartmentWorkspace.values;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Padding(
-          padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 10),
           child: Text(
             'Departments',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
         ),
-        for (final department in DepartmentWorkspace.values)
-          ListTile(
-            dense: true,
-            selected: wide && department == _department,
-            selectedTileColor: AppTheme.softSurface,
-            leading: Icon(department.icon, color: department.color, size: 20),
-            title: Text(department.label, style: const TextStyle(fontSize: 15)),
-            trailing:
-                department == DepartmentWorkspace.storeRoom && alerts.isNotEmpty
-                ? _badge('${alerts.length}')
-                : null,
-            onTap: () => setState(() {
-              _selectedDepartment = department;
-              _showDepartmentOnMobile = true;
-            }),
+        const Divider(height: 1),
+        Expanded(
+          child: ListView(
+            primary: false,
+            children: [
+              for (final department in departments)
+                ListTile(
+                  selected: wide && department == _department,
+                  selectedColor: Colors.white,
+                  selectedTileColor: AppTheme.slackPurple,
+                  leading: Icon(
+                    department.icon,
+                    color: wide && department == _department
+                        ? Colors.white
+                        : const Color(0xFFD8C5DB),
+                    size: 24,
+                  ),
+                  title: Text(
+                    department.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  trailing:
+                      department == DepartmentWorkspace.storeRoom &&
+                          alerts.isNotEmpty
+                      ? _badge('${alerts.length}')
+                      : null,
+                  onTap: () => setState(() {
+                    _selectedDepartment = department;
+                    _showDepartmentOnMobile = true;
+                  }),
+                ),
+            ],
           ),
+        ),
       ],
+    );
+  }
+
+  Widget _departmentList(List<ItemModel> alerts, bool wide) => Material(
+    color: AppTheme.slackAubergine,
+    child: Theme(
+      data: Theme.of(context).copyWith(
+        dividerColor: AppTheme.sidebarDivider,
+        textTheme: Theme.of(context).textTheme
+            .apply(bodyColor: Colors.white, displayColor: Colors.white),
+        iconTheme: const IconThemeData(color: Color(0xFFD8C5DB)),
+        listTileTheme: const ListTileThemeData(
+          shape: Border(bottom: BorderSide(color: AppTheme.sidebarDivider)),
+          iconColor: Color(0xFFD8C5DB),
+          textColor: Colors.white,
+          selectedColor: Colors.white,
+          selectedTileColor: AppTheme.slackPurple,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+          subtitleTextStyle: TextStyle(color: Color(0xFFD8C5DB)),
+        ),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: _departmentListContent(alerts, wide),
+      ),
     ),
   );
 
@@ -215,7 +270,14 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                   children: [
                     Expanded(flex: 3, child: _search()),
                     const SizedBox(width: 8),
-                    Expanded(flex: 2, child: widget.inventory.isLoadingStoreRooms && widget.inventory.storeRooms.isEmpty ? const CpmsSkeleton(height: 42) : _storeRoomFilter(selectedRoom)),
+                    Expanded(
+                      flex: 2,
+                      child:
+                          widget.inventory.isLoadingStoreRooms &&
+                              widget.inventory.storeRooms.isEmpty
+                          ? const CpmsSkeleton(height: 42)
+                          : _storeRoomFilter(selectedRoom),
+                    ),
                   ],
                 ),
               ),
@@ -225,10 +287,13 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
               _alert(item),
               const SizedBox(height: 8),
             ],
-            if (widget.inventory.isLoadingItems) const SkeletonRows() else _PendingAlertsPanel(
-              searching: _query.isNotEmpty || selectedRoom != null,
-              hasResults: visible.isNotEmpty,
-            ),
+            if (widget.inventory.isLoadingItems)
+              const SkeletonRows()
+            else
+              _PendingAlertsPanel(
+                searching: _query.isNotEmpty || selectedRoom != null,
+                hasResults: visible.isNotEmpty,
+              ),
           ] else
             const Center(
               child: Padding(
@@ -371,7 +436,11 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                       children: [
                         _fact('Current: ', 'Stock: $stock'),
                         const Text('•', style: TextStyle(color: _soft)),
-                        if (widget.inventory.isLoadingStoreRooms && _roomFor(item) == null) const CpmsSkeleton(width: 90) else _fact('Location: ', location),
+                        if (widget.inventory.isLoadingStoreRooms &&
+                            _roomFor(item) == null)
+                          const CpmsSkeleton(width: 90)
+                        else
+                          _fact('Location: ', location),
                         _fact('Min threshold: ', '$minimum units'),
                       ],
                     ),

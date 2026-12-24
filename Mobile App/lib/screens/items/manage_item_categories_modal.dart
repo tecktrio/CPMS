@@ -1,11 +1,15 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
 import '../../widgets/cpms_form_page.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -15,9 +19,7 @@ class ManageItemCategoriesModal extends StatefulWidget {
 
   static Future<void> show(BuildContext context) {
     return Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const ManageItemCategoriesModal(),
-      ),
+      MaterialPageRoute(builder: (_) => const ManageItemCategoriesModal()),
     );
   }
 
@@ -75,7 +77,9 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
                     fillColor: AppTheme.softSurface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppTheme.workspaceBorder),
+                      borderSide: const BorderSide(
+                        color: AppTheme.workspaceBorder,
+                      ),
                     ),
                   ),
                   validator: (val) {
@@ -104,7 +108,9 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
                   fillColor: AppTheme.softSurface,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppTheme.workspaceBorder),
+                    borderSide: const BorderSide(
+                      color: AppTheme.workspaceBorder,
+                    ),
                   ),
                 ),
                 validator: (val) {
@@ -149,7 +155,9 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
               if (!success && mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(inv.errorMessage ?? 'Failed to save category'),
+                    content: Text(
+                      inv.errorMessage ?? 'Failed to save category',
+                    ),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -195,7 +203,9 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
             Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(text: 'Are you sure you want to delete the category "'),
+                  const TextSpan(
+                    text: 'Are you sure you want to delete the category "',
+                  ),
                   TextSpan(
                     text: category.label,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -320,7 +330,11 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 22),
+          icon: const Icon(
+            Icons.arrow_back,
+            color: AppTheme.adminInk,
+            size: 22,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -330,7 +344,18 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
           accent: AppTheme.adminItems,
         ),
         actions: [
-          CpmsExportButton(title: 'Item Categories', headers: const ['Category', 'Code', 'Type'], rows: [for (final category in categories) [category.label, category.code, category.isPreset ? 'Preset' : 'Custom']]),
+          CpmsExportButton(
+            title: 'Item Categories',
+            headers: const ['Category', 'Code', 'Type'],
+            rows: [
+              for (final category in categories)
+                [
+                  category.label,
+                  category.code,
+                  category.isPreset ? 'Preset' : 'Custom',
+                ],
+            ],
+          ),
           if (canManage)
             Padding(
               padding: const EdgeInsets.only(right: 12),
@@ -339,8 +364,10 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
                   backgroundColor: AppTheme.adminItems,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   shape: const StadiumBorder(),
                 ),
                 icon: const Icon(Icons.add, size: 16),
@@ -365,87 +392,99 @@ class _ManageItemCategoriesModalState extends State<ManageItemCategoriesModal> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-          if (_isLoading) const CpmsSkeleton(height: 3),
-          Expanded(
-            child: inventory.isLoadingItemCategories ? const SkeletonRows() : ListView.separated(
-              itemCount: categories.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (ctx, idx) {
-                final cat = categories[idx];
-                final count =
-                    inventory.items.where((i) => i.itemType == cat.code).length;
+                if (_isLoading) const CpmsSkeleton(height: 3),
+                Expanded(
+                  child: inventory.isLoadingItemCategories
+                      ? const SkeletonRows()
+                      : ListView.separated(
+                          itemCount: categories.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (ctx, idx) {
+                            final cat = categories[idx];
+                            final count = inventory.items
+                                .where((i) => i.itemType == cat.code)
+                                .length;
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                  title: Text(
-                    cat.label,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                              ),
+                              title: Text(
+                                cat.label,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              subtitle: inventory.isLoadingItems
+                                  ? const CpmsSkeleton(width: 100)
+                                  : Text(
+                                      'Code: ${cat.code} • $count item(s)',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.secondaryInk,
+                                      ),
+                                    ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (canManage) ...[
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                        color: AppTheme.ink,
+                                      ),
+                                      tooltip: 'Edit Category Name',
+                                      onPressed: () => _showCreateOrEditDialog(
+                                        category: cat,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        size: 20,
+                                        color: Color(0xFFDC2626),
+                                      ),
+                                      tooltip: 'Delete Category',
+                                      onPressed: () =>
+                                          _confirmDeleteCategory(cat),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                if (canManage) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.adminItems,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.add, size: 20),
+                      label: const Text(
+                        'Add New Category',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onPressed: () => _showCreateOrEditDialog(),
                     ),
                   ),
-                  subtitle: inventory.isLoadingItems ? const CpmsSkeleton(width: 100) : Text(
-                    'Code: ${cat.code} • $count item(s)',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.secondaryInk,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (canManage) ...[
-                        IconButton(
-                          icon: const Icon(
-                            Icons.edit_outlined,
-                            size: 20,
-                            color: AppTheme.ink,
-                          ),
-                          tooltip: 'Edit Category Name',
-                          onPressed: () =>
-                              _showCreateOrEditDialog(category: cat),
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            size: 20,
-                            color: Color(0xFFDC2626),
-                          ),
-                          tooltip: 'Delete Category',
-                          onPressed: () => _confirmDeleteCategory(cat),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              },
+                ],
+              ],
             ),
           ),
-          if (canManage) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.adminItems,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: const StadiumBorder(),
-                ),
-                icon: const Icon(Icons.add, size: 20),
-                label: const Text(
-                  'Add New Category',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-                onPressed: () => _showCreateOrEditDialog(),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
-    ),
-  ),
-),
-);
+    );
   }
 }

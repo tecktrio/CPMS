@@ -1,3 +1,7 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_page_route.dart';
 
@@ -241,8 +245,10 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
               leading: widget.onBack == null
                   ? null
                   : BackButton(onPressed: widget.onBack),
-              backgroundColor: AppTheme.adminCanvas,
-              foregroundColor: AppTheme.adminInk,
+              backgroundColor: kIsWeb
+                  ? const Color(0xFF4A154B)
+                  : AppTheme.adminCanvas,
+              foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
               actions: [
                 CpmsExportButton(
                   title: 'User Details',
@@ -264,6 +270,7 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                       ],
                   ],
                 ),
+                const CpmsWebNavActions(),
               ],
               title: const CpmsPageTitle(
                 'User details',

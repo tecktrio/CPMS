@@ -1,12 +1,20 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_form_page.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
+
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/production_provider.dart';
@@ -29,16 +37,17 @@ enum ProductionQueue {
   final String emptyMessage;
 
   bool matches(PurchaseOrderModel order) =>
-      const {'CONFIRMED', 'IN_PRODUCTION'}.contains(
-        order.status.trim().toUpperCase(),
-      ) &&
+      const {
+        'CONFIRMED',
+        'IN_PRODUCTION',
+      }.contains(order.status.trim().toUpperCase()) &&
       order.items.any(matchesLine);
 
   bool matchesLine(PurchaseOrderItemModel item) => switch (this) {
-        inspection => item.completedCartons > 0 && !item.qcPassed,
-        packing => item.qcPassed && item.packedCartons < item.completedCartons,
-        dispatch => item.shippedCartons < item.packedCartons,
-      };
+    inspection => item.completedCartons > 0 && !item.qcPassed,
+    packing => item.qcPassed && item.packedCartons < item.completedCartons,
+    dispatch => item.shippedCartons < item.packedCartons,
+  };
 }
 
 class ProductionHubScreen extends StatefulWidget {
@@ -172,14 +181,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     final tenant = context.watch<TenantProvider>();
     final poProvider = context.watch<PurchaseOrderProvider>();
     final isAdmin = tenant.isTenantAdmin;
-    final canManageProd = isAdmin ||
+    final canManageProd =
+        isAdmin ||
         tenant.hasPermission(AppPermissions.productionCreate) ||
         tenant.hasPermission(AppPermissions.productionUpdate);
     final isSupervisor = tenant.isUserInSupervisorDepartment;
     final isPacker = tenant.isUserInPackerDepartment;
     final isQc = tenant.isUserInQcDepartment;
     final isExport = tenant.isUserInExportDepartment;
-    final canAssignTask = !isSupervisor && !isPacker && !isQc && !isExport && canManageProd;
+    final canAssignTask =
+        !isSupervisor && !isPacker && !isQc && !isExport && canManageProd;
     final canDoQc = isAdmin || tenant.hasPermission(AppPermissions.qcCreate);
     final canUpdatePacking =
         isAdmin || tenant.hasPermission(AppPermissions.packingUpdate);
@@ -187,33 +198,38 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         isAdmin || tenant.hasPermission(AppPermissions.exportUpdate);
 
     final queue = _showOrderHistory ? null : widget.queue;
-    final nonDraftOrders = poProvider.purchaseOrders.where((po) {
-      if (po.tenantId != tenant.activeTenant?.tenantId) return false;
-      final status = po.status.trim().toUpperCase();
-      if (queue != null) return queue.matches(po);
-      if (isSupervisor || widget.queue != null) return po.wasConfirmed;
-      return status != 'DRAFT';
-    }).where((po) {
-      if (_searchQuery.isEmpty) return true;
-      final q = _searchQuery.toLowerCase();
-      return po.poNumber.toLowerCase().contains(q) ||
-          po.customerName.toLowerCase().contains(q);
-    }).where((po) {
-      if (_statusFilter == 'ALL') return true;
-      return po.status.toUpperCase() == _statusFilter;
-    }).toList();
+    final nonDraftOrders = poProvider.purchaseOrders
+        .where((po) {
+          if (po.tenantId != tenant.activeTenant?.tenantId) return false;
+          final status = po.status.trim().toUpperCase();
+          if (queue != null) return queue.matches(po);
+          if (isSupervisor || widget.queue != null) return po.wasConfirmed;
+          return status != 'DRAFT';
+        })
+        .where((po) {
+          if (_searchQuery.isEmpty) return true;
+          final q = _searchQuery.toLowerCase();
+          return po.poNumber.toLowerCase().contains(q) ||
+              po.customerName.toLowerCase().contains(q);
+        })
+        .where((po) {
+          if (_statusFilter == 'ALL') return true;
+          return po.status.toUpperCase() == _statusFilter;
+        })
+        .toList();
 
     return Scaffold(
       backgroundColor: AppTheme.softSurface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
         title: Text(
-          widget.queue?.title ?? (isSupervisor ? 'Production lines' : 'Production Hub'),
+          widget.queue?.title ??
+              (isSupervisor ? 'Production lines' : 'Production Hub'),
           style: const TextStyle(
-            color: AppTheme.ink,
+            color: kIsWeb ? Colors.white : AppTheme.ink,
             fontSize: 22,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.4,
@@ -222,12 +238,25 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           CpmsExportButton(
             title: 'Production Orders',
-            headers: const ['PO number', 'Customer', 'Stage', 'Cartons', 'Packets'],
+            headers: const [
+              'PO number',
+              'Customer',
+              'Stage',
+              'Cartons',
+              'Packets',
+            ],
             rows: [
               for (final order in nonDraftOrders)
-                [order.poNumber, order.customerName, order.status, '${order.totalCartons}', '${order.totalPackets}'],
+                [
+                  order.poNumber,
+                  order.customerName,
+                  order.status,
+                  '${order.totalCartons}',
+                  '${order.totalPackets}',
+                ],
             ],
           ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -241,13 +270,17 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             color: AppTheme.ink,
             onRefresh: _loadData,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.pageHorizontalPadding,
+                vertical: 20,
+              ),
               children: [
                 // Search and Filter Bar
                 _buildOrdersFilterBar(),
                 const SizedBox(height: 18),
 
-                if (poProvider.isLoadingPurchaseOrders && nonDraftOrders.isEmpty)
+                if (poProvider.isLoadingPurchaseOrders &&
+                    nonDraftOrders.isEmpty)
                   const SkeletonRows()
                 else if (nonDraftOrders.isEmpty)
                   Container(
@@ -259,8 +292,11 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.inventory_2_outlined,
-                            size: 48, color: Colors.grey.shade400),
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 48,
+                          color: Colors.grey.shade400,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           queue?.emptyMessage ?? 'No production orders found',
@@ -271,31 +307,34 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           ),
                         ),
                         if (widget.queue == null) const SizedBox(height: 4),
-                        if (widget.queue == null) const Text(
-                          'Purchase orders appear here after confirmation.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.secondaryInk,
+                        if (widget.queue == null)
+                          const Text(
+                            'Purchase orders appear here after confirmation.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.secondaryInk,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   )
                 else
-                  ...nonDraftOrders.map((po) => _buildProductionOrderCard(
-                        po,
-                        queue: queue,
-                        canManageProd: canManageProd,
-                        canAssignTask: canAssignTask,
-                        isSupervisor: isSupervisor,
-                        isPacker: isPacker,
-                        isQc: isQc,
-                        isExport: isExport,
-                        canDoQc: canDoQc,
-                        canUpdatePacking: canUpdatePacking,
-                        canUpdateShipping: canUpdateShipping,
-                      )),
+                  ...nonDraftOrders.map(
+                    (po) => _buildProductionOrderCard(
+                      po,
+                      queue: queue,
+                      canManageProd: canManageProd,
+                      canAssignTask: canAssignTask,
+                      isSupervisor: isSupervisor,
+                      isPacker: isPacker,
+                      isQc: isQc,
+                      isExport: isExport,
+                      canDoQc: canDoQc,
+                      canUpdatePacking: canUpdatePacking,
+                      canUpdateShipping: canUpdateShipping,
+                    ),
+                  ),
                 const AppFooter(topPadding: 16, bottomPadding: 24),
               ],
             ),
@@ -316,8 +355,12 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           filter: CpmsFilterMenu(
             label: 'Filter by stage',
             options: const {
-              'ALL': 'All stages', 'CONFIRMED': 'Confirmed', 'IN_PRODUCTION': 'In production',
-              'SHIPPED': 'Shipped', 'DELIVERED': 'Delivered', 'CANCELLED': 'Cancelled',
+              'ALL': 'All stages',
+              'CONFIRMED': 'Confirmed',
+              'IN_PRODUCTION': 'In production',
+              'SHIPPED': 'Shipped',
+              'DELIVERED': 'Delivered',
+              'CANCELLED': 'Cancelled',
             },
             value: _statusFilter,
             onChanged: (value) => setState(() => _statusFilter = value),
@@ -361,12 +404,18 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     final visibleItems = queue == null
         ? po.items
         : po.items.where(queue.matchesLine).toList();
-    final totalCompleted =
-        po.items.fold<int>(0, (sum, i) => sum + i.completedCartons);
-    final totalPacked =
-        po.items.fold<int>(0, (sum, i) => sum + i.packedCartons);
-    final totalShipped =
-        po.items.fold<int>(0, (sum, i) => sum + i.shippedCartons);
+    final totalCompleted = po.items.fold<int>(
+      0,
+      (sum, i) => sum + i.completedCartons,
+    );
+    final totalPacked = po.items.fold<int>(
+      0,
+      (sum, i) => sum + i.packedCartons,
+    );
+    final totalShipped = po.items.fold<int>(
+      0,
+      (sum, i) => sum + i.shippedCartons,
+    );
     final totalCartons = po.totalCartons > 0 ? po.totalCartons : 1;
     final prodProgress = (totalCompleted / totalCartons).clamp(0.0, 1.0);
     final packingProgress = (totalPacked / totalCartons).clamp(0.0, 1.0);
@@ -382,7 +431,11 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
 
     if (po.expectedShippingDate != null) {
       final now = DateTime.now();
-      final target = DateTime(po.expectedShippingDate!.year, po.expectedShippingDate!.month, po.expectedShippingDate!.day);
+      final target = DateTime(
+        po.expectedShippingDate!.year,
+        po.expectedShippingDate!.month,
+        po.expectedShippingDate!.day,
+      );
       final today = DateTime(now.year, now.month, now.day);
       final diff = target.difference(today).inDays;
       if (diff > 0) {
@@ -436,19 +489,20 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     ),
                     InkWell(
                       onTap: canManageProd
-                          ? () => ProductionStatusDialogs
-                              .showStatusChangeModal(
-                                context,
-                                po,
-                                onUpdated: () => context
-                                    .read<PurchaseOrderProvider>()
-                                    .loadPurchaseOrders(),
-                              )
+                          ? () => ProductionStatusDialogs.showStatusChangeModal(
+                              context,
+                              po,
+                              onUpdated: () => context
+                                  .read<PurchaseOrderProvider>()
+                                  .loadPurchaseOrders(),
+                            )
                           : null,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 3),
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: _getStatusBg(po.status),
                           borderRadius: BorderRadius.circular(12),
@@ -460,9 +514,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              po.status
-                                  .replaceAll('_', ' ')
-                                  .toUpperCase(),
+                              po.status.replaceAll('_', ' ').toUpperCase(),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -485,7 +537,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         backgroundColor: Colors.white,
                         side: const BorderSide(color: AppTheme.workspaceBorder),
                         shape: const StadiumBorder(),
@@ -507,36 +561,41 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         final qcReports = prodProv.poQcReports
                             .where((q) => q.poId == po.poId)
                             .toList();
-                        final safePo = po.poNumber
-                            .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+                        final safePo = po.poNumber.replaceAll(
+                          RegExp(r'[^a-zA-Z0-9_-]'),
+                          '_',
+                        );
 
                         await ExportOptionsDialog.show(
                           context,
                           title: 'Export PO #${po.poNumber} Production Report',
-                          subtitle:
-                              'Includes line items, supervisor assignments, QC reports, export/packing details, and all involved staff.',
+                          subtitle: 'Includes line items, supervisor assignments, QC reports, export/packing details, and all involved staff.',
                           baseFileName: 'CPMS-Production-PO-$safePo',
                           onGeneratePdf: () =>
                               DataExportService.generatePoProductionPdf(
-                            po: po,
-                            assignments: assignments,
-                            qcReports: qcReports,
-                            tenantUsers: deptProv.tenantUsers,
-                            departments: tenantProv.tenantDepartments,
-                            tenantName: tenantProv.activeTenant?.companyName,
-                          ),
+                                po: po,
+                                assignments: assignments,
+                                qcReports: qcReports,
+                                tenantUsers: deptProv.tenantUsers,
+                                departments: tenantProv.tenantDepartments,
+                                tenantName:
+                                    tenantProv.activeTenant?.companyName,
+                              ),
                           onGenerateCsv: () async =>
                               DataExportService.generatePoProductionCsvBytes(
-                            po: po,
-                            assignments: assignments,
-                            qcReports: qcReports,
-                            tenantUsers: deptProv.tenantUsers,
-                            departments: tenantProv.tenantDepartments,
-                          ),
+                                po: po,
+                                assignments: assignments,
+                                qcReports: qcReports,
+                                tenantUsers: deptProv.tenantUsers,
+                                departments: tenantProv.tenantDepartments,
+                              ),
                         );
                       },
-                      icon: const Icon(Icons.file_download_outlined,
-                          size: 14, color: AppTheme.ink),
+                      icon: const Icon(
+                        Icons.file_download_outlined,
+                        size: 14,
+                        color: AppTheme.ink,
+                      ),
                       label: const Text(
                         'Export',
                         style: TextStyle(
@@ -552,21 +611,28 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           backgroundColor: Colors.white,
-                          side: const BorderSide(color: AppTheme.workspaceBorder),
+                          side: const BorderSide(
+                            color: AppTheme.workspaceBorder,
+                          ),
                           shape: const StadiumBorder(),
                         ),
                         onPressed: () =>
                             ProductionStatusDialogs.showStatusChangeModal(
-                          context,
-                          po,
-                          onUpdated: () => context
-                              .read<PurchaseOrderProvider>()
-                              .loadPurchaseOrders(),
+                              context,
+                              po,
+                              onUpdated: () => context
+                                  .read<PurchaseOrderProvider>()
+                                  .loadPurchaseOrders(),
+                            ),
+                        icon: const Icon(
+                          Icons.sync_alt,
+                          size: 14,
+                          color: AppTheme.ink,
                         ),
-                        icon: const Icon(Icons.sync_alt,
-                            size: 14, color: AppTheme.ink),
                         label: const Text(
                           'Status',
                           style: TextStyle(
@@ -583,11 +649,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 // Customer Line
                 RichText(
                   text: TextSpan(
-                    style: const TextStyle(fontSize: 13, color: AppTheme.secondaryInk),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.secondaryInk,
+                    ),
                     children: [
                       const TextSpan(text: 'Customer: '),
                       TextSpan(
-                        text: po.customerName.isNotEmpty ? po.customerName : 'kdm',
+                        text: po.customerName.isNotEmpty
+                            ? po.customerName
+                            : 'kdm',
                         style: const TextStyle(
                           color: AppTheme.ink,
                           fontWeight: FontWeight.w700,
@@ -601,28 +672,44 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 // Dates Line with Countdown Pill
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today_outlined,
-                        size: 14, color: AppTheme.muted),
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 14,
+                      color: AppTheme.muted,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Ordered: ${_dateFormat.format(po.poDate)}',
                       style: const TextStyle(
-                          fontSize: 12.5, color: AppTheme.secondaryInk),
+                        fontSize: 12.5,
+                        color: AppTheme.secondaryInk,
+                      ),
                     ),
                     if (po.expectedShippingDate != null) ...[
                       const SizedBox(width: 8),
-                      const Text('•', style: TextStyle(color: AppTheme.strongBorder)),
+                      const Text(
+                        '•',
+                        style: TextStyle(color: AppTheme.strongBorder),
+                      ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.local_shipping_outlined,
-                          size: 14, color: AppTheme.muted),
+                      const Icon(
+                        Icons.local_shipping_outlined,
+                        size: 14,
+                        color: AppTheme.muted,
+                      ),
                       const SizedBox(width: 4),
                       RichText(
                         text: TextSpan(
-                          style: const TextStyle(fontSize: 12.5, color: AppTheme.secondaryInk),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppTheme.secondaryInk,
+                          ),
                           children: [
                             const TextSpan(text: 'Shipping: '),
                             TextSpan(
-                              text: _dateFormat.format(po.expectedShippingDate!),
+                              text: _dateFormat.format(
+                                po.expectedShippingDate!,
+                              ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.ink,
@@ -634,7 +721,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                       if (daysLeftStr != null) ...[
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: daysLeftBg,
                             borderRadius: BorderRadius.circular(4),
@@ -662,20 +752,20 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     value: isPacker
                         ? packingProgress
                         : isQc
-                            ? qcProgress
-                            : isExport
-                                ? shippingProgress
-                                : prodProgress,
+                        ? qcProgress
+                        : isExport
+                        ? shippingProgress
+                        : prodProgress,
                     minHeight: 4,
                     backgroundColor: AppTheme.softSurface,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       isPacker
                           ? AppTheme.ink
                           : isQc
-                              ? AppTheme.ink
-                              : isExport
-                                  ? AppTheme.ink
-                                  : AppTheme.successGreen,
+                          ? AppTheme.ink
+                          : isExport
+                          ? AppTheme.ink
+                          : AppTheme.successGreen,
                     ),
                   ),
                 ),
@@ -756,8 +846,11 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.format_list_bulleted,
-                          size: 16, color: AppTheme.secondaryInk),
+                      const Icon(
+                        Icons.format_list_bulleted,
+                        size: 16,
+                        color: AppTheme.secondaryInk,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         'LINE ITEMS (${visibleItems.length})',
@@ -787,15 +880,21 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 const minTableWidth = 640.0;
-                final needsHorizontalScroll = constraints.maxWidth < minTableWidth;
+                final needsHorizontalScroll =
+                    constraints.maxWidth < minTableWidth;
 
                 final tableContent = SizedBox(
-                  width: needsHorizontalScroll ? minTableWidth : constraints.maxWidth,
+                  width: needsHorizontalScroll
+                      ? minTableWidth
+                      : constraints.maxWidth,
                   child: Column(
                     children: [
                       // Table Column Header Bar
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
                         decoration: const BoxDecoration(
                           color: AppTheme.softSurface,
                           border: Border(
@@ -856,7 +955,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 ),
                               ),
                             ),
-                            if (canAssignTask || (!isSupervisor && !isPacker && !isQc && !isExport && (canDoQc || canUpdatePacking || canUpdateShipping))) ...[
+                            if (canAssignTask ||
+                                (!isSupervisor &&
+                                    !isPacker &&
+                                    !isQc &&
+                                    !isExport &&
+                                    (canDoQc ||
+                                        canUpdatePacking ||
+                                        canUpdateShipping))) ...[
                               const SizedBox(width: 14),
                               SizedBox(
                                 width: canAssignTask ? 164 : 40,
@@ -881,16 +987,23 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: visibleItems.length,
-                        separatorBuilder: (_, _) =>
-                            const Divider(height: 1, color: AppTheme.softSurface),
+                        separatorBuilder: (_, _) => const Divider(
+                          height: 1,
+                          color: AppTheme.softSurface,
+                        ),
                         itemBuilder: (context, idx) {
                           final item = visibleItems[idx];
                           final unitSubtitle = item.specification.isNotEmpty
                               ? item.specification
-                              : (item.unit.isNotEmpty ? item.unit.toUpperCase() : '454 GRAM');
+                              : (item.unit.isNotEmpty
+                                    ? item.unit.toUpperCase()
+                                    : '454 GRAM');
 
                           return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 16,
+                            ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
@@ -905,7 +1018,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       decoration: BoxDecoration(
                                         color: AppTheme.softSurface,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: AppTheme.workspaceBorder),
+                                        border: Border.all(
+                                          color: AppTheme.workspaceBorder,
+                                        ),
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
@@ -923,7 +1038,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 // Item Details & Badges
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         item.itemName,
@@ -943,635 +1059,1022 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       ),
                                       const SizedBox(height: 8),
 
-                            // Stage Badges Row / Supervisor Stepper View
-                            if (isSupervisor)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  // Status Badge: PRODUCED / IN PRODUCTION / PENDING
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: item.completedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : item.completedCartons > 0
-                                              ? const Color(0xFFFFFBEB)
-                                              : AppTheme.softSurface,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: item.completedCartons >= item.cartons
-                                            ? AppTheme.workspaceBorder
-                                            : item.completedCartons > 0
-                                                ? const Color(0xFFFDE68A)
-                                                : AppTheme.workspaceBorder,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          item.completedCartons >= item.cartons
-                                              ? Icons.check_circle
-                                              : Icons.handyman_outlined,
-                                          size: 13,
-                                          color: item.completedCartons >= item.cartons
-                                              ? AppTheme.successGreen
-                                              : item.completedCartons > 0
-                                                  ? const Color(0xFFD97706)
-                                                  : AppTheme.secondaryInk,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          item.completedCartons >= item.cartons
-                                              ? 'PRODUCED'
-                                              : item.completedCartons > 0
-                                                  ? 'IN PRODUCTION'
-                                                  : 'PENDING',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: item.completedCartons >= item.cartons
-                                                ? AppTheme.successGreen
-                                                : item.completedCartons > 0
-                                                    ? const Color(0xFFB45309)
-                                                    : AppTheme.secondaryInk,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Produced Stepper (+ and - buttons)
-                                  Container(
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppTheme.strongBorder),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(left: Radius.circular(5)),
-                                          onTap: item.completedCartons > 0
-                                              ? () => _updateProducedCount(po, item, item.completedCartons - 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '−',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.completedCartons > 0
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          onTap: () => _showEditProducedDialog(po, item),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                                            child: Text(
-                                              '${item.completedCartons} / ${item.cartons} ctns',
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
-                                          onTap: item.completedCartons < item.cartons
-                                              ? () => _updateProducedCount(po, item, item.completedCartons + 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '+',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.completedCartons < item.cartons
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else if (isPacker)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  // Status Badge: PACKED / IN PACKING / PENDING
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: item.packedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : item.packedCartons > 0
-                                              ? AppTheme.softSurface
-                                              : AppTheme.softSurface,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: item.packedCartons >= item.cartons
-                                            ? AppTheme.workspaceBorder
-                                            : item.packedCartons > 0
-                                                ? AppTheme.workspaceBorder
-                                                : AppTheme.workspaceBorder,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          item.packedCartons >= item.cartons
-                                              ? Icons.check_circle
-                                              : Icons.inventory_2_outlined,
-                                          size: 13,
-                                          color: item.packedCartons >= item.cartons
-                                              ? AppTheme.successGreen
-                                              : item.packedCartons > 0
-                                                  ? AppTheme.ink
-                                                  : AppTheme.secondaryInk,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          item.packedCartons >= item.cartons
-                                              ? 'PACKED'
-                                              : item.packedCartons > 0
-                                                  ? 'IN PACKING'
-                                                  : 'PENDING',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: item.packedCartons >= item.cartons
-                                                ? AppTheme.successGreen
-                                                : item.packedCartons > 0
-                                                    ? AppTheme.ink
-                                                    : AppTheme.secondaryInk,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Packed Stepper (+ and - buttons)
-                                  Container(
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppTheme.strongBorder),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(left: Radius.circular(5)),
-                                          onTap: item.packedCartons > 0
-                                              ? () => _updatePackedCount(po, item, item.packedCartons - 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '−',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.packedCartons > 0
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          onTap: () => _showEditPackedDialog(po, item),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                                            child: Text(
-                                              '${item.packedCartons} / ${item.cartons} ctns',
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
-                                          onTap: item.packedCartons < item.cartons
-                                              ? () => _updatePackedCount(po, item, item.packedCartons + 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '+',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.packedCartons < item.cartons
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else if (isQc)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  // QC Status Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: item.qcPassed ? AppTheme.softSurface : const Color(0xFFFFFBEB),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: item.qcPassed ? AppTheme.workspaceBorder : const Color(0xFFFDE68A),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          item.qcPassed ? Icons.check_circle : Icons.pending_actions_outlined,
-                                          size: 13,
-                                          color: item.qcPassed ? AppTheme.successGreen : const Color(0xFFD97706),
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          item.qcPassed ? 'QC: PASSED' : 'QC: PENDING',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: item.qcPassed ? AppTheme.successGreen : const Color(0xFFB45309),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Update QC Button
-                                  InkWell(
-                                    onTap: () => ProductionStatusDialogs.showQcInspectionDialog(
-                                      context,
-                                      po,
-                                      item,
-                                      onUpdated: () => context.read<PurchaseOrderProvider>().loadPurchaseOrders(),
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      height: 30,
-                                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                                      decoration: BoxDecoration(
-                                        color: item.qcPassed ? AppTheme.softSurface : AppTheme.ink,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: item.qcPassed ? AppTheme.strongBorder : AppTheme.ink,
-                                        ),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            item.qcPassed ? Icons.edit_outlined : Icons.verified_outlined,
-                                            size: 13,
-                                            color: item.qcPassed ? AppTheme.ink : Colors.white,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            item.qcPassed ? 'Edit QC' : 'Inspect & Approve',
-                                            style: TextStyle(
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: item.qcPassed ? AppTheme.ink : Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else if (isExport)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  // Export / Shipping Status Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: item.shippedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : item.shippedCartons > 0
-                                              ? AppTheme.softSurface
-                                              : AppTheme.softSurface,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: item.shippedCartons >= item.cartons
-                                            ? AppTheme.workspaceBorder
-                                            : item.shippedCartons > 0
-                                                ? AppTheme.workspaceBorder
-                                                : AppTheme.workspaceBorder,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          item.shippedCartons >= item.cartons
-                                              ? Icons.check_circle
-                                              : Icons.local_shipping_outlined,
-                                          size: 13,
-                                          color: item.shippedCartons >= item.cartons
-                                              ? AppTheme.successGreen
-                                              : item.shippedCartons > 0
-                                                  ? AppTheme.ink
-                                                  : AppTheme.secondaryInk,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          item.shippedCartons >= item.cartons
-                                              ? 'SHIPPED'
-                                              : item.shippedCartons > 0
-                                                  ? 'IN DISPATCH'
-                                                  : 'PENDING',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            color: item.shippedCartons >= item.cartons
-                                                ? AppTheme.successGreen
-                                                : item.shippedCartons > 0
-                                                    ? AppTheme.ink
-                                                    : AppTheme.secondaryInk,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Export Stepper (+ and - buttons)
-                                  Container(
-                                    height: 30,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppTheme.strongBorder),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(left: Radius.circular(5)),
-                                          onTap: item.shippedCartons > 0
-                                              ? () => _updateShippedCount(po, item, item.shippedCartons - 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '−',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.shippedCartons > 0
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          onTap: () => _showEditShippedDialog(po, item),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                                            child: Text(
-                                              '${item.shippedCartons} / ${item.cartons} ctns',
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppTheme.ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(height: 18, width: 1, color: AppTheme.workspaceBorder),
-                                        InkWell(
-                                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(5)),
-                                          onTap: item.shippedCartons < item.cartons
-                                              ? () => _updateShippedCount(po, item, item.shippedCartons + 1)
-                                              : null,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                                            child: Text(
-                                              '+',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w800,
-                                                color: item.shippedCartons < item.cartons
-                                                    ? AppTheme.ink
-                                                    : AppTheme.strongBorder,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    _buildStageBadge(
-                                      label: 'Produced: ${item.completedCartons}/${item.cartons}',
-                                      color: item.completedCartons >= item.cartons
-                                          ? AppTheme.successGreen
-                                          : const Color(0xFFB45309),
-                                      bgColor: item.completedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : const Color(0xFFFFFBEB),
-                                      borderColor: item.completedCartons >= item.cartons
-                                          ? AppTheme.workspaceBorder
-                                          : const Color(0xFFFDE68A),
-                                      icon: Icons.handyman_outlined,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _buildStageBadge(
-                                      label: 'QC: ${item.qcPassed ? 'PASSED' : 'PENDING'}',
-                                      color: item.qcPassed
-                                          ? AppTheme.ink
-                                          : AppTheme.secondaryInk,
-                                      bgColor: item.qcPassed
-                                          ? AppTheme.softSurface
-                                          : AppTheme.softSurface,
-                                      borderColor: item.qcPassed
-                                          ? AppTheme.strongBorder
-                                          : AppTheme.workspaceBorder,
-                                      icon: Icons.check_circle_outline,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _buildStageBadge(
-                                      label: 'Packed: ${item.packedCartons}/${item.cartons}',
-                                      color: item.packedCartons >= item.cartons
-                                          ? AppTheme.ink
-                                          : AppTheme.secondaryInk,
-                                      bgColor: item.packedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : AppTheme.softSurface,
-                                      borderColor: item.packedCartons >= item.cartons
-                                          ? AppTheme.workspaceBorder
-                                          : AppTheme.workspaceBorder,
-                                      icon: Icons.inventory_2_outlined,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _buildStageBadge(
-                                      label: 'Shipped: ${item.shippedCartons}/${item.cartons}',
-                                      color: item.shippedCartons >= item.cartons
-                                          ? AppTheme.ink
-                                          : AppTheme.secondaryInk,
-                                      bgColor: item.shippedCartons >= item.cartons
-                                          ? AppTheme.softSurface
-                                          : AppTheme.softSurface,
-                                      borderColor: item.shippedCartons >= item.cartons
-                                          ? AppTheme.workspaceBorder
-                                          : AppTheme.workspaceBorder,
-                                      icon: Icons.local_shipping_outlined,
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            // Assigned Supervisors Summary Row
-                            Builder(
-                              builder: (context) {
-                                if (context.watch<ProductionProvider>().isLoadingAllAssignments) return const CpmsSkeleton(width: 150);
-                                final itemAssignments = context
-                                    .watch<ProductionProvider>()
-                                    .assignmentsForItem(po.poId, item.itemId);
-                                if (itemAssignments.isEmpty) {
-                                  return const SizedBox.shrink();
-                                }
-                                final totalAssigned = itemAssignments.fold<int>(
-                                    0, (s, a) => s + a.assignedCartons);
-                                final rem = item.cartons - totalAssigned;
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Wrap(
-                                    spacing: 6,
-                                    runSpacing: 6,
-                                    children: [
-                                      ...itemAssignments.map((a) {
-                                        final name = a.supervisorName.isNotEmpty
-                                            ? a.supervisorName
-                                            : 'Supervisor';
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: AppTheme.softSurface,
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                            border: Border.all(
-                                                color: AppTheme.workspaceBorder),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Icon(
-                                                Icons.person_outline,
-                                                size: 12,
-                                                color: AppTheme.ink,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                '$name: ${a.completedCartons}/${a.assignedCartons} ctns${a.targetDate != null ? ' • ${_dateFormat.format(a.targetDate!)}' : ''}',
-                                                style: const TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppTheme.ink,
+                                      // Stage Badges Row / Supervisor Stepper View
+                                      if (isSupervisor)
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            // Status Badge: PRODUCED / IN PRODUCTION / PENDING
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    item.completedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : item.completedCartons > 0
+                                                    ? const Color(0xFFFFFBEB)
+                                                    : AppTheme.softSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color:
+                                                      item.completedCartons >=
+                                                          item.cartons
+                                                      ? AppTheme.workspaceBorder
+                                                      : item.completedCartons >
+                                                            0
+                                                      ? const Color(0xFFFDE68A)
+                                                      : AppTheme
+                                                            .workspaceBorder,
                                                 ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    item.completedCartons >=
+                                                            item.cartons
+                                                        ? Icons.check_circle
+                                                        : Icons
+                                                              .handyman_outlined,
+                                                    size: 13,
+                                                    color:
+                                                        item.completedCartons >=
+                                                            item.cartons
+                                                        ? AppTheme.successGreen
+                                                        : item.completedCartons >
+                                                              0
+                                                        ? const Color(
+                                                            0xFFD97706,
+                                                          )
+                                                        : AppTheme.secondaryInk,
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    item.completedCartons >=
+                                                            item.cartons
+                                                        ? 'PRODUCED'
+                                                        : item.completedCartons >
+                                                              0
+                                                        ? 'IN PRODUCTION'
+                                                        : 'PENDING',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          item.completedCartons >=
+                                                              item.cartons
+                                                          ? AppTheme
+                                                                .successGreen
+                                                          : item.completedCartons >
+                                                                0
+                                                          ? const Color(
+                                                              0xFFB45309,
+                                                            )
+                                                          : AppTheme
+                                                                .secondaryInk,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            // Produced Stepper (+ and - buttons)
+                                            Container(
+                                              height: 30,
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: AppTheme.strongBorder,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          left: Radius.circular(
+                                                            5,
+                                                          ),
+                                                        ),
+                                                    onTap:
+                                                        item.completedCartons >
+                                                            0
+                                                        ? () => _updateProducedCount(
+                                                            po,
+                                                            item,
+                                                            item.completedCartons -
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '−',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.completedCartons >
+                                                                  0
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    onTap: () =>
+                                                        _showEditProducedDialog(
+                                                          po,
+                                                          item,
+                                                        ),
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                          ),
+                                                      child: Text(
+                                                        '${item.completedCartons} / ${item.cartons} ctns',
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: AppTheme.ink,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          right:
+                                                              Radius.circular(
+                                                                5,
+                                                              ),
+                                                        ),
+                                                    onTap:
+                                                        item.completedCartons <
+                                                            item.cartons
+                                                        ? () => _updateProducedCount(
+                                                            po,
+                                                            item,
+                                                            item.completedCartons +
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '+',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.completedCartons <
+                                                                  item.cartons
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      else if (isPacker)
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            // Status Badge: PACKED / IN PACKING / PENDING
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    item.packedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : item.packedCartons > 0
+                                                    ? AppTheme.softSurface
+                                                    : AppTheme.softSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color:
+                                                      item.packedCartons >=
+                                                          item.cartons
+                                                      ? AppTheme.workspaceBorder
+                                                      : item.packedCartons > 0
+                                                      ? AppTheme.workspaceBorder
+                                                      : AppTheme
+                                                            .workspaceBorder,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    item.packedCartons >=
+                                                            item.cartons
+                                                        ? Icons.check_circle
+                                                        : Icons
+                                                              .inventory_2_outlined,
+                                                    size: 13,
+                                                    color:
+                                                        item.packedCartons >=
+                                                            item.cartons
+                                                        ? AppTheme.successGreen
+                                                        : item.packedCartons > 0
+                                                        ? AppTheme.ink
+                                                        : AppTheme.secondaryInk,
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    item.packedCartons >=
+                                                            item.cartons
+                                                        ? 'PACKED'
+                                                        : item.packedCartons > 0
+                                                        ? 'IN PACKING'
+                                                        : 'PENDING',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          item.packedCartons >=
+                                                              item.cartons
+                                                          ? AppTheme
+                                                                .successGreen
+                                                          : item.packedCartons >
+                                                                0
+                                                          ? AppTheme.ink
+                                                          : AppTheme
+                                                                .secondaryInk,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            // Packed Stepper (+ and - buttons)
+                                            Container(
+                                              height: 30,
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: AppTheme.strongBorder,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          left: Radius.circular(
+                                                            5,
+                                                          ),
+                                                        ),
+                                                    onTap:
+                                                        item.packedCartons > 0
+                                                        ? () => _updatePackedCount(
+                                                            po,
+                                                            item,
+                                                            item.packedCartons -
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '−',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.packedCartons >
+                                                                  0
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    onTap: () =>
+                                                        _showEditPackedDialog(
+                                                          po,
+                                                          item,
+                                                        ),
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                          ),
+                                                      child: Text(
+                                                        '${item.packedCartons} / ${item.cartons} ctns',
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: AppTheme.ink,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          right:
+                                                              Radius.circular(
+                                                                5,
+                                                              ),
+                                                        ),
+                                                    onTap:
+                                                        item.packedCartons <
+                                                            item.cartons
+                                                        ? () => _updatePackedCount(
+                                                            po,
+                                                            item,
+                                                            item.packedCartons +
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '+',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.packedCartons <
+                                                                  item.cartons
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      else if (isQc)
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            // QC Status Badge
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: item.qcPassed
+                                                    ? AppTheme.softSurface
+                                                    : const Color(0xFFFFFBEB),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: item.qcPassed
+                                                      ? AppTheme.workspaceBorder
+                                                      : const Color(0xFFFDE68A),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    item.qcPassed
+                                                        ? Icons.check_circle
+                                                        : Icons
+                                                              .pending_actions_outlined,
+                                                    size: 13,
+                                                    color: item.qcPassed
+                                                        ? AppTheme.successGreen
+                                                        : const Color(
+                                                            0xFFD97706,
+                                                          ),
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    item.qcPassed
+                                                        ? 'QC: PASSED'
+                                                        : 'QC: PENDING',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: item.qcPassed
+                                                          ? AppTheme
+                                                                .successGreen
+                                                          : const Color(
+                                                              0xFFB45309,
+                                                            ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            // Update QC Button
+                                            InkWell(
+                                              onTap: () =>
+                                                  ProductionStatusDialogs.showQcInspectionDialog(
+                                                    context,
+                                                    po,
+                                                    item,
+                                                    onUpdated: () => context
+                                                        .read<
+                                                          PurchaseOrderProvider
+                                                        >()
+                                                        .loadPurchaseOrders(),
+                                                  ),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              child: Container(
+                                                height: 30,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: item.qcPassed
+                                                      ? AppTheme.softSurface
+                                                      : AppTheme.ink,
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  border: Border.all(
+                                                    color: item.qcPassed
+                                                        ? AppTheme.strongBorder
+                                                        : AppTheme.ink,
+                                                  ),
+                                                ),
+                                                alignment: Alignment.center,
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      item.qcPassed
+                                                          ? Icons.edit_outlined
+                                                          : Icons
+                                                                .verified_outlined,
+                                                      size: 13,
+                                                      color: item.qcPassed
+                                                          ? AppTheme.ink
+                                                          : Colors.white,
+                                                    ),
+                                                    const SizedBox(width: 5),
+                                                    Text(
+                                                      item.qcPassed
+                                                          ? 'Edit QC'
+                                                          : 'Inspect & Approve',
+                                                      style: TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: item.qcPassed
+                                                            ? AppTheme.ink
+                                                            : Colors.white,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      else if (isExport)
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            // Export / Shipping Status Badge
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    item.shippedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : item.shippedCartons > 0
+                                                    ? AppTheme.softSurface
+                                                    : AppTheme.softSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color:
+                                                      item.shippedCartons >=
+                                                          item.cartons
+                                                      ? AppTheme.workspaceBorder
+                                                      : item.shippedCartons > 0
+                                                      ? AppTheme.workspaceBorder
+                                                      : AppTheme
+                                                            .workspaceBorder,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    item.shippedCartons >=
+                                                            item.cartons
+                                                        ? Icons.check_circle
+                                                        : Icons
+                                                              .local_shipping_outlined,
+                                                    size: 13,
+                                                    color:
+                                                        item.shippedCartons >=
+                                                            item.cartons
+                                                        ? AppTheme.successGreen
+                                                        : item.shippedCartons >
+                                                              0
+                                                        ? AppTheme.ink
+                                                        : AppTheme.secondaryInk,
+                                                  ),
+                                                  const SizedBox(width: 5),
+                                                  Text(
+                                                    item.shippedCartons >=
+                                                            item.cartons
+                                                        ? 'SHIPPED'
+                                                        : item.shippedCartons >
+                                                              0
+                                                        ? 'IN DISPATCH'
+                                                        : 'PENDING',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          item.shippedCartons >=
+                                                              item.cartons
+                                                          ? AppTheme
+                                                                .successGreen
+                                                          : item.shippedCartons >
+                                                                0
+                                                          ? AppTheme.ink
+                                                          : AppTheme
+                                                                .secondaryInk,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+
+                                            // Export Stepper (+ and - buttons)
+                                            Container(
+                                              height: 30,
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: AppTheme.strongBorder,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          left: Radius.circular(
+                                                            5,
+                                                          ),
+                                                        ),
+                                                    onTap:
+                                                        item.shippedCartons > 0
+                                                        ? () => _updateShippedCount(
+                                                            po,
+                                                            item,
+                                                            item.shippedCartons -
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '−',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.shippedCartons >
+                                                                  0
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    onTap: () =>
+                                                        _showEditShippedDialog(
+                                                          po,
+                                                          item,
+                                                        ),
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 8,
+                                                          ),
+                                                      child: Text(
+                                                        '${item.shippedCartons} / ${item.cartons} ctns',
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: AppTheme.ink,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Container(
+                                                    height: 18,
+                                                    width: 1,
+                                                    color: AppTheme
+                                                        .workspaceBorder,
+                                                  ),
+                                                  InkWell(
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          right:
+                                                              Radius.circular(
+                                                                5,
+                                                              ),
+                                                        ),
+                                                    onTap:
+                                                        item.shippedCartons <
+                                                            item.cartons
+                                                        ? () => _updateShippedCount(
+                                                            po,
+                                                            item,
+                                                            item.shippedCartons +
+                                                                1,
+                                                          )
+                                                        : null,
+                                                    child: Padding(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 9,
+                                                            vertical: 3,
+                                                          ),
+                                                      child: Text(
+                                                        '+',
+                                                        style: TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color:
+                                                              item.shippedCartons <
+                                                                  item.cartons
+                                                              ? AppTheme.ink
+                                                              : AppTheme
+                                                                    .strongBorder,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      else
+                                        SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: Row(
+                                            children: [
+                                              _buildStageBadge(
+                                                label:
+                                                    'Produced: ${item.completedCartons}/${item.cartons}',
+                                                color:
+                                                    item.completedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.successGreen
+                                                    : const Color(0xFFB45309),
+                                                bgColor:
+                                                    item.completedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : const Color(0xFFFFFBEB),
+                                                borderColor:
+                                                    item.completedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.workspaceBorder
+                                                    : const Color(0xFFFDE68A),
+                                                icon: Icons.handyman_outlined,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              _buildStageBadge(
+                                                label:
+                                                    'QC: ${item.qcPassed ? 'PASSED' : 'PENDING'}',
+                                                color: item.qcPassed
+                                                    ? AppTheme.ink
+                                                    : AppTheme.secondaryInk,
+                                                bgColor: item.qcPassed
+                                                    ? AppTheme.softSurface
+                                                    : AppTheme.softSurface,
+                                                borderColor: item.qcPassed
+                                                    ? AppTheme.strongBorder
+                                                    : AppTheme.workspaceBorder,
+                                                icon:
+                                                    Icons.check_circle_outline,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              _buildStageBadge(
+                                                label:
+                                                    'Packed: ${item.packedCartons}/${item.cartons}',
+                                                color:
+                                                    item.packedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.ink
+                                                    : AppTheme.secondaryInk,
+                                                bgColor:
+                                                    item.packedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : AppTheme.softSurface,
+                                                borderColor:
+                                                    item.packedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.workspaceBorder
+                                                    : AppTheme.workspaceBorder,
+                                                icon:
+                                                    Icons.inventory_2_outlined,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              _buildStageBadge(
+                                                label:
+                                                    'Shipped: ${item.shippedCartons}/${item.cartons}',
+                                                color:
+                                                    item.shippedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.ink
+                                                    : AppTheme.secondaryInk,
+                                                bgColor:
+                                                    item.shippedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.softSurface
+                                                    : AppTheme.softSurface,
+                                                borderColor:
+                                                    item.shippedCartons >=
+                                                        item.cartons
+                                                    ? AppTheme.workspaceBorder
+                                                    : AppTheme.workspaceBorder,
+                                                icon: Icons
+                                                    .local_shipping_outlined,
                                               ),
                                             ],
                                           ),
-                                        );
-                                      }),
-                                      if (rem > 0)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFFBEB),
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                            border: Border.all(
-                                                color: const Color(0xFFFDE68A)),
-                                          ),
-                                          child: Text(
-                                            'Unassigned: $rem ctns',
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFFB45309),
-                                            ),
-                                          ),
                                         ),
+
+                                      // Assigned Supervisors Summary Row
+                                      Builder(
+                                        builder: (context) {
+                                          if (context
+                                              .watch<ProductionProvider>()
+                                              .isLoadingAllAssignments)
+                                            return const CpmsSkeleton(
+                                              width: 150,
+                                            );
+                                          final itemAssignments = context
+                                              .watch<ProductionProvider>()
+                                              .assignmentsForItem(
+                                                po.poId,
+                                                item.itemId,
+                                              );
+                                          if (itemAssignments.isEmpty) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          final totalAssigned = itemAssignments
+                                              .fold<int>(
+                                                0,
+                                                (s, a) => s + a.assignedCartons,
+                                              );
+                                          final rem =
+                                              item.cartons - totalAssigned;
+                                          return Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 8,
+                                            ),
+                                            child: Wrap(
+                                              spacing: 6,
+                                              runSpacing: 6,
+                                              children: [
+                                                ...itemAssignments.map((a) {
+                                                  final name =
+                                                      a
+                                                          .supervisorName
+                                                          .isNotEmpty
+                                                      ? a.supervisorName
+                                                      : 'Supervisor';
+                                                  return Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          AppTheme.softSurface,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            5,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: AppTheme
+                                                            .workspaceBorder,
+                                                      ),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(
+                                                          Icons.person_outline,
+                                                          size: 12,
+                                                          color: AppTheme.ink,
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 4,
+                                                        ),
+                                                        Text(
+                                                          '$name: ${a.completedCartons}/${a.assignedCartons} ctns${a.targetDate != null ? ' • ${_dateFormat.format(a.targetDate!)}' : ''}',
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 11,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color: AppTheme
+                                                                    .ink,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                }),
+                                                if (rem > 0)
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 8,
+                                                          vertical: 4,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFFFFFBEB,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            5,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: const Color(
+                                                          0xFFFDE68A,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      'Unassigned: $rem ctns',
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                          0xFFB45309,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     ],
                                   ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                                ),
                                 const SizedBox(width: 14),
 
                                 // No of Pkt in 1 Carton Box Column
                                 SizedBox(
                                   width: 95,
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: AppTheme.softSurface,
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: AppTheme.workspaceBorder),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          border: Border.all(
+                                            color: AppTheme.workspaceBorder,
+                                          ),
                                         ),
                                         child: Text(
                                           '${item.packetPerCarton}',
@@ -1624,7 +2127,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                 ),
 
                                 // Actions (Assign Task + menu)
-                                if (canAssignTask || (!isSupervisor && !isPacker && !isQc && !isExport && (canDoQc || canUpdatePacking || canUpdateShipping))) ...[
+                                if (canAssignTask ||
+                                    (!isSupervisor &&
+                                        !isPacker &&
+                                        !isQc &&
+                                        !isExport &&
+                                        (canDoQc ||
+                                            canUpdatePacking ||
+                                            canUpdateShipping))) ...[
                                   const SizedBox(width: 14),
                                   SizedBox(
                                     width: canAssignTask ? 164 : 40,
@@ -1632,92 +2142,162 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
                                         if (canAssignTask)
-                                          Expanded(child: Builder(
-                                            builder: (context) {
-                                              final existing = context
-                                                  .watch<ProductionProvider>()
-                                                  .assignmentsForItem(
-                                                      po.poId, item.itemId);
-                                              final label = existing.isNotEmpty
-                                                  ? 'Manage'
-                                                  : 'Assign Task';
-                                              return OutlinedButton.icon(
-                                                onPressed: () =>
-                                                    ProductionStatusDialogs
-                                                        .showAssignSupervisorsDialog(
-                                                  context,
-                                                  po,
-                                                  item,
-                                                  onUpdated: () async {
-                                                    await context
-                                                        .read<
-                                                            PurchaseOrderProvider>()
-                                                        .loadPurchaseOrders();
-                                                    if (context.mounted) {
+                                          Expanded(
+                                            child: Builder(
+                                              builder: (context) {
+                                                final existing = context
+                                                    .watch<ProductionProvider>()
+                                                    .assignmentsForItem(
+                                                      po.poId,
+                                                      item.itemId,
+                                                    );
+                                                final label =
+                                                    existing.isNotEmpty
+                                                    ? 'Manage'
+                                                    : 'Assign Task';
+                                                return OutlinedButton.icon(
+                                                  onPressed: () => ProductionStatusDialogs.showAssignSupervisorsDialog(
+                                                    context,
+                                                    po,
+                                                    item,
+                                                    onUpdated: () async {
                                                       await context
                                                           .read<
-                                                              ProductionProvider>()
-                                                          .loadAllAssignments();
-                                                    }
-                                                  },
-                                                ),
-                                                icon: Icon(
-                                                  existing.isNotEmpty
-                                                      ? Icons.manage_accounts_outlined
-                                                      : Icons.person_add_alt_1_outlined,
-                                                  size: 14,
-                                                  color: AppTheme.ink,
-                                                ),
-                                                label: Text(
-                                                  label,
-                                                  style: const TextStyle(
-                                                    color: AppTheme.ink,
-                                                    fontWeight: FontWeight.w600,
-                                                    fontSize: 12,
+                                                            PurchaseOrderProvider
+                                                          >()
+                                                          .loadPurchaseOrders();
+                                                      if (context.mounted) {
+                                                        await context
+                                                            .read<
+                                                              ProductionProvider
+                                                            >()
+                                                            .loadAllAssignments();
+                                                      }
+                                                    },
                                                   ),
-                                                ),
-                                                style: OutlinedButton.styleFrom(
-                                                  side: const BorderSide(
-                                                      color: AppTheme.strongBorder),
-                                                  backgroundColor:
-                                                      AppTheme.softSurface,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 8),
-                                                  shape: const StadiumBorder(),
-                                                ),
-                                              );
-                                            },
-                                          )),
-                                        if (!isSupervisor && !isPacker && !isQc && !isExport && (canDoQc || canUpdatePacking || canUpdateShipping)) ...[
+                                                  icon: Icon(
+                                                    existing.isNotEmpty
+                                                        ? Icons
+                                                              .manage_accounts_outlined
+                                                        : Icons
+                                                              .person_add_alt_1_outlined,
+                                                    size: 14,
+                                                    color: AppTheme.ink,
+                                                  ),
+                                                  label: Text(
+                                                    label,
+                                                    style: const TextStyle(
+                                                      color: AppTheme.ink,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  style: OutlinedButton.styleFrom(
+                                                    side: const BorderSide(
+                                                      color:
+                                                          AppTheme.strongBorder,
+                                                    ),
+                                                    backgroundColor:
+                                                        AppTheme.softSurface,
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 8,
+                                                        ),
+                                                    shape:
+                                                        const StadiumBorder(),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        if (!isSupervisor &&
+                                            !isPacker &&
+                                            !isQc &&
+                                            !isExport &&
+                                            (canDoQc ||
+                                                canUpdatePacking ||
+                                                canUpdateShipping)) ...[
                                           const SizedBox(width: 4),
                                           PopupMenuButton<String>(
                                             padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                                            icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 32,
+                                            ),
+                                            icon: const Icon(
+                                              Icons.more_vert,
+                                              size: 18,
+                                              color: AppTheme.secondaryInk,
+                                            ),
                                             onSelected: (val) {
                                               if (val == 'qc') {
                                                 ProductionStatusDialogs.showQcInspectionDialog(
-                                                  context, po, item, onUpdated: () => context.read<PurchaseOrderProvider>().loadPurchaseOrders(),
+                                                  context,
+                                                  po,
+                                                  item,
+                                                  onUpdated: () => context
+                                                      .read<
+                                                        PurchaseOrderProvider
+                                                      >()
+                                                      .loadPurchaseOrders(),
                                                 );
                                               } else if (val == 'pack') {
                                                 ProductionStatusDialogs.showPackingDialog(
-                                                  context, po, item, onUpdated: () => context.read<PurchaseOrderProvider>().loadPurchaseOrders(),
+                                                  context,
+                                                  po,
+                                                  item,
+                                                  onUpdated: () => context
+                                                      .read<
+                                                        PurchaseOrderProvider
+                                                      >()
+                                                      .loadPurchaseOrders(),
                                                 );
                                               } else if (val == 'ship') {
                                                 ProductionStatusDialogs.showShippingDialog(
-                                                  context, po, item, onUpdated: () => context.read<PurchaseOrderProvider>().loadPurchaseOrders(),
+                                                  context,
+                                                  po,
+                                                  item,
+                                                  onUpdated: () => context
+                                                      .read<
+                                                        PurchaseOrderProvider
+                                                      >()
+                                                      .loadPurchaseOrders(),
                                                 );
                                               }
                                             },
                                             itemBuilder: (ctx) => [
                                               if (canDoQc)
-                                                const PopupMenuItem(value: 'qc', child: Text('QC Inspect', style: TextStyle(fontSize: 13))),
+                                                const PopupMenuItem(
+                                                  value: 'qc',
+                                                  child: Text(
+                                                    'QC Inspect',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
                                               if (canUpdatePacking)
-                                                const PopupMenuItem(value: 'pack', child: Text('Pack Line Item', style: TextStyle(fontSize: 13))),
+                                                const PopupMenuItem(
+                                                  value: 'pack',
+                                                  child: Text(
+                                                    'Pack Line Item',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
                                               if (canUpdateShipping)
-                                                const PopupMenuItem(value: 'ship', child: Text('Ship Line Item', style: TextStyle(fontSize: 13))),
+                                                const PopupMenuItem(
+                                                  value: 'ship',
+                                                  child: Text(
+                                                    'Ship Line Item',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                    ),
+                                                  ),
+                                                ),
                                             ],
                                           ),
                                         ],
@@ -1766,7 +2346,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(poProv.errorMessage ?? 'Failed to update produced cartons.'),
+          content: Text(
+            poProv.errorMessage ?? 'Failed to update produced cartons.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -1791,7 +2373,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons',
-              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.secondaryInk,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1800,8 +2385,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Produced Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
             ),
           ],
@@ -1809,7 +2399,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppTheme.secondaryInk),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1818,7 +2411,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               shape: const StadiumBorder(),
             ),
             onPressed: () {
-              final val = int.tryParse(controller.text.trim()) ?? item.completedCartons;
+              final val =
+                  int.tryParse(controller.text.trim()) ?? item.completedCartons;
               Navigator.pop(ctx);
               _updateProducedCount(po, item, val);
             },
@@ -1847,7 +2441,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(poProv.errorMessage ?? 'Failed to update packed cartons.'),
+          content: Text(
+            poProv.errorMessage ?? 'Failed to update packed cartons.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -1872,7 +2468,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons | Currently packed: ${item.packedCartons}',
-              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.secondaryInk,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1881,8 +2480,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Packed Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
             ),
           ],
@@ -1890,7 +2494,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppTheme.secondaryInk),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1899,7 +2506,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               shape: const StadiumBorder(),
             ),
             onPressed: () {
-              final val = int.tryParse(controller.text.trim()) ?? item.packedCartons;
+              final val =
+                  int.tryParse(controller.text.trim()) ?? item.packedCartons;
               Navigator.pop(ctx);
               _updatePackedCount(po, item, val);
             },
@@ -1923,13 +2531,17 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
       poId: po.poId,
       itemId: item.itemId,
       shippedCartons: clamped,
-      itemStatus: clamped >= item.cartons ? 'SHIPPED' : (clamped > 0 ? 'SHIPPING' : 'PENDING'),
+      itemStatus: clamped >= item.cartons
+          ? 'SHIPPED'
+          : (clamped > 0 ? 'SHIPPING' : 'PENDING'),
     );
 
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(poProv.errorMessage ?? 'Failed to update shipped cartons.'),
+          content: Text(
+            poProv.errorMessage ?? 'Failed to update shipped cartons.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -1954,7 +2566,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
           children: [
             Text(
               'Total required: ${item.cartons} cartons | Currently shipped: ${item.shippedCartons}',
-              style: const TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.secondaryInk,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1963,8 +2578,13 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Shipped Cartons',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
               ),
             ),
           ],
@@ -1972,7 +2592,10 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.secondaryInk)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppTheme.secondaryInk),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1981,7 +2604,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               shape: const StadiumBorder(),
             ),
             onPressed: () {
-              final val = int.tryParse(controller.text.trim()) ?? item.shippedCartons;
+              final val =
+                  int.tryParse(controller.text.trim()) ?? item.shippedCartons;
               Navigator.pop(ctx);
               _updateShippedCount(po, item, val);
             },

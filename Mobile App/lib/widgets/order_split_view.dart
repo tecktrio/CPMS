@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+import 'cpms_web_nav_actions.dart';
+
 class OrderSplitView extends StatelessWidget {
   const OrderSplitView({
     super.key,
@@ -29,8 +32,50 @@ class OrderSplitView extends StatelessWidget {
                   .clamp(280.0, 360.0)
                   .toDouble(),
               child: Material(
-                color: Theme.of(context).colorScheme.surface,
-                child: orders,
+                color: AppTheme.slackAubergine,
+                child: Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: AppTheme.sidebarDivider,
+                    iconTheme: const IconThemeData(color: Color(0xFFD8C5DB)),
+                    textTheme: Theme.of(context).textTheme.apply(
+                      bodyColor: Colors.white,
+                      displayColor: Colors.white,
+                    ),
+                    listTileTheme: const ListTileThemeData(
+                      shape: Border(
+                        bottom: BorderSide(color: AppTheme.sidebarDivider),
+                      ),
+                      iconColor: Color(0xFFD8C5DB),
+                      textColor: Colors.white,
+                      selectedColor: Colors.white,
+                      selectedTileColor: AppTheme.slackPurple,
+                      titleTextStyle: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      subtitleTextStyle: TextStyle(color: Color(0xFFD8C5DB)),
+                    ),
+                    outlinedButtonTheme: OutlinedButtonThemeData(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFFD8C5DB)),
+                      ),
+                    ),
+                    textButtonTheme: TextButtonThemeData(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                    popupMenuTheme: Theme.of(context).popupMenuTheme.copyWith(
+                      color: Colors.white,
+                      textStyle: const TextStyle(color: AppTheme.ink),
+                    ),
+                  ),
+                  child: DefaultTextStyle.merge(
+                    style: const TextStyle(color: Colors.white),
+                    child: orders,
+                  ),
+                ),
               ),
             ),
           if (sidebarVisible) const VerticalDivider(width: 1),
@@ -38,16 +83,21 @@ class OrderSplitView extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: detail ?? Center(child: Text(emptyMessage)),
+                  child: CpmsDetailPane(
+                    child: detail ?? Center(child: Text(emptyMessage)),
+                  ),
                 ),
-                if (onToggleSidebar != null)
+                if (onToggleSidebar != null && !sidebarVisible)
                   Positioned(
                     left: 8,
                     top: 8,
                     child: IconButton(
-                      tooltip: sidebarVisible ? 'Hide sidebar' : 'Show sidebar',
+                      style: IconButton.styleFrom(
+                        foregroundColor: AppTheme.ink,
+                      ),
+                      tooltip: 'Show sidebar',
                       onPressed: onToggleSidebar,
-                      icon: Icon(sidebarVisible ? Icons.menu_open : Icons.menu),
+                      icon: const Icon(Icons.menu),
                     ),
                   ),
               ],

@@ -1,9 +1,17 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_export_button.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
@@ -16,10 +24,7 @@ import 'create_store_room_screen.dart';
 import 'store_room_detail_screen.dart';
 
 class StoreRoomsListScreen extends StatefulWidget {
-  const StoreRoomsListScreen({
-    super.key,
-    this.embedded = false,
-  });
+  const StoreRoomsListScreen({super.key, this.embedded = false});
 
   final bool embedded;
   @override
@@ -34,24 +39,33 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
   List<StoreRoomModel> _matchingRooms(InventoryProvider inventory) {
     final query = _searchQuery.toLowerCase();
     return inventory.storeRooms.where((room) {
-      final matchesQuery = [room.roomName, room.roomCode, room.temperatureLabel ?? '']
-          .any((value) => value.toLowerCase().contains(query));
-      return matchesQuery && switch (_roomFilter) {
-        'occupied' => room.currentOccupancyUnits > 0,
-        'empty' => room.currentOccupancyUnits == 0,
-        _ => true,
-      };
+      final matchesQuery = [
+        room.roomName,
+        room.roomCode,
+        room.temperatureLabel ?? '',
+      ].any((value) => value.toLowerCase().contains(query));
+      return matchesQuery &&
+          switch (_roomFilter) {
+            'occupied' => room.currentOccupancyUnits > 0,
+            'empty' => room.currentOccupancyUnits == 0,
+            _ => true,
+          };
     }).toList();
   }
 
-  Widget _roomSearch() => CpmsSearchBar(
+  Widget _roomSearch({bool dark = false}) => CpmsSearchBar(
     controller: _searchController,
     hintText: 'Search store rooms',
+    dark: dark,
     accentColor: AppTheme.adminStorage,
     onChanged: (value) => setState(() => _searchQuery = value.trim()),
     filter: CpmsFilterMenu(
       label: 'Filter store rooms',
-      options: const {'all': 'All rooms', 'occupied': 'Occupied', 'empty': 'Empty'},
+      options: const {
+        'all': 'All rooms',
+        'occupied': 'Occupied',
+        'empty': 'Empty',
+      },
       value: _roomFilter,
       onChanged: (value) => setState(() => _roomFilter = value),
     ),
@@ -79,7 +93,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
   Widget build(BuildContext context) {
     final inventory = context.watch<InventoryProvider>();
     final tenant = context.watch<TenantProvider>();
-    final canCreate = tenant.isTenantAdmin ||
+    final canCreate =
+        tenant.isTenantAdmin ||
         tenant.hasPermission(AppPermissions.storeroomCreate);
 
     final screenWidth = MediaQuery.of(context).size.width;
@@ -118,44 +133,71 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: AppTheme.adminCanvas,
-        foregroundColor: AppTheme.adminInk,
+        backgroundColor: kIsWeb
+            ? const Color(0xFF4A154B)
+            : AppTheme.adminCanvas,
+        foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: widget.embedded
             ? null
             : IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
+                icon: kIsWeb
+                    ? const BackButtonIcon()
+                    : const Icon(
+                        Icons.arrow_back,
+                        color: AppTheme.adminInk,
+                        size: 24,
+                      ),
                 onPressed: () => Navigator.pop(context),
               ),
         titleSpacing: widget.embedded ? null : 0,
-        title: const CpmsPageTitle('Store Rooms', icon: Icons.warehouse_outlined, accent: AppTheme.adminStorage),
+        title: const CpmsPageTitle(
+          'Store Rooms',
+          icon: Icons.warehouse_outlined,
+          accent: AppTheme.adminStorage,
+        ),
         actions: [
           CpmsExportButton(
             title: 'Store Rooms',
-            headers: const ['Room', 'Code', 'Temperature', 'Capacity', 'Occupied units'],
+            headers: const [
+              'Room',
+              'Code',
+              'Temperature',
+              'Capacity',
+              'Occupied units',
+            ],
             rows: [
               for (final room in filteredRooms)
                 [
-                  room.roomName, room.roomCode, room.temperatureLabel ?? '',
-                  '${room.totalCapacityUnits}', '${room.currentOccupancyUnits}',
+                  room.roomName,
+                  room.roomCode,
+                  room.temperatureLabel ?? '',
+                  '${room.totalCapacityUnits}',
+                  '${room.currentOccupancyUnits}',
                 ],
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.black, size: 22),
+          CpmsToolbarAction(
+            label: 'Refresh',
+            icon: const Icon(
+              Icons.refresh,
+              color: kIsWeb ? Colors.white : Colors.black,
+              size: 22,
+            ),
             tooltip: 'Refresh',
             onPressed: () {
               inventory.loadStoreRooms();
               inventory.loadItems();
             },
           ),
-          if (!widget.embedded)
+          if (!CpmsWebNavActions.usesTopNav(context) && !widget.embedded)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: UserProfileAvatar(),
             ),
+          const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
@@ -175,292 +217,334 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
           }
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.pageMaxWidth,
+              ),
               child: Column(
-            children: [
-              if (canCreate)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 12, AppTheme.pageHorizontalPadding, 0),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: createRoom,
+                children: [
+                  if (canCreate)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppTheme.pageHorizontalPadding,
+                        12,
+                        AppTheme.pageHorizontalPadding,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: createRoom,
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pageHorizontalPadding,
+                      12,
+                      AppTheme.pageHorizontalPadding,
+                      0,
+                    ),
+                    child: _roomSearch(),
                   ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 12, AppTheme.pageHorizontalPadding, 0),
-                child: _roomSearch(),
-              ),
-              // Summary Metrics Row (Total Store Rooms, Active Rooms, Unique Items)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppTheme.pageHorizontalPadding,
-                  16,
-                  AppTheme.pageHorizontalPadding,
-                  4,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.workspaceBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'TOTAL ROOMS',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.muted,
-                                letterSpacing: 0.5,
+                  // Summary Metrics Row (Total Store Rooms, Active Rooms, Unique Items)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppTheme.pageHorizontalPadding,
+                      16,
+                      AppTheme.pageHorizontalPadding,
+                      4,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.workspaceBorder,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                  '${inventory.storeRooms.length}',
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black,
-                                    height: 1.0,
+                                const Text(
+                                  'TOTAL ROOMS',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.muted,
+                                    letterSpacing: 0.5,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.adminStorageTint,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                        color: AppTheme.softSurface),
-                                  ),
-                                  child: const Icon(
-                                    Icons.warehouse_outlined,
-                                    color: AppTheme.adminStorage,
-                                    size: 16,
-                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (inventory.isLoadingStoreRooms &&
+                                        inventory.storeRooms.isEmpty)
+                                      const CpmsSkeleton(width: 44, height: 26)
+                                    else
+                                      Text(
+                                        '${inventory.storeRooms.length}',
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          height: 1.0,
+                                        ),
+                                      ),
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.adminStorageTint,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: AppTheme.softSurface,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.warehouse_outlined,
+                                        color: AppTheme.adminStorage,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.workspaceBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'ACTIVE ROOMS',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.muted,
-                                letterSpacing: 0.5,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                  '${inventory.storeRooms.where((r) => r.isActive).length}',
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black,
-                                    height: 1.0,
-                                  ),
-                                ),
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.adminStorageTint,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                        color: AppTheme.softSurface),
-                                  ),
-                                  child: const Icon(
-                                    Icons.meeting_room_outlined,
-                                    color: AppTheme.adminStorage,
-                                    size: 16,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.workspaceBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'STORED ITEMS',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.muted,
-                                letterSpacing: 0.5,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                  '${inventory.storeRooms.expand((r) => r.items.map((it) => it.itemId)).where((id) => id.isNotEmpty).toSet().length}',
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black,
-                                    height: 1.0,
-                                  ),
-                                ),
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.adminStorageTint,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                        color: AppTheme.softSurface),
-                                  ),
-                                  child: const Icon(
-                                    Icons.inventory_2_outlined,
-                                    color: AppTheme.adminStorage,
-                                    size: 16,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: RefreshIndicator(
-            color: AppTheme.ink,
-            onRefresh: () async {
-              await Future.wait([inventory.loadStoreRooms(), inventory.loadItems()]);
-            },
-            child: inventory.isLoadingStoreRooms && inventory.storeRooms.isEmpty
-                ? const SkeletonRows()
-                : filteredRooms.isEmpty
-                    ? Center(
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.meeting_room_outlined,
-                                size: 64,
-                                color: Colors.grey.shade300,
-                              ),
-                              const SizedBox(height: 14),
-                              const Text(
-                                'No matching store rooms',
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Try a different search or filter.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppTheme.secondaryInk,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
                           ),
                         ),
-                      )
-                    : Column(
-                        children: [
-                          _buildDriveStoreRoomTableHeader(isWide: isWide),
-                          const Divider(
-                            height: 1,
-                            thickness: 1,
-                            color: AppTheme.workspaceBorder,
-                          ),
-                          Expanded(
-                            child: ListView.separated(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.only(bottom: 96),
-                              itemCount: filteredRooms.length + 1,
-                              separatorBuilder: (_, _) => const Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppTheme.softSurface,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.workspaceBorder,
                               ),
-                              itemBuilder: (context, index) {
-                                if (index == filteredRooms.length) {
-                                  return const AppFooter(topPadding: 16, bottomPadding: 24);
-                                }
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'ACTIVE ROOMS',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.muted,
+                                    letterSpacing: 0.5,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (inventory.isLoadingStoreRooms &&
+                                        inventory.storeRooms.isEmpty)
+                                      const CpmsSkeleton(width: 44, height: 26)
+                                    else
+                                      Text(
+                                        '${inventory.storeRooms.where((r) => r.isActive).length}',
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          height: 1.0,
+                                        ),
+                                      ),
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.adminStorageTint,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: AppTheme.softSurface,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.meeting_room_outlined,
+                                        color: AppTheme.adminStorage,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.workspaceBorder,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'STORED ITEMS',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.muted,
+                                    letterSpacing: 0.5,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (inventory.isLoadingStoreRooms &&
+                                        inventory.storeRooms.isEmpty)
+                                      const CpmsSkeleton(width: 44, height: 26)
+                                    else
+                                      Text(
+                                        '${inventory.storeRooms.expand((r) => r.items.map((it) => it.itemId)).where((id) => id.isNotEmpty).toSet().length}',
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          height: 1.0,
+                                        ),
+                                      ),
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.adminStorageTint,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: AppTheme.softSurface,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.inventory_2_outlined,
+                                        color: AppTheme.adminStorage,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppTheme.ink,
+                      onRefresh: () async {
+                        await Future.wait([
+                          inventory.loadStoreRooms(),
+                          inventory.loadItems(),
+                        ]);
+                      },
+                      child:
+                          inventory.isLoadingStoreRooms &&
+                              inventory.storeRooms.isEmpty
+                          ? const SkeletonRows()
+                          : filteredRooms.isEmpty
+                          ? Center(
+                              child: SingleChildScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.meeting_room_outlined,
+                                      size: 64,
+                                      color: Colors.grey.shade300,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    const Text(
+                                      'No matching store rooms',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                      'Try a different search or filter.',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppTheme.secondaryInk,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                _buildDriveStoreRoomTableHeader(isWide: isWide),
+                                const Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: AppTheme.workspaceBorder,
+                                ),
+                                Expanded(
+                                  child: ListView.separated(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    padding: const EdgeInsets.only(bottom: 96),
+                                    itemCount: filteredRooms.length + 1,
+                                    separatorBuilder: (_, _) => const Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppTheme.softSurface,
+                                    ),
+                                    itemBuilder: (context, index) {
+                                      if (index == filteredRooms.length) {
+                                        return const AppFooter(
+                                          topPadding: 16,
+                                          bottomPadding: 24,
+                                        );
+                                      }
 
-                                return _buildDriveRowStoreRoom(
-                                  context,
-                                  filteredRooms[index],
-                                  itemsById: itemsById,
-                                  isWide: isWide,
-                                );
-                              },
+                                      return _buildDriveRowStoreRoom(
+                                        context,
+                                        filteredRooms[index],
+                                        itemsById: itemsById,
+                                        isWide: isWide,
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
+          );
         },
       ),
     );
@@ -474,6 +558,9 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     Map<String, ItemModel> itemsById,
   ) {
     final filteredRooms = _matchingRooms(inventory);
+    if (_selectedRoomId == null && filteredRooms.isNotEmpty) {
+      _selectedRoomId = filteredRooms.first.storeRoomId;
+    }
     final selectedRoom = inventory.storeRooms
         .where((r) => r.storeRoomId == _selectedRoomId)
         .firstOrNull;
@@ -489,11 +576,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _roomSearch(),
-                if (canCreate) ...[
-                  const SizedBox(height: 8),
-                  createRoom,
-                ],
+                _roomSearch(dark: true),
+                if (canCreate) ...[const SizedBox(height: 8), createRoom],
               ],
             ),
           ),
@@ -504,7 +588,10 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                 : RefreshIndicator(
                     color: accent,
                     onRefresh: () async {
-                      await Future.wait([inventory.loadStoreRooms(), inventory.loadItems()]);
+                      await Future.wait([
+                        inventory.loadStoreRooms(),
+                        inventory.loadItems(),
+                      ]);
                     },
                     child: filteredRooms.isEmpty
                         ? ListView(
@@ -525,20 +612,15 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                               final room = filteredRooms[index];
                               final selected =
                                   room.storeRoomId == selectedRoom?.storeRoomId;
-                              final previewText = _formatContentPreviewText(
-                                room,
-                                itemsById,
-                                maxItems: 2,
-                              );
                               return ListTile(
-                                isThreeLine: true,
                                 selected: selected,
-                                selectedColor: accent,
-                                selectedTileColor:
-                                    accent.withValues(alpha: 0.10),
+                                selectedColor: Colors.white,
+                                selectedTileColor: Colors.white.withValues(
+                                  alpha: 0.08,
+                                ),
                                 leading: Icon(
                                   Icons.folder_outlined,
-                                  color: selected ? accent : null,
+                                  color: const Color(0xFFD8C5DB),
                                 ),
                                 title: Text(
                                   room.roomName,
@@ -546,12 +628,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
+                                    color: Colors.white,
                                   ),
-                                ),
-                                subtitle: Text(
-                                  '${room.temperatureLabel ?? 'Standard'} · ${room.divisions.length} divisions · ${room.items.length} items\n$previewText',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 onTap: () => setState(() {
                                   _creatingRoom = false;
@@ -585,10 +663,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
 
   Widget _buildDriveStoreRoomTableHeader({required bool isWide}) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isWide ? 20 : 12,
-        vertical: 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12, vertical: 10),
       color: AppTheme.softSurface,
       child: Row(
         children: [
@@ -607,7 +682,11 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_downward, size: 13, color: AppTheme.secondaryInk),
+                Icon(
+                  Icons.arrow_downward,
+                  size: 13,
+                  color: AppTheme.secondaryInk,
+                ),
               ],
             ),
           ),
@@ -721,10 +800,13 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       }
       return 'Empty folder';
     }
-    final shown = entries.take(maxItems).map((e) {
-      final unitSuffix = e.unit.isNotEmpty ? ' ${e.unit}' : '';
-      return '${e.label} (${_formatQty(e.quantity)}$unitSuffix)';
-    }).join(', ');
+    final shown = entries
+        .take(maxItems)
+        .map((e) {
+          final unitSuffix = e.unit.isNotEmpty ? ' ${e.unit}' : '';
+          return '${e.label} (${_formatQty(e.quantity)}$unitSuffix)';
+        })
+        .join(', ');
     final remaining = entries.length - maxItems;
     return remaining > 0 ? '$shown +$remaining more' : shown;
   }
@@ -800,8 +882,11 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
     required Map<String, ItemModel> itemsById,
     required bool isWide,
   }) {
-    final uniqueItemCount =
-        room.items.map((it) => it.itemId).where((id) => id.isNotEmpty).toSet().length;
+    final uniqueItemCount = room.items
+        .map((it) => it.itemId)
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .length;
 
     return Material(
       color: Colors.transparent,
@@ -895,7 +980,11 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.person, size: 13, color: Colors.white),
+                        child: const Icon(
+                          Icons.person,
+                          size: 13,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       const Text(
@@ -930,7 +1019,9 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: room.isActive
                               ? AppTheme.softSurface
@@ -978,7 +1069,11 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
               SizedBox(
                 width: 36,
                 child: IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    size: 18,
+                    color: AppTheme.secondaryInk,
+                  ),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -998,5 +1093,4 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
       ),
     );
   }
-
 }

@@ -1,3 +1,6 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -88,51 +91,60 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
         inProgressCount++;
       }
     }
-    final overallRatio =
-        qcDailyForms.isEmpty ? 0.0 : completedCount / qcDailyForms.length;
+    final overallRatio = qcDailyForms.isEmpty
+        ? 0.0
+        : completedCount / qcDailyForms.length;
 
     return Scaffold(
       backgroundColor: AppTheme.workspaceCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
         title: const CpmsPageTitle(
           "Today's QC Forms",
           icon: Icons.edit_note_rounded,
         ),
         actions: [
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Export',
             tooltip: 'Export Summary',
-            onPressed: provider.isLoadingDay ? null : () {
-              ExportOptionsDialog.show(
-                context,
-                title: "Today's QC Forms",
-                subtitle: _dateKey,
-                baseFileName: 'qc_daily_forms_$_dateKey',
-                onGeneratePdf: () =>
-                    QcDailyReportExportService.generateDailySummaryPdf(
-                  dateLabel: _dateKey,
-                  forms: filteredForms,
-                  recordsByFormId: provider.recordsByFormId,
-                ),
-                onGenerateCsv: () =>
-                    QcDailyReportExportService.generateDailySummaryCsv(
-                  dateLabel: _dateKey,
-                  forms: filteredForms,
-                  recordsByFormId: provider.recordsByFormId,
-                ),
-              );
-            },
+            onPressed: provider.isLoadingDay
+                ? null
+                : () {
+                    ExportOptionsDialog.show(
+                      context,
+                      title: "Today's QC Forms",
+                      subtitle: _dateKey,
+                      baseFileName: 'qc_daily_forms_$_dateKey',
+                      onGeneratePdf: () =>
+                          QcDailyReportExportService.generateDailySummaryPdf(
+                            dateLabel: _dateKey,
+                            forms: filteredForms,
+                            recordsByFormId: provider.recordsByFormId,
+                          ),
+                      onGenerateCsv: () =>
+                          QcDailyReportExportService.generateDailySummaryCsv(
+                            dateLabel: _dateKey,
+                            forms: filteredForms,
+                            recordsByFormId: provider.recordsByFormId,
+                          ),
+                    );
+                  },
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.ink,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
             ),
           ),
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Refresh',
             tooltip: 'Refresh',
             onPressed: () => provider.loadDailyReports(_dateKey),
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.ink),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
+            ),
           ),
+          const CpmsWebNavActions(),
         ],
       ),
       body: ColoredBox(
@@ -142,10 +154,17 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
           onRefresh: () => provider.loadDailyReports(_dateKey),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.pageMaxWidth,
+              ),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
+                padding: const EdgeInsets.fromLTRB(
+                  AppTheme.pageHorizontalPadding,
+                  10,
+                  AppTheme.pageHorizontalPadding,
+                  20,
+                ),
                 children: [
                   _buildDateHeader(),
                   const SizedBox(height: 8),
@@ -171,8 +190,9 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                             visualDensity: VisualDensity.compact,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
-                            labelPadding:
-                                const EdgeInsets.symmetric(horizontal: 4),
+                            labelPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                            ),
                             label: Text(cat),
                             selected: _selectedCategory == cat,
                             selectedColor: AppTheme.ink,
@@ -198,28 +218,28 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                    for (final (index, form) in filteredForms.indexed) ...[
-                      _TodayFormCard(
-                        index: index + 1,
-                        form: form,
-                        record: provider.recordFor(form.id),
-                        onTap: () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => QcDailyFormScreen(
-                                form: form,
-                                reportDate: _dateKey,
-                              ),
+                  for (final (index, form) in filteredForms.indexed) ...[
+                    _TodayFormCard(
+                      index: index + 1,
+                      form: form,
+                      record: provider.recordFor(form.id),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => QcDailyFormScreen(
+                              form: form,
+                              reportDate: _dateKey,
                             ),
-                          );
-                          if (mounted) {
-                            provider.loadDailyReports(_dateKey);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 6),
-                    ],
+                          ),
+                        );
+                        if (mounted) {
+                          provider.loadDailyReports(_dateKey);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                 ],
               ),
             ),
@@ -341,39 +361,47 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                         color: AppTheme.ink,
                       ),
                     ),
-                    if (loading) const CpmsSkeleton() else Text(
-                      '$completedCount of $totalForms forms completed'
-                      '${inProgressCount > 0 ? ' · $inProgressCount in progress' : ''}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.secondaryInk,
-                        fontWeight: FontWeight.w600,
+                    if (loading)
+                      const CpmsSkeleton()
+                    else
+                      Text(
+                        '$completedCount of $totalForms forms completed'
+                        '${inProgressCount > 0 ? ' · $inProgressCount in progress' : ''}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.secondaryInk,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
-              if (loading) const CpmsSkeleton(width: 32) else Text(
-                '$percent%',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: AppTheme.ink,
+              if (loading)
+                const CpmsSkeleton(width: 32)
+              else
+                Text(
+                  '$percent%',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    color: AppTheme.ink,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 8),
-          if (loading) const CpmsSkeleton(height: 5) else ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: ratio.clamp(0.0, 1.0),
-              minHeight: 5,
-              backgroundColor: AppTheme.workspaceBorder,
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppTheme.ink),
+          if (loading)
+            const CpmsSkeleton(height: 5)
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: ratio.clamp(0.0, 1.0),
+                minHeight: 5,
+                backgroundColor: AppTheme.workspaceBorder,
+                valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.ink),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -397,15 +425,15 @@ class _TodayFormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final loading = context.watch<QcDailyReportProvider>().isLoadingDay;
     final defaultTotals = form.calculateProgress(const {});
-    final totalFields =
-        (record != null && record!.totalFields > 0)
-            ? record!.totalFields
-            : defaultTotals.total;
+    final totalFields = (record != null && record!.totalFields > 0)
+        ? record!.totalFields
+        : defaultTotals.total;
     final completedFields = record?.completedFields ?? 0;
     final status = record?.status ?? 'NOT_STARTED';
     final percent = record?.progressPercent ?? 0;
-    final ratio =
-        totalFields > 0 ? (completedFields / totalFields).clamp(0.0, 1.0) : 0.0;
+    final ratio = totalFields > 0
+        ? (completedFields / totalFields).clamp(0.0, 1.0)
+        : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
       'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
@@ -414,11 +442,7 @@ class _TodayFormCard extends StatelessWidget {
         const Color(0xFFD97706),
         const Color(0xFFFFFBEB),
       ),
-      _ => (
-        'Not Started',
-        AppTheme.secondaryInk,
-        AppTheme.softSurface,
-      ),
+      _ => ('Not Started', AppTheme.secondaryInk, AppTheme.softSurface),
     };
 
     return Material(
@@ -431,9 +455,7 @@ class _TodayFormCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppTheme.workspaceBorder,
-            ),
+            border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,63 +512,69 @@ class _TodayFormCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  if (loading) const CpmsSkeleton(width: 66) else Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
+                  if (loading)
+                    const CpmsSkeleton(width: 66)
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(12),
+                ],
+              ),
+              const SizedBox(height: 7),
+              if (loading)
+                const CpmsSkeleton(height: 8)
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: status == 'COMPLETED' ? 1.0 : ratio,
+                          minHeight: 4,
+                          backgroundColor: AppTheme.workspaceBorder,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            status == 'COMPLETED'
+                                ? AppTheme.ink
+                                : status == 'IN_PROGRESS'
+                                ? const Color(0xFFD97706)
+                                : AppTheme.muted,
+                          ),
+                        ),
+                      ),
                     ),
-                    child: Text(
-                      statusLabel,
+                    const SizedBox(width: 8),
+                    Text(
+                      '$completedFields/$totalFields ($percent%)',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: statusColor,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              if (loading) const CpmsSkeleton(height: 8) else Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: status == 'COMPLETED' ? 1.0 : ratio,
-                        minHeight: 4,
-                        backgroundColor: AppTheme.workspaceBorder,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          status == 'COMPLETED'
-                              ? AppTheme.ink
-                              : status == 'IN_PROGRESS'
-                                  ? const Color(0xFFD97706)
-                                  : AppTheme.muted,
-                        ),
-                      ),
+                    const SizedBox(width: 2),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: AppTheme.muted,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$completedFields/$totalFields ($percent%)',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: statusColor,
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 16,
-                    color: AppTheme.muted,
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),

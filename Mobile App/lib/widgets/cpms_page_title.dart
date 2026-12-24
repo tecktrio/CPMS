@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
+import 'cpms_web_nav_actions.dart';
 
 class CpmsPageTitle extends StatelessWidget {
   const CpmsPageTitle(this.title, {super.key, required this.icon, this.accent});
@@ -11,20 +13,23 @@ class CpmsPageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final darkHeader = kIsWeb || CpmsWebNavActions.usesTopNav(context);
     final color = accent ?? Theme.of(context).colorScheme.primary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: AppTheme.softSurface,
-            borderRadius: BorderRadius.circular(12),
+        if (!darkHeader) ...[
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppTheme.softSurface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 18, color: color),
           ),
-          child: Icon(icon, size: 18, color: color),
-        ),
-        const SizedBox(width: 10),
+          const SizedBox(width: 10),
+        ],
         Flexible(
           child: Text(
             title,
@@ -34,7 +39,7 @@ class CpmsPageTitle extends StatelessWidget {
               fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
-              color: AppTheme.ink,
+              color: darkHeader ? Colors.white : AppTheme.ink,
             ),
           ),
         ),

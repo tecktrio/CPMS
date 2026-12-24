@@ -3,10 +3,14 @@ import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/cpms_form_page.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../providers/purchase_order_provider.dart';
 
 class ManageCustomersModal extends StatefulWidget {
@@ -62,8 +66,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
     final isEditing = customer != null;
     final nameCtrl = TextEditingController(text: customer?.customerName ?? '');
     final addrCtrl = TextEditingController(text: customer?.address ?? '');
-    final contactCtrl =
-        TextEditingController(text: customer?.contactDetails ?? '');
+    final contactCtrl = TextEditingController(
+      text: customer?.contactDetails ?? '',
+    );
     final formKey = GlobalKey<FormState>();
 
     await openCpmsPage(
@@ -101,8 +106,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                         fillColor: AppTheme.softSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide:
-                              const BorderSide(color: AppTheme.workspaceBorder),
+                          borderSide: const BorderSide(
+                            color: AppTheme.workspaceBorder,
+                          ),
                         ),
                       ),
                       validator: (v) => v == null || v.trim().isEmpty
@@ -128,8 +134,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                         fillColor: AppTheme.softSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide:
-                              const BorderSide(color: AppTheme.workspaceBorder),
+                          borderSide: const BorderSide(
+                            color: AppTheme.workspaceBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -151,8 +158,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                         fillColor: AppTheme.softSurface,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
-                          borderSide:
-                              const BorderSide(color: AppTheme.workspaceBorder),
+                          borderSide: const BorderSide(
+                            color: AppTheme.workspaceBorder,
+                          ),
                         ),
                       ),
                     ),
@@ -163,8 +171,10 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
             actions: [
               TextButton(
                 onPressed: saving ? null : () => Navigator.pop(ctx),
-                child: const Text('Cancel',
-                    style: TextStyle(color: AppTheme.secondaryInk)),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: AppTheme.secondaryInk),
+                ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -203,9 +213,11 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           if (ctx.mounted) Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(isEditing
-                                  ? 'Updated customer "${result.customerName}"'
-                                  : 'Added customer "${result.customerName}"'),
+                              content: Text(
+                                isEditing
+                                    ? 'Updated customer "${result.customerName}"'
+                                    : 'Added customer "${result.customerName}"',
+                              ),
                               backgroundColor: AppTheme.ink,
                             ),
                           );
@@ -213,8 +225,10 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           setDlgState(() => saving = false);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(poProv.errorMessage ??
-                                  'Failed to save customer'),
+                              content: Text(
+                                poProv.errorMessage ??
+                                    'Failed to save customer',
+                              ),
                               backgroundColor: const Color(0xFFDC2626),
                             ),
                           );
@@ -224,11 +238,12 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(isEditing ? 'Update Customer' : 'Save Customer',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    : Text(
+                        isEditing ? 'Update Customer' : 'Save Customer',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
               ),
             ],
           ),
@@ -252,8 +267,10 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppTheme.secondaryInk)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppTheme.secondaryInk),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -262,8 +279,10 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
               shape: const StadiumBorder(),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete',
-                style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Delete',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -289,8 +308,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(poProv.errorMessage ?? 'Failed to delete customer'),
+          content: Text(poProv.errorMessage ?? 'Failed to delete customer'),
           backgroundColor: const Color(0xFFDC2626),
         ),
       );
@@ -306,7 +324,8 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
       return [
         if (_searchField == 'all' || _searchField == 'name') c.customerName,
         if (_searchField == 'all' || _searchField == 'address') c.address,
-        if (_searchField == 'all' || _searchField == 'contact') c.contactDetails,
+        if (_searchField == 'all' || _searchField == 'contact')
+          c.contactDetails,
       ].any((value) => value.toLowerCase().contains(q));
     }).toList();
 
@@ -337,7 +356,11 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
             headers: const ['Customer', 'Address', 'Contact'],
             rows: [
               for (final customer in filtered)
-                [customer.customerName, customer.address, customer.contactDetails],
+                [
+                  customer.customerName,
+                  customer.address,
+                  customer.contactDetails,
+                ],
             ],
           ),
           Padding(
@@ -345,14 +368,18 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
             child: ElevatedButton.icon(
               onPressed: _isBusy ? null : () => _showCreateOrEditDialog(),
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add New',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+              label: const Text(
+                'Add New',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.ink,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 shape: const StadiumBorder(),
               ),
             ),
@@ -370,35 +397,44 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
             children: [
               const SizedBox(height: 14),
               // Search bar
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: CpmsSearchBar(
-              controller: _searchCtrl,
-              hintText: 'Search customers',
-              onChanged: (value) => setState(() => _searchQuery = value.trim()),
-              filter: CpmsFilterMenu(
-                label: 'Filter customer search',
-                options: const {'all': 'All fields', 'name': 'Name', 'address': 'Address', 'contact': 'Contact'},
-                value: _searchField,
-                onChanged: (value) => setState(() => _searchField = value),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: CpmsSearchBar(
+                  controller: _searchCtrl,
+                  hintText: 'Search customers',
+                  onChanged: (value) =>
+                      setState(() => _searchQuery = value.trim()),
+                  filter: CpmsFilterMenu(
+                    label: 'Filter customer search',
+                    options: const {
+                      'all': 'All fields',
+                      'name': 'Name',
+                      'address': 'Address',
+                      'contact': 'Contact',
+                    },
+                    value: _searchField,
+                    onChanged: (value) => setState(() => _searchField = value),
+                  ),
+                ),
               ),
-            ),
-          ),
 
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: AppTheme.softSurface),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: AppTheme.softSurface),
 
-          // Customers list
-          Expanded(
-            child: context.watch<PurchaseOrderProvider>().isLoadingCustomers
-                ? const SkeletonRows()
-                : filtered.isEmpty
+              // Customers list
+              Expanded(
+                child: context.watch<PurchaseOrderProvider>().isLoadingCustomers
+                    ? const SkeletonRows()
+                    : filtered.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.people_outline,
-                                size: 42, color: AppTheme.strongBorder),
+                            const Icon(
+                              Icons.people_outline,
+                              size: 42,
+                              color: AppTheme.strongBorder,
+                            ),
                             const SizedBox(height: 10),
                             const Text(
                               'No customers found',
@@ -430,7 +466,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           final isSelected =
                               widget.selectedCustomerId == c.customerId;
                           return Material(
-                            color: isSelected ? AppTheme.softSurface : Colors.white,
+                            color: isSelected
+                                ? AppTheme.softSurface
+                                : Colors.white,
                             clipBehavior: Clip.antiAlias,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -442,7 +480,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                             ),
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 6),
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
                               onTap: () {
                                 widget.onCustomerSelected?.call(c);
                                 Navigator.pop(context);
@@ -471,7 +511,8 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                   color: Colors.black,
                                 ),
                               ),
-                              subtitle: (c.address.isNotEmpty ||
+                              subtitle:
+                                  (c.address.isNotEmpty ||
                                       c.contactDetails.isNotEmpty)
                                   ? Text(
                                       [
@@ -491,15 +532,21 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined,
-                                        size: 19, color: AppTheme.ink),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 19,
+                                      color: AppTheme.ink,
+                                    ),
                                     tooltip: 'Edit Customer',
                                     onPressed: () =>
                                         _showCreateOrEditDialog(customer: c),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline,
-                                        size: 19, color: Color(0xFFDC2626)),
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 19,
+                                      color: Color(0xFFDC2626),
+                                    ),
                                     tooltip: 'Delete Customer',
                                     onPressed: () => _confirmDelete(c),
                                   ),
@@ -509,12 +556,11 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           );
                         },
                       ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  ),
-);
+    );
   }
 }
-

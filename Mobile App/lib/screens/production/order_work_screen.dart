@@ -1,7 +1,12 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../core/theme/app_theme.dart';
 import '../purchase_orders/carton_breakdown_table.dart';
+
 import 'dart:async';
 
 import '../../widgets/cpms_page_route.dart';
@@ -49,7 +54,8 @@ int _productionTarget(WorkRecord item) =>
     (item['production_cartons'] as num?)?.toInt() ?? _count(item, 'cartons');
 
 int _productionPacketTarget(WorkRecord item) =>
-    (item['production_packets'] as num?)?.toInt() ?? _count(item, 'total_packets');
+    (item['production_packets'] as num?)?.toInt() ??
+    _count(item, 'total_packets');
 
 String workDate(Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
@@ -478,11 +484,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               assignmentId: workText(assignment, 'assignment_id'),
               remainingPackets: (assigned - completed).clamp(0, assigned),
               markDone: markDone,
-              surplusPackets: surplus > 0 || initialSurplus > 0 ? surplus : null,
-              surplusStoreRoomId:
-                  markDone && surplus > 0 ? surplusStoreRoomId : null,
-              expectedAssignedPackets:
-                  surplus > 0 || initialSurplus > 0 ? assigned : null,
+              surplusPackets: surplus > 0 || initialSurplus > 0
+                  ? surplus
+                  : null,
+              surplusStoreRoomId: markDone && surplus > 0
+                  ? surplusStoreRoomId
+                  : null,
+              expectedAssignedPackets: surplus > 0 || initialSurplus > 0
+                  ? assigned
+                  : null,
             );
             if (saved && mounted) await _refresh();
             if (!pageContext.mounted) return;
@@ -514,10 +524,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     children: [
                       Text(
                         workText(order, 'po_number'),
-                        style: theme.textTheme.labelLarge?.copyWith(color: accent),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: accent,
+                        ),
                       ),
                       const SizedBox(height: 4),
-                      Text(workText(item, 'item_name'), style: theme.textTheme.headlineSmall),
+                      Text(
+                        workText(item, 'item_name'),
+                        style: theme.textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: 20),
                       _SupervisorPacketProgress(
                         assigned: assigned,
@@ -527,7 +542,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       const SizedBox(height: 20),
                       const Divider(height: 1),
                       const SizedBox(height: 20),
-                      Text('Completed packets', style: theme.textTheme.titleSmall),
+                      Text(
+                        'Completed packets',
+                        style: theme.textTheme.titleSmall,
+                      ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -545,9 +563,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                               controller: field,
                               enabled: !saving && !done,
                               keyboardType: TextInputType.number,
-                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
                               decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(AppTheme.inputRadius),
+                                  ),
+                                ),
                                 isDense: true,
                               ),
                               textAlign: TextAlign.center,
@@ -556,8 +580,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                   update(() {});
                                 } else {
                                   final quantity = int.tryParse(value);
-                                  if (quantity != null) changeCompleted(quantity);
-                                  else update(() {});
+                                  if (quantity != null)
+                                    changeCompleted(quantity);
+                                  else
+                                    update(() {});
                                 }
                               },
                             ),
@@ -577,7 +603,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                         FutureBuilder<List<WorkRecord>>(
                           future: destinations,
                           builder: (context, snapshot) {
-                            if (snapshot.connectionState != ConnectionState.done) {
+                            if (snapshot.connectionState !=
+                                ConnectionState.done) {
                               return const SkeletonRows();
                             }
                             if (snapshot.hasError) {
@@ -625,7 +652,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       ],
                       if (error != null) ...[
                         const SizedBox(height: 12),
-                        Text(error!, style: TextStyle(color: theme.colorScheme.error)),
+                        Text(
+                          error!,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
                       ],
                     ],
                   ),
@@ -645,8 +675,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   ),
                 FilledButton(
                   onPressed:
-                      saving || done || int.tryParse(field.text) == null ||
-                          completed < assigned || (surplus > 0 && surplusStoreRoomId == null)
+                      saving ||
+                          done ||
+                          int.tryParse(field.text) == null ||
+                          completed < assigned ||
+                          (surplus > 0 && surplusStoreRoomId == null)
                       ? null
                       : () => save(markDone: true),
                   child: const Text('Mark production done'),
@@ -683,9 +716,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   }
 
   Future<void> _pack(
-    WorkRecord order, WorkRecord item, int quantity, List<int>? packetCounts,
+    WorkRecord order,
+    WorkRecord item,
+    int quantity,
+    List<int>? packetCounts,
   ) async {
-    final markPacked = quantity == _count(item, 'cartons') && item['checked_at'] != null;
+    final markPacked =
+        quantity == _count(item, 'cartons') && item['checked_at'] != null;
     await _save(
       () async {
         final poId = workText(order, 'po_id');
@@ -708,39 +745,57 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final matching = (_orders ?? const <WorkRecord>[]).where((order) {
-      final matchesSearch = '${order['po_number']} ${order['customer_name']}'
-          .toLowerCase().contains(_query);
-      return matchesSearch &&
-          (_stageFilter == 'ALL' || workText(order, 'status').toUpperCase() == _stageFilter);
-    }).toList()..sort((a, b) => _sort.compare(
-      DateTime.tryParse(workText(a, 'po_date')), workText(a, 'po_number'),
-      DateTime.tryParse(workText(b, 'po_date')), workText(b, 'po_number'),
-    ));
+    final matching =
+        (_orders ?? const <WorkRecord>[]).where((order) {
+          final matchesSearch =
+              '${order['po_number']} ${order['customer_name']}'
+                  .toLowerCase()
+                  .contains(_query);
+          return matchesSearch &&
+              (_stageFilter == 'ALL' ||
+                  workText(order, 'status').toUpperCase() == _stageFilter);
+        }).toList()..sort(
+          (a, b) => _sort.compare(
+            DateTime.tryParse(workText(a, 'po_date')),
+            workText(a, 'po_number'),
+            DateTime.tryParse(workText(b, 'po_date')),
+            workText(b, 'po_number'),
+          ),
+        );
     final accent = widget.workspace.color;
     final searchBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(32),
+      borderRadius: BorderRadius.circular(AppTheme.inputRadius),
       borderSide: BorderSide.none,
     );
     final searchField = Padding(
-      padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pageHorizontalPadding,
+        10,
+        AppTheme.pageHorizontalPadding,
+        12,
+      ),
       child: PoSearchControls(
         search: TextField(
           controller: _searchController,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.ink,
+          ),
           decoration: InputDecoration(
-              filled: true,
-              fillColor: AppTheme.softSurface,
-              hintText: MediaQuery.sizeOf(context).width < 500
-                  ? 'Search POs'
-                  : 'Search by PO number or customer',
-              hintStyle: const TextStyle(color: AppTheme.secondaryInk),
-              prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
-              border: searchBorder,
-              enabledBorder: searchBorder,
-              focusedBorder: searchBorder.copyWith(
-                borderSide: const BorderSide(width: 2),
-              ),
+            filled: true,
+            fillColor: AppTheme.softSurface,
+            hintText: MediaQuery.sizeOf(context).width < 500
+                ? 'Search POs'
+                : 'Search by PO number or customer',
+            hintStyle: const TextStyle(color: AppTheme.secondaryInk),
+            prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
+            border: searchBorder,
+            enabledBorder: searchBorder,
+            focusedBorder: searchBorder.copyWith(
+              borderSide: const BorderSide(width: 2),
             ),
+          ),
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
         ),
@@ -754,7 +809,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         ?.where((order) => workText(order, 'po_id') == _selectedOrderId)
         .firstOrNull;
     final hasSelectedOrder = selectedOrder != null;
-    final planningTitle = _assignmentStage?.pageTitle ??
+    final planningTitle =
+        _assignmentStage?.pageTitle ??
         (selectedOrder == null
             ? widget.workspace.title
             : 'Purchase order ${workText(selectedOrder, 'po_number')}');
@@ -775,7 +831,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             : null,
         appBar: AppBar(
           primary: !widget.embedded,
-          backgroundColor: _planning
+          backgroundColor: CpmsWebNavActions.usesTopNav(context)
+              ? const Color(0xFF4A154B)
+              : _planning
               ? Theme.of(context).colorScheme.surface
               : null,
           bottom: _planning
@@ -797,35 +855,47 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 22,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.6,
-                    color: AppTheme.ink,
+                    color: CpmsWebNavActions.usesTopNav(context)
+                        ? Colors.white
+                        : AppTheme.ink,
                   ),
                 )
               : CpmsPageTitle(
-            widget.workspace.title,
-            icon: widget.workspace.icon,
-            accent: accent,
-          ),
+                  widget.workspace.title,
+                  icon: widget.workspace.icon,
+                  accent: accent,
+                ),
           actions: [
             CpmsExportButton(
               title: '${widget.workspace.label} Orders',
               headers: const ['PO number', 'Customer', 'Order date', 'Stage'],
               rows: [
                 for (final order in matching)
-                  [for (final field in ['po_number', 'customer_name', 'po_date', 'status'])
-                    workText(order, field)],
+                  [
+                    for (final field in [
+                      'po_number',
+                      'customer_name',
+                      'po_date',
+                      'status',
+                    ])
+                      workText(order, field),
+                  ],
               ],
             ),
-            IconButton(
+            CpmsToolbarAction(
+              label: 'Refresh',
               onPressed: _saving ? null : _refresh,
               tooltip: 'Refresh orders',
               icon: const Icon(Icons.refresh_rounded),
             ),
+            const CpmsWebNavActions(),
           ],
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final split =
-                widget.embedded && !_planning &&
+                widget.embedded &&
+                !_planning &&
                 constraints.maxWidth >= OrderSplitView.minimumWidth;
             return Center(
               child: ConstrainedBox(
@@ -866,8 +936,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           return RefreshIndicator(
                             onRefresh: _refresh,
                             child: ListView.builder(
-                              key: _planning ? const PageStorageKey('planning-orders') : null,
-                              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 0, AppTheme.pageHorizontalPadding, 20),
+                              key: _planning
+                                  ? const PageStorageKey('planning-orders')
+                                  : null,
+                              padding: const EdgeInsets.fromLTRB(
+                                AppTheme.pageHorizontalPadding,
+                                0,
+                                AppTheme.pageHorizontalPadding,
+                                20,
+                              ),
                               physics: const AlwaysScrollableScrollPhysics(),
                               itemCount: matching.length + 1,
                               itemBuilder: (context, index) {
@@ -897,7 +974,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 }
                                 if (_planning) {
                                   return Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
                                     child: Row(
                                       children: [
                                         const Expanded(
@@ -980,10 +1059,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 final order = orders[index];
                 return ListTile(
                   selected: order == selected,
-                  selectedTileColor: widget.workspace.color.withValues(alpha: 0.10),
-                  selectedColor: widget.workspace.color,
+                  selectedTileColor: AppTheme.slackPurple,
+                  selectedColor: Colors.white,
                   title: Text(workText(order, 'po_number')),
-                  subtitle: Text(_orderSummary(order)),
                   onTap: () => _selectOrder(order),
                 );
               },
@@ -1040,7 +1118,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Text(
-          status.isEmpty ? 'No status' : status[0].toUpperCase() + status.substring(1),
+          status.isEmpty
+              ? 'No status'
+              : status[0].toUpperCase() + status.substring(1),
           style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 12,
@@ -1056,7 +1136,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       shape: const Border(bottom: BorderSide(color: Color(0xffe2e2e2))),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 560 ||
+          final compact =
+              constraints.maxWidth < 560 ||
               MediaQuery.textScalerOf(context).scale(14) > 20;
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -1085,7 +1166,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 4),
-                Text(summary, style: const TextStyle(color: AppTheme.secondaryInk)),
+                Text(
+                  summary,
+                  style: const TextStyle(color: AppTheme.secondaryInk),
+                ),
                 if (compact) ...[const SizedBox(height: 8), badge],
               ],
             ),
@@ -1171,8 +1255,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 800 ? 4
-                : constraints.maxWidth >= 280 ? 2 : 1;
+            final columns = constraints.maxWidth >= 800
+                ? 4
+                : constraints.maxWidth >= 280
+                ? 2
+                : 1;
             final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
             return Wrap(
               spacing: 12,
@@ -1215,11 +1302,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       : 'Search items, QC, or supervisor',
                   hintStyle: const TextStyle(color: AppTheme.secondaryInk),
                   border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(32)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppTheme.inputRadius),
+                    ),
                     borderSide: BorderSide.none,
                   ),
                   focusedBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(32)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppTheme.inputRadius),
+                    ),
                     borderSide: BorderSide(width: 2),
                   ),
                 ),
@@ -1229,20 +1320,32 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             CpmsFilterMenu(
               label: 'Filter production item search',
-              options: const {'all': 'All fields', 'item': 'Item', 'qc': 'QC assignee', 'supervisor': 'Supervisor'},
+              options: const {
+                'all': 'All fields',
+                'item': 'Item',
+                'qc': 'QC assignee',
+                'supervisor': 'Supervisor',
+              },
               value: _itemSearchField,
               onChanged: (value) => setState(() => _itemSearchField = value),
             ),
             CpmsExportButton(
               title: '${workText(order, 'po_number')} Production Items',
-              headers: const ['Item', 'Order packets', 'QC assignee', 'Supervisors'],
+              headers: const [
+                'Item',
+                'Order packets',
+                'QC assignee',
+                'Supervisors',
+              ],
               rows: [
                 for (final item in matching)
                   [
-                    workText(item, 'item_name'), workText(item, 'total_packets'),
+                    workText(item, 'item_name'),
+                    workText(item, 'total_packets'),
                     workText(item, 'qa_assignee'),
-                    workRecords(item['assignments']).map((assignment) =>
-                      workText(assignment, 'assignee')).join(', '),
+                    workRecords(item['assignments'])
+                        .map((assignment) => workText(assignment, 'assignee'))
+                        .join(', '),
                   ],
               ],
             ),
@@ -1285,8 +1388,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       '${_count(item, 'total_packets')} ordered packets',
                       style: const TextStyle(color: AppTheme.secondaryInk),
                     ),
-                    if (item['carton_groups'] != null)
-                      _cartonTable(item),
+                    if (item['carton_groups'] != null) _cartonTable(item),
                     const SizedBox(height: 10),
                     _planningPipeline(item),
                   ],
@@ -1390,7 +1492,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         suppliedFromStock ? orderedPackets : target,
       ),
       _PlanningProgress('QC', item['checked_at'] != null ? 1 : 0, 1),
-      _PlanningProgress('PACKING', _count(item, 'packed_packets'), orderedPackets),
+      _PlanningProgress(
+        'PACKING',
+        _count(item, 'packed_packets'),
+        orderedPackets,
+      ),
       _PlanningProgress('EXPORT', _count(item, 'shipped_cartons'), total),
     ];
     return Wrap(
@@ -1399,7 +1505,12 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       children: [
         for (final stage in stages)
           Semantics(
-            label: '${stage.title}, ${stage.complete ? "completed" : stage.value > 0 ? "${stage.percent} percent" : "pending"}',
+            label:
+                '${stage.title}, ${stage.complete
+                    ? "completed"
+                    : stage.value > 0
+                    ? "${stage.percent} percent"
+                    : "pending"}',
             excludeSemantics: true,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1413,8 +1524,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    stage.complete ? Icons.check_circle
-                        : stage.value > 0 ? Icons.timelapse : Icons.circle_outlined,
+                    stage.complete
+                        ? Icons.check_circle
+                        : stage.value > 0
+                        ? Icons.timelapse
+                        : Icons.circle_outlined,
                     color: stage.color,
                     size: 15,
                   ),
@@ -1431,7 +1545,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   ),
                   if (!stage.complete && stage.value > 0) ...[
                     const SizedBox(width: 5),
-                    Text('${stage.percent}%', style: const TextStyle(fontSize: 12)),
+                    Text(
+                      '${stage.percent}%',
+                      style: const TextStyle(fontSize: 12),
+                    ),
                   ],
                 ],
               ),
@@ -1558,8 +1675,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             const SizedBox(height: 6),
             Text("${_count(item, 'total_packets')} ordered packets"),
-            if (item['carton_groups'] != null)
-              _cartonTable(item),
+            if (item['carton_groups'] != null) _cartonTable(item),
             if (overview) ...[
               const SizedBox(height: 14),
               const Divider(color: AppTheme.workspaceBorder),
@@ -2076,7 +2192,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             )),
             item: item,
             editable: editable,
-            onSave: (quantity, packets) => _pack(order, item, quantity, packets),
+            onSave: (quantity, packets) =>
+                _pack(order, item, quantity, packets),
           )
         else if (widget.workspace == DepartmentWorkspace.quality)
           _QualityItemCard(
@@ -2109,10 +2226,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       children: [
         Text(
           workText(item, 'item_name'),
-          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        if (item['carton_groups'] != null)
-          _cartonTable(item),
+        if (item['carton_groups'] != null) _cartonTable(item),
         if (_count(item, 'stock_packets') > 0)
           Text(
             "${_count(item, 'production_packets')} packets to produce · "
@@ -2125,10 +2243,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           const SizedBox(height: 14),
           _SupervisorPacketProgress(
             assigned: _count(assignment, 'assigned_packets'),
-            completed: _completedPackets(assignment) + _count(assignment, 'surplus_packets'),
+            completed:
+                _completedPackets(assignment) +
+                _count(assignment, 'surplus_packets'),
             done: assignment['production_done'] == true,
           ),
-          if (item['carton_groups'] != null && assignment['assigned_carton_groups'] != null) ...[
+          if (item['carton_groups'] != null &&
+              assignment['assigned_carton_groups'] != null) ...[
             const SizedBox(height: 8),
             const Text('Production allocation'),
             _cartonTable(assignment, 'assigned_carton_groups'),
@@ -2336,7 +2457,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final assignedDate = workDate(assignment['assigned_at']);
     final dueDate = workDate(assignment['target_date']);
     final cancelled = assignment['status'] == 'CANCELLED';
-    final canChange = editable && completed == 0 && !cancelled && assignment['production_done'] != true;
+    final canChange =
+        editable &&
+        completed == 0 &&
+        !cancelled &&
+        assignment['production_done'] != true;
 
     return TableRow(
       children: [
@@ -2408,7 +2533,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final itemName = workText(item, 'item_name');
     final assignmentId = workText(record, 'assignment_id');
     final heading = '$orderNumber · $itemName';
-    final packetHistory = entries.any((entry) => entry['completed_packets'] != null);
+    final packetHistory = entries.any(
+      (entry) => entry['completed_packets'] != null,
+    );
     final columns = quality
         ? const ['Date and time', 'QC assignee', 'Note']
         : [
@@ -2585,9 +2712,9 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
 
   int _completedPackets(WorkRecord assignment) {
     final assigned = _count(assignment, 'assigned_packets');
-    return assigned - _count(assignment, 'remaining_packets').clamp(0, assigned);
+    return assigned -
+        _count(assignment, 'remaining_packets').clamp(0, assigned);
   }
-
 }
 
 class _SupervisorPacketProgress extends StatelessWidget {
@@ -2605,7 +2732,9 @@ class _SupervisorPacketProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (assigned <= 0) return const Text('Packet count unavailable');
-    final accent = done ? const Color(0xff065841) : DepartmentWorkspace.supervisor.color;
+    final accent = done
+        ? const Color(0xff065841)
+        : DepartmentWorkspace.supervisor.color;
     final surplus = (completed - assigned).clamp(0, completed);
     final hundredths = (completed * 10000.0 / assigned).truncateToDouble();
     final percentage = hundredths == 0 && completed > 0
@@ -2629,7 +2758,10 @@ class _SupervisorPacketProgress extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 child: Text(
                   done ? 'Production done' : '$percentage% complete',
                   style: theme.textTheme.labelMedium?.copyWith(color: accent),
@@ -2644,8 +2776,9 @@ class _SupervisorPacketProgress extends StatelessWidget {
           minHeight: 6,
           borderRadius: BorderRadius.circular(8),
           color: accent,
-          backgroundColor:
-              surplus > 0 ? AppTheme.dangerRed : accent.withValues(alpha: 0.14),
+          backgroundColor: surplus > 0
+              ? AppTheme.dangerRed
+              : accent.withValues(alpha: 0.14),
           trackGap: surplus > 0 ? 0 : null,
           semanticsLabel: countLabel,
           semanticsValue: surplus > 0 ? '100' : null,
@@ -2654,7 +2787,9 @@ class _SupervisorPacketProgress extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             surplus == 1 ? '1 extra packet' : '$surplus extra packets',
-            style: theme.textTheme.labelMedium?.copyWith(color: AppTheme.dangerRed),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppTheme.dangerRed,
+            ),
           ),
         ],
       ],
@@ -2687,7 +2822,8 @@ class _QualityItemCardState extends State<_QualityItemCard> {
     final item = widget.item;
     final checked = item['checked_at'] != null;
     final ordered = _count(item, 'cartons');
-    final ready = ordered > 0 &&
+    final ready =
+        ordered > 0 &&
         _count(item, 'completed_cartons') >= _productionTarget(item);
     final savedRemark = workText(item, 'note');
     final action = _departmentItemAction(
@@ -2726,7 +2862,11 @@ class _QualityItemCardState extends State<_QualityItemCard> {
                     decoration: const InputDecoration(
                       labelText: 'Remark',
                       hintText: 'Enter your inspection remark',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(AppTheme.inputRadius),
+                        ),
+                      ),
                     ),
                     minLines: 2,
                     maxLines: 3,
@@ -2767,7 +2907,8 @@ class _PackingItemCardState extends State<_PackingItemCard> {
 
   List<int> _savedPackets(WorkRecord item) =>
       (item['packed_packets_by_carton'] as List? ?? const [])
-          .map((count) => (count as num).toInt()).toList();
+          .map((count) => (count as num).toInt())
+          .toList();
 
   Widget _packetTable(List<int> capacities, bool editable) {
     final available = _count(widget.item, 'packing_available_packets');
@@ -2780,33 +2921,49 @@ class _PackingItemCardState extends State<_PackingItemCard> {
         Table(
           columnWidths: const {0: FlexColumnWidth(), 1: FixedColumnWidth(132)},
           defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          border: TableBorder(horizontalInside: BorderSide(color: Theme.of(context).dividerColor)),
+          border: TableBorder(
+            horizontalInside: BorderSide(color: Theme.of(context).dividerColor),
+          ),
           children: [
-            const TableRow(children: [Text('Carton'), Center(child: Text('Packets'))]),
+            const TableRow(
+              children: [
+                Text('Carton'),
+                Center(child: Text('Packets')),
+              ],
+            ),
             for (var index = 0; index < capacities.length; index++)
-              TableRow(children: [
-                Text('Carton ${index + 1}'),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      tooltip: 'Remove packet from carton ${index + 1}',
-                      onPressed: editable && _packets[index] > 0
-                          ? () => setState(() => _packets[index]--)
-                          : null,
-                      icon: const Icon(Icons.remove, size: 18),
-                    ),
-                    Flexible(child: Text('${_packets[index]} / ${capacities[index]}')),
-                    IconButton(
-                      tooltip: 'Add packet to carton ${index + 1}',
-                      onPressed: editable && selected < available && _packets[index] < capacities[index]
-                          ? () => setState(() => _packets[index]++)
-                          : null,
-                      icon: const Icon(Icons.add, size: 18),
-                    ),
-                  ],
-                ),
-              ]),
+              TableRow(
+                children: [
+                  Text('Carton ${index + 1}'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        tooltip: 'Remove packet from carton ${index + 1}',
+                        onPressed: editable && _packets[index] > 0
+                            ? () => setState(() => _packets[index]--)
+                            : null,
+                        icon: const Icon(Icons.remove, size: 18),
+                      ),
+                      Flexible(
+                        child: Text(
+                          '${_packets[index]} / ${capacities[index]}',
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Add packet to carton ${index + 1}',
+                        onPressed:
+                            editable &&
+                                selected < available &&
+                                _packets[index] < capacities[index]
+                            ? () => setState(() => _packets[index]++)
+                            : null,
+                        icon: const Icon(Icons.add, size: 18),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
           ],
         ),
       ],
@@ -2829,24 +2986,34 @@ class _PackingItemCardState extends State<_PackingItemCard> {
     final packed = _count(item, 'packed_cartons');
     final shipped = _count(item, 'shipped_cartons').clamp(0, ordered);
     final capacities = [
-      for (final group in PurchaseOrderCartonGroup.fromList(item['carton_groups']))
-        for (var index = 0; index < group.cartons; index++) group.packetsPerCarton,
+      for (final group in PurchaseOrderCartonGroup.fromList(
+        item['carton_groups'],
+      ))
+        for (var index = 0; index < group.cartons; index++)
+          group.packetsPerCarton,
     ];
     final split = capacities.isNotEmpty && _packets.length == capacities.length;
     final quantity = split
-        ? [for (var index = 0; index < capacities.length; index++)
-            if (_packets[index] == capacities[index]) index].length
+        ? [
+            for (var index = 0; index < capacities.length; index++)
+              if (_packets[index] == capacities[index]) index,
+          ].length
         : _quantity.clamp(shipped, ordered);
     final done = item['packing_done'] == true;
     final checked = item['checked_at'] != null;
-    final readyCartons = (ordered - _productionTarget(item) + _count(item, 'completed_cartons'))
-        .clamp(0, ordered);
+    final readyCartons =
+        (ordered - _productionTarget(item) + _count(item, 'completed_cartons'))
+            .clamp(0, ordered);
     final waiting = checked
         ? null
-        : readyCartons < ordered ? 'Waiting for production' : 'Waiting for QC';
+        : readyCartons < ordered
+        ? 'Waiting for production'
+        : 'Waiting for QC';
     final canEdit = widget.editable && !done && shipped == 0 && ordered > 0;
     final finalize = checked && quantity == ordered && ordered > 0;
-    final changed = split ? !listEquals(_packets, _savedPackets(item)) : quantity != packed;
+    final changed = split
+        ? !listEquals(_packets, _savedPackets(item))
+        : quantity != packed;
     const ink = AppTheme.ink;
     const muted = AppTheme.secondaryInk;
     const border = Color(0xffdbe4ef);
@@ -2902,63 +3069,63 @@ class _PackingItemCardState extends State<_PackingItemCard> {
             if (!checked && quantity == ordered && !done)
               const Text('QC must be marked done before finalizing packing.'),
           ] else
-          Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: border),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Decrease packed cartons',
-                      onPressed: canEdit && quantity > shipped
-                          ? () => setState(() => _quantity = quantity - 1)
-                          : null,
-                      icon: const Icon(Icons.remove, size: 18),
-                    ),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 42),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 10,
+            Row(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: border),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease packed cartons',
+                        onPressed: canEdit && quantity > shipped
+                            ? () => setState(() => _quantity = quantity - 1)
+                            : null,
+                        icon: const Icon(Icons.remove, size: 18),
                       ),
-                      decoration: const BoxDecoration(
-                        border: Border.symmetric(
-                          vertical: BorderSide(color: border),
+                      Container(
+                        constraints: const BoxConstraints(minWidth: 42),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 10,
+                        ),
+                        decoration: const BoxDecoration(
+                          border: Border.symmetric(
+                            vertical: BorderSide(color: border),
+                          ),
+                        ),
+                        child: Text(
+                          '$quantity',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
                         ),
                       ),
-                      child: Text(
-                        '$quantity',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
+                      IconButton(
+                        tooltip: 'Increase packed cartons',
+                        onPressed: canEdit && quantity < readyCartons
+                            ? () => setState(() => _quantity = quantity + 1)
+                            : null,
+                        icon: const Icon(Icons.add, size: 18),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Increase packed cartons',
-                      onPressed: canEdit && quantity < readyCartons
-                          ? () => setState(() => _quantity = quantity + 1)
-                          : null,
-                      icon: const Icon(Icons.add, size: 18),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: waiting == null || done
-                      ? action
-                      : Tooltip(message: waiting, child: action),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: waiting == null || done
+                        ? action
+                        : Tooltip(message: waiting, child: action),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
       ),
     );
@@ -3057,7 +3224,12 @@ class _DepartmentItemCard extends StatelessWidget {
 }
 
 class _PlanningProgress {
-  const _PlanningProgress(this.label, this.value, this.total, {this.unit = 'ctns'});
+  const _PlanningProgress(
+    this.label,
+    this.value,
+    this.total, {
+    this.unit = 'ctns',
+  });
 
   final String unit;
 
@@ -3234,7 +3406,9 @@ class _AssignmentPageState extends State<_AssignmentPage> {
                   labelText: 'Packets to assign',
                   helperText: '${widget.remaining} available',
                   prefixIcon: const Icon(Icons.inventory_2_outlined),
-                  border: const OutlineInputBorder(),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTheme.inputRadius),
+                  ),
                 ),
                 keyboardType: TextInputType.number,
                 onChanged: (value) => _packets = value,

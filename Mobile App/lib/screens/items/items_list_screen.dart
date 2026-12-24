@@ -1,8 +1,16 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_filter_menu.dart';
+
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_page_title.dart';
+
 import 'package:provider/provider.dart';
+
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
@@ -28,20 +36,20 @@ class ItemsListScreen extends StatefulWidget {
 
 class _ItemsListScreenState extends State<ItemsListScreen> {
   final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _categorySearchController = TextEditingController();
+  final TextEditingController _categorySearchController =
+      TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String _searchQuery = '';
   String _categorySearchQuery = '';
   bool _stockedCategoriesOnly = false;
   String _selectedCategory = 'ALL';
-  String? _splitCategoryCode;
+  String? _splitCategoryCode = 'ALL';
   String? _selectedItemId;
   bool _creatingItem = false;
 
   // Infinite Scroll Pagination state
   int _displayedCount = 30;
   static const int _pageSize = 20;
-
 
   @override
   void initState() {
@@ -67,9 +75,8 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     final inventory = context.read<InventoryProvider>();
     final allItems = inventory.items;
     final filteredCount = allItems.where((item) {
-      final matchesSearch = item.itemName
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
+      final matchesSearch =
+          item.itemName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.specification.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCat =
           _selectedCategory == 'ALL' || item.itemType == _selectedCategory;
@@ -97,9 +104,12 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     final inventory = context.watch<InventoryProvider>();
     final tenant = context.watch<TenantProvider>();
     final isAdmin = tenant.isTenantAdmin;
-    final canCreate = isAdmin || tenant.hasPermission(AppPermissions.itemCreate);
-    final canUpdate = isAdmin || tenant.hasPermission(AppPermissions.itemUpdate);
-    final canDelete = isAdmin || tenant.hasPermission(AppPermissions.itemDelete);
+    final canCreate =
+        isAdmin || tenant.hasPermission(AppPermissions.itemCreate);
+    final canUpdate =
+        isAdmin || tenant.hasPermission(AppPermissions.itemUpdate);
+    final canDelete =
+        isAdmin || tenant.hasPermission(AppPermissions.itemDelete);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isWide = screenWidth >= 700;
@@ -107,9 +117,8 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     final allItems = inventory.items;
 
     final filteredItems = allItems.where((item) {
-      final matchesSearch = item.itemName
-              .toLowerCase()
-              .contains(_searchQuery.toLowerCase()) ||
+      final matchesSearch =
+          item.itemName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.specification.toLowerCase().contains(_searchQuery.toLowerCase());
       final matchesCat =
           _selectedCategory == 'ALL' || item.itemType == _selectedCategory;
@@ -156,43 +165,70 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     return Scaffold(
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
-        backgroundColor: AppTheme.adminCanvas,
-        foregroundColor: AppTheme.adminInk,
+        backgroundColor: kIsWeb
+            ? const Color(0xFF4A154B)
+            : AppTheme.adminCanvas,
+        foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.adminInk, size: 24),
+          icon: kIsWeb
+              ? const BackButtonIcon()
+              : const Icon(
+                  Icons.arrow_back,
+                  color: AppTheme.adminInk,
+                  size: 24,
+                ),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
-        title: CpmsPageTitle(pageTitle, icon: Icons.inventory_2_outlined, accent: AppTheme.adminItems),
+        title: CpmsPageTitle(
+          pageTitle,
+          icon: Icons.inventory_2_outlined,
+          accent: AppTheme.adminItems,
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: IconButton(
-              icon: const Icon(Icons.file_download_outlined, color: Colors.black, size: 22),
+            child: CpmsToolbarAction(
+              label: 'Export',
+              icon: const Icon(
+                Icons.file_download_outlined,
+                color: kIsWeb ? Colors.white : Colors.black,
+                size: 22,
+              ),
               tooltip: 'Export Items',
-              onPressed: filteredItems.isEmpty ? null : () {
-                ExportOptionsDialog.show(
-                  context,
-                  title: 'Export Items List',
-                  subtitle: 'Export ${filteredItems.length} item(s) as PDF, CSV, or print.',
-                  baseFileName: 'CPMS-Items-${DateTime.now().millisecondsSinceEpoch}',
-                  onGeneratePdf: () => DataExportService.generateItemsPdf(
-                    filteredItems,
-                    filterLabel: _selectedCategory == 'ALL' ? null : _selectedCategory,
-                  ),
-                  onGenerateCsv: () async =>
-                      DataExportService.generateItemsCsvBytes(filteredItems),
-                );
-              },
+              onPressed: filteredItems.isEmpty
+                  ? null
+                  : () {
+                      ExportOptionsDialog.show(
+                        context,
+                        title: 'Export Items List',
+                        subtitle:
+                            'Export ${filteredItems.length} item(s) as PDF, CSV, or print.',
+                        baseFileName:
+                            'CPMS-Items-${DateTime.now().millisecondsSinceEpoch}',
+                        onGeneratePdf: () => DataExportService.generateItemsPdf(
+                          filteredItems,
+                          filterLabel: _selectedCategory == 'ALL'
+                              ? null
+                              : _selectedCategory,
+                        ),
+                        onGenerateCsv: () async =>
+                            DataExportService.generateItemsCsvBytes(
+                              filteredItems,
+                            ),
+                      );
+                    },
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: UserProfileAvatar(),
-          ),
+          if (!kIsWeb)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: UserProfileAvatar(),
+            ),
+          const CpmsWebNavActions(),
         ],
       ),
       body: LayoutBuilder(
@@ -209,124 +245,141 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
           }
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
-              child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 12, AppTheme.pageHorizontalPadding, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isWide && canCreate)
-                      Row(
-                        children: [
-                          Expanded(child: _buildSearchBar()),
-                          const SizedBox(width: 12),
-                          registerItem,
-                        ],
-                      )
-                    else ...[
-                      _buildSearchBar(),
-                      if (canCreate) ...[
-                        const SizedBox(height: 10),
-                        registerItem,
-                      ],
-                    ],
-                    if (isAdmin || tenant.hasPermission(AppPermissions.itemCategoryManage)) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => ManageItemCategoriesModal.show(context),
-                        icon: const Icon(Icons.settings_outlined, size: 16),
-                        label: const Text('Manage Categories'),
-                      ),
-                    ],
-                  ],
-                ),
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.pageMaxWidth,
               ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppTheme.pageHorizontalPadding,
+                      12,
+                      AppTheme.pageHorizontalPadding,
+                      12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isWide && canCreate)
+                          Row(
+                            children: [
+                              Expanded(child: _buildSearchBar()),
+                              const SizedBox(width: 12),
+                              registerItem,
+                            ],
+                          )
+                        else ...[
+                          _buildSearchBar(),
+                          if (canCreate) ...[
+                            const SizedBox(height: 10),
+                            registerItem,
+                          ],
+                        ],
+                        if (isAdmin ||
+                            tenant.hasPermission(
+                              AppPermissions.itemCategoryManage,
+                            )) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                ManageItemCategoriesModal.show(context),
+                            icon: const Icon(Icons.settings_outlined, size: 16),
+                            label: const Text('Manage Categories'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
 
-              // Summary Metric (Total Items Only - Uber Style)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppTheme.pageHorizontalPadding,
-                  0,
-                  AppTheme.pageHorizontalPadding,
-                  12,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.workspaceBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'TOTAL ITEMS',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.muted,
-                                letterSpacing: 0.5,
+                  // Summary Metric (Total Items Only - Uber Style)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppTheme.pageHorizontalPadding,
+                      0,
+                      AppTheme.pageHorizontalPadding,
+                      12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.workspaceBorder,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (inventory.isLoadingItems) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                  '${allItems.length}',
-                                  style: const TextStyle(
-                                    fontSize: 26,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black,
-                                    height: 1.0,
+                                const Text(
+                                  'TOTAL ITEMS',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.muted,
+                                    letterSpacing: 0.5,
                                   ),
                                 ),
-                                Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.softSurface,
-                                    borderRadius: BorderRadius.circular(2),
-                                    border: Border.all(
-                                        color: AppTheme.softSurface),
-                                  ),
-                                  child: const Icon(
-                                    Icons.inventory_2_outlined,
-                                    color: Colors.black87,
-                                    size: 18,
-                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    if (inventory.isLoadingItems)
+                                      const CpmsSkeleton(width: 44, height: 26)
+                                    else
+                                      Text(
+                                        '${allItems.length}',
+                                        style: const TextStyle(
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.black,
+                                          height: 1.0,
+                                        ),
+                                      ),
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.softSurface,
+                                        borderRadius: BorderRadius.circular(2),
+                                        border: Border.all(
+                                          color: AppTheme.softSurface,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.inventory_2_outlined,
+                                        color: Colors.black87,
+                                        size: 18,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
 
-              // Items Content
-              Expanded(
-                child: RefreshIndicator(
-                  color: Colors.black,
-                  onRefresh: () async {
-                    await Future.wait([
-                      inventory.loadItems(),
-                      inventory.loadStoreRooms(),
-                    ]);
-                  },
-                  child: inventory.isLoadingItems
-                      ? const SkeletonRows()
-                      : filteredItems.isEmpty
+                  // Items Content
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: Colors.black,
+                      onRefresh: () async {
+                        await Future.wait([
+                          inventory.loadItems(),
+                          inventory.loadStoreRooms(),
+                        ]);
+                      },
+                      child: inventory.isLoadingItems
+                          ? const SkeletonRows()
+                          : filteredItems.isEmpty
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
                               children: [
@@ -380,16 +433,17 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                     physics:
                                         const AlwaysScrollableScrollPhysics(),
                                     padding: const EdgeInsets.only(bottom: 96),
-                                    itemCount: pagedItems.length +
+                                    itemCount:
+                                        pagedItems.length +
                                         (hasMore
                                             ? 1
                                             : (totalFiltered > 0 ? 1 : 0)),
                                     separatorBuilder: (context, index) =>
                                         const Divider(
-                                      height: 1,
-                                      thickness: 1,
-                                      color: AppTheme.softSurface,
-                                    ),
+                                          height: 1,
+                                          thickness: 1,
+                                          color: AppTheme.softSurface,
+                                        ),
                                     itemBuilder: (context, index) {
                                       if (index < pagedItems.length) {
                                         return _buildDriveRowItem(
@@ -398,11 +452,12 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                         );
                                       }
                                       if (hasMore) {
-                            return const SkeletonRows(count: 1);
+                                        return const SkeletonRows(count: 1);
                                       }
                                       return Padding(
                                         padding: const EdgeInsets.symmetric(
-                                            vertical: 20),
+                                          vertical: 20,
+                                        ),
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
@@ -414,7 +469,10 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                                 color: AppTheme.muted,
                                               ),
                                             ),
-                                            const AppFooter(topPadding: 16, bottomPadding: 16),
+                                            const AppFooter(
+                                              topPadding: 16,
+                                              bottomPadding: 16,
+                                            ),
                                           ],
                                         ),
                                       );
@@ -423,12 +481,12 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                 ),
                               ],
                             ),
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      );
+            ),
+          );
         },
       ),
     );
@@ -463,7 +521,8 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
     final filteredCategories = categories.where((c) {
       final code = c['code']!;
       if (_stockedCategoriesOnly &&
-          !allItems.any((item) => code == 'ALL' || item.itemType == code)) return false;
+          !allItems.any((item) => code == 'ALL' || item.itemType == code))
+        return false;
       return c['label']!.toLowerCase().contains(catQuery) ||
           code.toLowerCase().contains(catQuery);
     }).toList();
@@ -531,11 +590,14 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                                   ),
                             ),
                             const SizedBox(height: 2),
-                            if (inventory.isLoadingItems) const CpmsSkeleton(width: 60) else Text(
-                              '${categoryItems.length} ${categoryItems.length == 1 ? 'item' : 'items'}',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: AppTheme.secondaryInk),
-                            ),
+                            if (inventory.isLoadingItems)
+                              const CpmsSkeleton(width: 60)
+                            else
+                              Text(
+                                '${categoryItems.length} ${categoryItems.length == 1 ? 'item' : 'items'}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: AppTheme.secondaryInk),
+                              ),
                           ],
                         ),
                       ),
@@ -634,11 +696,16 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   CpmsSearchBar(
                     controller: _categorySearchController,
                     hintText: 'Search item types',
+                    dark: true,
                     filter: CpmsFilterMenu(
                       label: 'Filter item types',
-                      options: const {false: 'All categories', true: 'Categories with items'},
+                      options: const {
+                        false: 'All categories',
+                        true: 'Categories with items',
+                      },
                       value: _stockedCategoriesOnly,
-                      onChanged: (value) => setState(() => _stockedCategoriesOnly = value),
+                      onChanged: (value) =>
+                          setState(() => _stockedCategoriesOnly = value),
                     ),
                     accentColor: accent,
                     height: 44,
@@ -652,6 +719,10 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   if (canManage) ...[
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white),
+                      ),
                       onPressed: () => ManageItemCategoriesModal.show(context),
                       icon: const Icon(Icons.settings_outlined, size: 16),
                       label: const Text('Manage categories'),
@@ -670,7 +741,9 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                     inventory.loadItemCategories(silent: true),
                   ]);
                 },
-                child: inventory.isLoadingItemCategories ? const SkeletonRows() : filteredCategories.isEmpty
+                child: inventory.isLoadingItemCategories
+                    ? const SkeletonRows()
+                    : filteredCategories.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: const [
@@ -687,19 +760,14 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                           final cat = filteredCategories[index];
                           final code = cat['code']!;
                           final label = cat['label']!;
-                          final count = code == 'ALL'
-                              ? allItems.length
-                              : allItems
-                                  .where((i) => i.itemType == code)
-                                  .length;
                           final selected = _splitCategoryCode == code;
                           return ListTile(
                             selected: selected,
-                            selectedColor: accent,
-                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            selectedColor: Colors.white,
+                            selectedTileColor: AppTheme.slackPurple,
                             leading: Icon(
                               Icons.category_outlined,
-                              color: selected ? accent : null,
+                              color: selected ? Colors.white : null,
                             ),
                             title: Text(
                               label,
@@ -708,9 +776,6 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
-                            ),
-                            subtitle: inventory.isLoadingItems ? const CpmsSkeleton(width: 60) : Text(
-                              '$count ${count == 1 ? 'item' : 'items'}',
                             ),
                             onTap: () {
                               _searchController.clear();
@@ -777,10 +842,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
 
   Widget _buildDriveTableHeader({required bool isWide}) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isWide ? 20 : 12,
-        vertical: 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12, vertical: 10),
       color: AppTheme.softSurface,
       child: Row(
         children: [
@@ -799,7 +861,11 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_downward, size: 13, color: AppTheme.secondaryInk),
+                Icon(
+                  Icons.arrow_downward,
+                  size: 13,
+                  color: AppTheme.secondaryInk,
+                ),
               ],
             ),
           ),
@@ -883,9 +949,7 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
             () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => ItemDetailScreen(item: item),
-                ),
+                MaterialPageRoute(builder: (_) => ItemDetailScreen(item: item)),
               );
             },
         child: Padding(
@@ -903,7 +967,8 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
-                      child: (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                      child:
+                          (item.imageUrl != null && item.imageUrl!.isNotEmpty)
                           ? Image.network(
                               ApiConstants.resolveImageUrl(item.imageUrl)!,
                               width: 26,
@@ -965,7 +1030,11 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.person, size: 13, color: Colors.white),
+                        child: const Icon(
+                          Icons.person,
+                          size: 13,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       const Text(
@@ -987,7 +1056,9 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.softSurface,
                           borderRadius: BorderRadius.circular(12),
@@ -1045,7 +1116,11 @@ class _ItemsListScreenState extends State<ItemsListScreen> {
               SizedBox(
                 width: 36,
                 child: IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    size: 18,
+                    color: AppTheme.secondaryInk,
+                  ),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

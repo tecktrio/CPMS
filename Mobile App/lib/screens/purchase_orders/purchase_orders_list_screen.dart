@@ -1,6 +1,11 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../../widgets/cpms_export_button.dart';
 
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_skeleton.dart';
 
@@ -113,7 +118,8 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     return LayoutBuilder(
       builder: (context, constraints) => _buildScreen(
         context,
-        split: widget.embedded &&
+        split:
+            widget.embedded &&
             constraints.maxWidth >= OrderSplitView.minimumWidth,
       ),
     );
@@ -148,6 +154,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     filteredOrders.sort(
       (a, b) => _sort.compare(a.poDate, a.poNumber, b.poDate, b.poNumber),
     );
+    if (split && _selectedOrderId == null && filteredOrders.isNotEmpty) {
+      _selectedOrderId = filteredOrders.first.poId;
+    }
     final selected = allOrders
         .where((po) => po.poId == _selectedOrderId)
         .firstOrNull;
@@ -184,44 +193,68 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
       appBar: AppBar(
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: widget.embedded
             ? null
             : IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+                icon: kIsWeb
+                    ? const BackButtonIcon()
+                    : const Icon(
+                        Icons.arrow_back,
+                        color: Colors.black,
+                        size: 24,
+                      ),
                 onPressed: () => Navigator.pop(context),
               ),
         titleSpacing: widget.embedded ? null : 0,
-        title: const CpmsPageTitle('Purchase Orders', icon: Icons.receipt_long_outlined),
+        title: const CpmsPageTitle(
+          'Purchase Orders',
+          icon: Icons.receipt_long_outlined,
+        ),
         actions: [
           CpmsExportButton(
             title: 'Purchase Orders',
-            headers: const ['PO number', 'Customer', 'Date', 'Stage', 'Cartons', 'Packets'],
+            headers: const [
+              'PO number',
+              'Customer',
+              'Date',
+              'Stage',
+              'Cartons',
+              'Packets',
+            ],
             rows: [
               for (final order in filteredOrders)
                 [
-                  order.poNumber, order.customerName,
-                  _dateFormat.format(order.poDate), order.status,
-                  '${order.totalCartons}', '${order.totalPackets}',
+                  order.poNumber,
+                  order.customerName,
+                  _dateFormat.format(order.poDate),
+                  order.status,
+                  '${order.totalCartons}',
+                  '${order.totalPackets}',
                 ],
             ],
           ),
-          if (!widget.embedded)
+          if (!kIsWeb && !widget.embedded)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: UserProfileAvatar(),
             ),
+          const CpmsWebNavActions(),
         ],
       ),
-      body: splitOrders ?? Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
-          child: Column(
-            children: [
-              // Search & Filter Controls
+      body:
+          splitOrders ??
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.pageMaxWidth,
+              ),
+              child: Column(
+                children: [
+                  // Search & Filter Controls
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       AppTheme.pageHorizontalPadding,
@@ -233,154 +266,173 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   ),
 
                   // Metrics Banner (Total Orders & Total Cartons - Uber Style)
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppTheme.pageHorizontalPadding,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _selectedStatus = 'ALL';
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppTheme.pageHorizontalPadding,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _selectedStatus = 'ALL';
+                              });
+                            },
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: _selectedStatus == 'ALL'
-                                  ? Colors.black
-                                  : AppTheme.workspaceBorder,
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'TOTAL ORDERS',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.muted,
-                                  letterSpacing: 0.5,
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: _selectedStatus == 'ALL'
+                                      ? Colors.black
+                                      : AppTheme.workspaceBorder,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (poProvider.isLoadingPurchaseOrders) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                    '${allOrders.length}',
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.black,
-                                      height: 1.0,
+                                  const Text(
+                                    'TOTAL ORDERS',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.muted,
+                                      letterSpacing: 0.5,
                                     ),
                                   ),
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.softSurface,
-                                      borderRadius: BorderRadius.circular(2),
-                                      border: Border.all(
-                                          color: AppTheme.softSurface),
-                                    ),
-                                    child: const Icon(
-                                      Icons.description_outlined,
-                                      color: Colors.black87,
-                                      size: 18,
-                                    ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      if (poProvider.isLoadingPurchaseOrders)
+                                        const CpmsSkeleton(
+                                          width: 44,
+                                          height: 26,
+                                        )
+                                      else
+                                        Text(
+                                          '${allOrders.length}',
+                                          style: const TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.black,
+                                            height: 1.0,
+                                          ),
+                                        ),
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.softSurface,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          border: Border.all(
+                                            color: AppTheme.softSurface,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.description_outlined,
+                                          color: Colors.black87,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          setState(() {
-                            _selectedStatus = 'IN_PRODUCTION';
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(
-                              color: _selectedStatus == 'IN_PRODUCTION'
-                                  ? Colors.black
-                                  : AppTheme.workspaceBorder,
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'IN PRODUCTION',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.muted,
-                                  letterSpacing: 0.5,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              setState(() {
+                                _selectedStatus = 'IN_PRODUCTION';
+                              });
+                            },
+                            borderRadius: BorderRadius.circular(4),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: _selectedStatus == 'IN_PRODUCTION'
+                                      ? Colors.black
+                                      : AppTheme.workspaceBorder,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (poProvider.isLoadingPurchaseOrders) const CpmsSkeleton(width: 44, height: 26) else Text(
-                                    '$inProductionCount',
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.black,
-                                      height: 1.0,
+                                  const Text(
+                                    'IN PRODUCTION',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.muted,
+                                      letterSpacing: 0.5,
                                     ),
                                   ),
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.softSurface,
-                                      borderRadius: BorderRadius.circular(2),
-                                      border: Border.all(
-                                          color: AppTheme.softSurface),
-                                    ),
-                                    child: const Icon(
-                                      Icons.precision_manufacturing_outlined,
-                                      color: Colors.black87,
-                                      size: 18,
-                                    ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      if (poProvider.isLoadingPurchaseOrders)
+                                        const CpmsSkeleton(
+                                          width: 44,
+                                          height: 26,
+                                        )
+                                      else
+                                        Text(
+                                          '$inProductionCount',
+                                          style: const TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.black,
+                                            height: 1.0,
+                                          ),
+                                        ),
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.softSurface,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          border: Border.all(
+                                            color: AppTheme.softSurface,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons
+                                              .precision_manufacturing_outlined,
+                                          color: Colors.black87,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
 
-              // Active Orders Section Header
+                  // Active Orders Section Header
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       AppTheme.pageHorizontalPadding,
@@ -413,102 +465,118 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   ),
 
                   // Orders List / Grid
-              Expanded(
-                child: poProvider.isLoadingPurchaseOrders && allOrders.isEmpty
-                    ? const SkeletonRows()
-                    : RefreshIndicator(
-                        onRefresh: _refreshData,
-                        color: Colors.black,
-                        child: filteredOrders.isEmpty
-                            ? ListView(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                children: [
-                                  SizedBox(
-                                    height: MediaQuery.of(context).size.height * 0.35,
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Container(
-                                            width: 48,
-                                            height: 48,
-                                            decoration: BoxDecoration(
-                                              color: AppTheme.softSurface,
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                            child: const Icon(
-                                              Icons.receipt_long_outlined,
-                                              size: 24,
-                                              color: AppTheme.muted,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            _searchQuery.isNotEmpty
-                                                ? 'No purchase orders match "$_searchQuery"'
-                                                : 'No purchase orders found',
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppTheme.ink,
-                                            ),
-                                          ),
-                                          if (canCreatePo) ...[
-                                            const SizedBox(height: 4),
-                                            const Text(
-                                              'Tap "+ Create PO" below to register an order.',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: AppTheme.secondaryInk,
+                  Expanded(
+                    child:
+                        poProvider.isLoadingPurchaseOrders && allOrders.isEmpty
+                        ? const SkeletonRows()
+                        : RefreshIndicator(
+                            onRefresh: _refreshData,
+                            color: Colors.black,
+                            child: filteredOrders.isEmpty
+                                ? ListView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    children: [
+                                      SizedBox(
+                                        height:
+                                            MediaQuery.of(context).size.height *
+                                            0.35,
+                                        child: Center(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Container(
+                                                width: 48,
+                                                height: 48,
+                                                decoration: BoxDecoration(
+                                                  color: AppTheme.softSurface,
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
+                                                ),
+                                                child: const Icon(
+                                                  Icons.receipt_long_outlined,
+                                                  size: 24,
+                                                  color: AppTheme.muted,
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ],
+                                              const SizedBox(height: 12),
+                                              Text(
+                                                _searchQuery.isNotEmpty
+                                                    ? 'No purchase orders match "$_searchQuery"'
+                                                    : 'No purchase orders found',
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppTheme.ink,
+                                                ),
+                                              ),
+                                              if (canCreatePo) ...[
+                                                const SizedBox(height: 4),
+                                                const Text(
+                                                  'Tap "+ Create PO" below to register an order.',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color:
+                                                        AppTheme.secondaryInk,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : Column(
-                                children: [
-                                  _buildDrivePoTableHeader(isWide: isWide),
-                                  const Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: AppTheme.workspaceBorder,
-                                  ),
-                                  Expanded(
-                                    child: ListView.separated(
-                                      padding: const EdgeInsets.only(bottom: 96),
-                                      physics:
-                                          const AlwaysScrollableScrollPhysics(),
-                                      itemCount: filteredOrders.length + 1,
-                                      separatorBuilder: (_, _) =>
-                                          const Divider(
+                                    ],
+                                  )
+                                : Column(
+                                    children: [
+                                      _buildDrivePoTableHeader(isWide: isWide),
+                                      const Divider(
                                         height: 1,
                                         thickness: 1,
-                                        color: AppTheme.softSurface,
+                                        color: AppTheme.workspaceBorder,
                                       ),
-                                      itemBuilder: (context, idx) {
-                                        if (idx == filteredOrders.length) {
-                                          return const AppFooter(topPadding: 16, bottomPadding: 24);
-                                        }
-                                        final po = filteredOrders[idx];
-                                        return _buildDriveRowPo(context, po, isWide: isWide);
-                                      },
-                                    ),
+                                      Expanded(
+                                        child: ListView.separated(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 96,
+                                          ),
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          itemCount: filteredOrders.length + 1,
+                                          separatorBuilder: (_, _) =>
+                                              const Divider(
+                                                height: 1,
+                                                thickness: 1,
+                                                color: AppTheme.softSurface,
+                                              ),
+                                          itemBuilder: (context, idx) {
+                                            if (idx == filteredOrders.length) {
+                                              return const AppFooter(
+                                                topPadding: 16,
+                                                bottomPadding: 24,
+                                              );
+                                            }
+                                            final po = filteredOrders[idx];
+                                            return _buildDriveRowPo(
+                                              context,
+                                              po,
+                                              isWide: isWide,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                      ),
+                          ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      floatingActionButtonLocation:
-          split ? FloatingActionButtonLocation.startFloat : null,
+      floatingActionButtonLocation: split
+          ? FloatingActionButtonLocation.startFloat
+          : null,
       floatingActionButton: canCreatePo
           ? FloatingActionButton.extended(
               backgroundColor: AppTheme.ink,
@@ -552,7 +620,7 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: _buildSearchControls(isSupervisor),
+            child: _buildSearchControls(isSupervisor, dark: true),
           ),
           Expanded(
             child: loading
@@ -576,12 +644,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                         final accent = Theme.of(context).colorScheme.primary;
                         return ListTile(
                           selected: order == selected,
-                          selectedColor: accent,
-                          selectedTileColor: accent.withValues(alpha: 0.10),
+                          selectedColor: Colors.white,
+                          selectedTileColor: AppTheme.slackPurple,
                           title: Text(order.poNumber),
-                          subtitle: Text(
-                            '${order.customerName} · ${order.status.replaceAll('_', ' ').toLowerCase()}',
-                          ),
                           onTap: () {
                             setState(() => _creatingPo = false);
                             _selectOrder(order.poId);
@@ -608,19 +673,21 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     );
   }
 
-  Widget _buildSearchControls(bool isSupervisor) => PoSearchControls(
-    search: _buildSearchBar(),
-    stage: _selectedStatus,
-    sort: _sort,
-    showDraft: !isSupervisor,
-    onStageChanged: (value) => setState(() => _selectedStatus = value),
-    onSortChanged: (value) => setState(() => _sort = value),
-  );
+  Widget _buildSearchControls(bool isSupervisor, {bool dark = false}) =>
+      PoSearchControls(
+        search: _buildSearchBar(dark: dark),
+        stage: _selectedStatus,
+        sort: _sort,
+        showDraft: !isSupervisor,
+        onStageChanged: (value) => setState(() => _selectedStatus = value),
+        onSortChanged: (value) => setState(() => _sort = value),
+      );
 
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar({bool dark = false}) {
     return CpmsSearchBar(
       controller: _searchController,
       hintText: 'Search PO number or customer...',
+      dark: dark,
       onChanged: (val) {
         setState(() {
           _searchQuery = val.trim();
@@ -635,13 +702,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     );
   }
 
-
   Widget _buildDrivePoTableHeader({required bool isWide}) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isWide ? 20 : 12,
-        vertical: 10,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 12, vertical: 10),
       color: AppTheme.softSurface,
       child: Row(
         children: [
@@ -660,7 +723,11 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                   ),
                 ),
                 SizedBox(width: 4),
-                Icon(Icons.arrow_downward, size: 13, color: AppTheme.secondaryInk),
+                Icon(
+                  Icons.arrow_downward,
+                  size: 13,
+                  color: AppTheme.secondaryInk,
+                ),
               ],
             ),
           ),
@@ -729,7 +796,11 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
     );
   }
 
-  Widget _buildDriveRowPo(BuildContext context, PurchaseOrderModel po, {required bool isWide}) {
+  Widget _buildDriveRowPo(
+    BuildContext context,
+    PurchaseOrderModel po, {
+    required bool isWide,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -813,12 +884,15 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 1),
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppTheme.softSurface,
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                        color: AppTheme.workspaceBorder),
+                                      color: AppTheme.workspaceBorder,
+                                    ),
                                   ),
                                   child: Text(
                                     '${po.totalCompletedCartons}/${po.totalCartons} done',
@@ -853,7 +927,11 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.person, size: 13, color: Colors.white),
+                        child: const Icon(
+                          Icons.person,
+                          size: 13,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       const Text(
@@ -875,7 +953,9 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: _getStatusBg(po.status),
                           borderRadius: BorderRadius.circular(12),
@@ -930,7 +1010,11 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
               SizedBox(
                 width: 36,
                 child: IconButton(
-                  icon: const Icon(Icons.more_vert, size: 18, color: AppTheme.secondaryInk),
+                  icon: const Icon(
+                    Icons.more_vert,
+                    size: 18,
+                    color: AppTheme.secondaryInk,
+                  ),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -938,7 +1022,8 @@ class _PurchaseOrdersListScreenState extends State<PurchaseOrdersListScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => PurchaseOrderDetailScreen(poId: po.poId),
+                        builder: (_) =>
+                            PurchaseOrderDetailScreen(poId: po.poId),
                       ),
                     );
                   },

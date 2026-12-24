@@ -1,6 +1,8 @@
 import '../../widgets/cpms_export_button.dart';
 import '../../widgets/cpms_filter_menu.dart';
+import '../../widgets/cpms_web_nav_actions.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../widgets/cpms_page_title.dart';
@@ -162,6 +164,16 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       dept.loadTenantUsers(),
       dept.loadSystemPermissions(),
     ]);
+    if (!mounted || _departmentId != null) return;
+    final accounts = tenant.tenantDepartments
+        .where(
+          (department) =>
+              department.departmentName.trim().toLowerCase() == 'accounts',
+        )
+        .firstOrNull;
+    if (accounts != null) {
+      setState(() => _departmentId = accounts.departmentId);
+    }
   }
 
   @override
@@ -285,11 +297,15 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       child: Scaffold(
         backgroundColor: AppTheme.adminCanvas,
         appBar: AppBar(
-          backgroundColor: AppTheme.adminCanvas,
+          backgroundColor: kIsWeb
+              ? const Color(0xFF4A154B)
+              : kIsWeb
+              ? AppTheme.slackAubergine
+              : AppTheme.adminCanvas,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
-          foregroundColor: AppTheme.adminInk,
+          foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
           leading: showAppBarBack
               ? BackButton(onPressed: () => _openDepartment(null))
               : null,
@@ -317,10 +333,11 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                 ],
               )
             else
-              IconButton(
+              CpmsToolbarAction(
+                label: 'Export',
                 icon: const Icon(
                   Icons.file_download_outlined,
-                  color: AppTheme.adminInk,
+                  color: kIsWeb ? Colors.white : AppTheme.adminInk,
                   size: 22,
                 ),
                 tooltip: 'Export Users',
@@ -348,16 +365,18 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                         );
                       },
               ),
-            IconButton(
+            CpmsToolbarAction(
+              label: 'Refresh',
               icon: const Icon(
                 Icons.refresh,
-                color: AppTheme.adminInk,
+                color: kIsWeb ? Colors.white : AppTheme.adminInk,
                 size: 22,
               ),
               tooltip: 'Refresh',
               onPressed: _loadData,
             ),
-            const UserProfileAvatar(),
+            if (!kIsWeb) const UserProfileAvatar(),
+            const CpmsWebNavActions(),
           ],
         ),
         body: LayoutBuilder(
@@ -593,6 +612,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       hintText: 'Search departments',
       filter: _departmentStatusFilter(),
       accentColor: accent,
+      dark: true,
       height: 44,
       onChanged: (value) => setState(() => _searchQuery = value.trim()),
       onClear: () {
@@ -802,10 +822,39 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       orders: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: deptSearch,
-          ),
+          if (_sidebarVisible)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Departments',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_sidebarVisible)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(child: deptSearch),
+                  const SizedBox(width: 2),
+                  IconButton(
+                    style: IconButton.styleFrom(foregroundColor: Colors.white),
+                    tooltip: 'Hide sidebar',
+                    onPressed: () => setState(() => _sidebarVisible = false),
+                    icon: const Icon(Icons.menu_open),
+                  ),
+                ],
+              ),
+            ),
           const Divider(height: 1),
           Expanded(
             child: RefreshIndicator(
@@ -835,12 +884,12 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                         for (final department in filteredDepartments)
                           ListTile(
                             selected: _departmentId == department.departmentId,
-                            selectedColor: accent,
-                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            selectedColor: Colors.white,
+                            selectedTileColor: AppTheme.adminPeople,
                             leading: Icon(
                               _departmentIcon(department.departmentName),
                               color: _departmentId == department.departmentId
-                                  ? accent
+                                  ? Colors.white
                                   : null,
                             ),
                             title: Text(
@@ -851,26 +900,6 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            subtitle: deptProvider.isLoadingTenantUsers
-                                ? const CpmsSkeleton(width: 72)
-                                : Text(() {
-                                    final users = deptProvider.tenantUsers
-                                        .where(
-                                          (user) => user.departmentIds.contains(
-                                            department.departmentId,
-                                          ),
-                                        );
-                                    final total = users.length;
-                                    final active = users
-                                        .where(
-                                          (user) =>
-                                              user.accountStatus
-                                                  .toUpperCase() ==
-                                              'ACTIVE',
-                                        )
-                                        .length;
-                                    return '$total total · $active active';
-                                  }()),
                             onTap: () => _openDepartment(
                               department.departmentId,
                               clearMainSearch: false,
@@ -879,18 +908,15 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                         if (showUnassigned)
                           ListTile(
                             selected: _departmentId == '',
-                            selectedColor: accent,
-                            selectedTileColor: accent.withValues(alpha: 0.10),
+                            selectedColor: Colors.white,
+                            selectedTileColor: AppTheme.adminPeople,
                             leading: Icon(
                               Icons.person_off_outlined,
-                              color: _departmentId == '' ? accent : null,
+                              color: _departmentId == '' ? Colors.white : null,
                             ),
                             title: const Text(
                               'Unassigned',
                               style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(
-                              '${unassigned.length} total · ${unassigned.where((user) => user.accountStatus.toUpperCase() == 'ACTIVE').length} active',
                             ),
                             onTap: () =>
                                 _openDepartment('', clearMainSearch: false),

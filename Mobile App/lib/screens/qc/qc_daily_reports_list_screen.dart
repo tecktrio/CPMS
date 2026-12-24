@@ -1,3 +1,6 @@
+import '../../widgets/cpms_web_nav_actions.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -52,9 +55,10 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
   }
 
   Future<void> _reload() async {
-    await context
-        .read<QcDailyReportProvider>()
-        .loadDailyReportsRange(_dateKey, _dateKey);
+    await context.read<QcDailyReportProvider>().loadDailyReportsRange(
+      _dateKey,
+      _dateKey,
+    );
   }
 
   Future<void> _pickSingleDay() async {
@@ -80,9 +84,8 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
         rangeLabel: _dateKey,
         records: records,
       ),
-      onGenerateCsv: () => QcDailyReportExportService.generateRangeCsv(
-        records: records,
-      ),
+      onGenerateCsv: () =>
+          QcDailyReportExportService.generateRangeCsv(records: records),
     );
   }
 
@@ -144,7 +147,12 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
             constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 10, AppTheme.pageHorizontalPadding, 20),
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pageHorizontalPadding,
+                10,
+                AppTheme.pageHorizontalPadding,
+                20,
+              ),
               children: [
                 _buildDateAndCreateRow(),
                 const SizedBox(height: 8),
@@ -202,16 +210,16 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                           baseFileName: '${form.id}_${rec.reportDate}',
                           onGeneratePdf: () =>
                               QcDailyReportExportService.generateSingleFormPdf(
-                            form: form,
-                            reportDate: rec.reportDate,
-                            payload: rec.payload,
-                          ),
+                                form: form,
+                                reportDate: rec.reportDate,
+                                payload: rec.payload,
+                              ),
                           onGenerateCsv: () =>
                               QcDailyReportExportService.generateSingleFormCsv(
-                            form: form,
-                            reportDate: rec.reportDate,
-                            payload: rec.payload,
-                          ),
+                                form: form,
+                                reportDate: rec.reportDate,
+                                payload: rec.payload,
+                              ),
                         );
                       },
                     ),
@@ -229,26 +237,32 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     return Scaffold(
       backgroundColor: AppTheme.workspaceCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
         surfaceTintColor: Colors.transparent,
         title: CpmsPageTitle(
           widget.readOnly ? 'QC Daily Reports (View)' : 'QC Daily Reports',
           icon: Icons.assignment_turned_in_outlined,
         ),
         actions: [
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Export',
             tooltip: 'Export Reports',
             onPressed: () => _openExport(filteredRecords),
             icon: const Icon(
               Icons.download_outlined,
-              color: AppTheme.ink,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
             ),
           ),
-          IconButton(
+          CpmsToolbarAction(
+            label: 'Refresh',
             tooltip: 'Refresh',
             onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded, color: AppTheme.ink),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: kIsWeb ? Colors.white : AppTheme.ink,
+            ),
           ),
+          const CpmsWebNavActions(),
         ],
       ),
       body: body,
@@ -266,7 +280,9 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Flex(
-        direction: MediaQuery.sizeOf(context).width < 540 ? Axis.vertical : Axis.horizontal,
+        direction: MediaQuery.sizeOf(context).width < 540
+            ? Axis.vertical
+            : Axis.horizontal,
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
@@ -274,7 +290,10 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
               onTap: _pickSingleDay,
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.workspaceCanvas,
                   borderRadius: BorderRadius.circular(8),
@@ -315,7 +334,10 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
             const SizedBox(width: 8, height: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
                 minimumSize: const Size(0, 36),
                 textStyle: const TextStyle(
                   fontSize: 11.5,
@@ -405,8 +427,9 @@ class _PreviousReportCard extends StatelessWidget {
         : form.calculateProgress(record.payload).total;
     final completedFields = record.completedFields;
     final percent = record.progressPercent;
-    final ratio =
-        totalFields > 0 ? (completedFields / totalFields).clamp(0.0, 1.0) : 0.0;
+    final ratio = totalFields > 0
+        ? (completedFields / totalFields).clamp(0.0, 1.0)
+        : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
       'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
@@ -415,11 +438,7 @@ class _PreviousReportCard extends StatelessWidget {
         const Color(0xFFD97706),
         const Color(0xFFFFFBEB),
       ),
-      _ => (
-        'Not Started',
-        AppTheme.secondaryInk,
-        AppTheme.softSurface,
-      ),
+      _ => ('Not Started', AppTheme.secondaryInk, AppTheme.softSurface),
     };
 
     return Material(
@@ -432,9 +451,7 @@ class _PreviousReportCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppTheme.workspaceBorder,
-            ),
+            border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,8 +541,8 @@ class _PreviousReportCard extends StatelessWidget {
                           status == 'COMPLETED'
                               ? AppTheme.ink
                               : status == 'IN_PROGRESS'
-                                  ? const Color(0xFFD97706)
-                                  : AppTheme.muted,
+                              ? const Color(0xFFD97706)
+                              : AppTheme.muted,
                         ),
                       ),
                     ),
@@ -572,7 +589,9 @@ class _PreviousReportCard extends StatelessWidget {
                     ),
                     onPressed: onOpen,
                     icon: Icon(
-                      readOnly ? Icons.visibility_outlined : Icons.edit_outlined,
+                      readOnly
+                          ? Icons.visibility_outlined
+                          : Icons.edit_outlined,
                       size: 13,
                     ),
                     label: Text(readOnly ? 'View' : 'Edit'),

@@ -1,8 +1,11 @@
 import '../../widgets/cpms_filter_menu.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import '../../widgets/cpms_skeleton.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../core/constants/api_constants.dart';
@@ -94,13 +97,20 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final query = _searchController.text.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
-    final visibleUsers = _users.where((user) => switch (_searchField) {
-      'username' => user.userName.toLowerCase().contains(query),
-      'email' => user.emailAddress.toLowerCase().contains(query),
-      'name' => user.fullName.toLowerCase().contains(query),
-      _ => true,
-    }).toList();
+    final query = _searchController.text
+        .trim()
+        .replaceFirst(RegExp(r'^@'), '')
+        .toLowerCase();
+    final visibleUsers = _users
+        .where(
+          (user) => switch (_searchField) {
+            'username' => user.userName.toLowerCase().contains(query),
+            'email' => user.emailAddress.toLowerCase().contains(query),
+            'name' => user.fullName.toLowerCase().contains(query),
+            _ => true,
+          },
+        )
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -111,7 +121,12 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
           hintText: 'Search available users',
           filter: CpmsFilterMenu(
             label: 'Filter staff search',
-            options: const {'all': 'All fields', 'username': 'Username', 'email': 'Email', 'name': 'Name'},
+            options: const {
+              'all': 'All fields',
+              'username': 'Username',
+              'email': 'Email',
+              'name': 'Name',
+            },
             value: _searchField,
             onChanged: (value) => setState(() => _searchField = value),
           ),
@@ -200,9 +215,11 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
             ),
           )
         else if (visibleUsers.isEmpty)
-          Text(_searchField == 'all'
-            ? 'No available registered users found.'
-            : 'No available users match the search and filters.'),
+          Text(
+            _searchField == 'all'
+                ? 'No available registered users found.'
+                : 'No available users match the search and filters.',
+          ),
       ],
     );
   }

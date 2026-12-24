@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/data_export_service.dart';
 import 'export_options_dialog.dart';
+import 'cpms_web_nav_actions.dart';
 
 class CpmsExportButton extends StatelessWidget {
   const CpmsExportButton({
@@ -16,7 +17,8 @@ class CpmsExportButton extends StatelessWidget {
   final List<List<String>> rows;
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => CpmsToolbarAction(
+    label: 'Export',
     tooltip: 'Export $title',
     icon: const Icon(Icons.file_download_outlined),
     onPressed: rows.isEmpty

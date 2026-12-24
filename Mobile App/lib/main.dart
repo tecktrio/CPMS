@@ -17,6 +17,7 @@ import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/dashboard/signage_embed_banner.dart';
 import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
+import 'widgets/cpms_web_nav_actions.dart';
 import 'widgets/success_screen.dart';
 
 void main() async {
@@ -82,10 +83,17 @@ class CpmsMobileApp extends StatelessWidget {
         title: 'Cyan CPMS Product Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
-        builder: (context, child) => RequestSuccessOverlay(
-          successfulWrites: client.successfulWrites,
-          child: child!,
-        ),
+        builder: (context, child) {
+          final overlay = RequestSuccessOverlay(
+            successfulWrites: client.successfulWrites,
+            child: child!,
+          );
+          if (!CpmsWebNavActions.usesTopNav(context)) return overlay;
+          return Theme(
+            data: AppTheme.topNavTheme(Theme.of(context)),
+            child: overlay,
+          );
+        },
         home: const AuthGate(),
         routes: {
           '/signin': (_) => const SignInScreen(),

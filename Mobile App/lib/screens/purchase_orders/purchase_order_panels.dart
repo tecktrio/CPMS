@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_theme.dart';
 import '../../models/production_assignment_model.dart';
 import '../../providers/purchase_order_provider.dart';
@@ -31,7 +32,9 @@ List<PurchaseOrderStage> buildPurchaseOrderItemStages(
   PurchaseOrderItemModel item,
   List<ProductionAssignmentModel> assignments,
 ) {
-  final target = item.isSuppliedFromStock ? item.totalPackets : item.productionPackets;
+  final target = item.isSuppliedFromStock
+      ? item.totalPackets
+      : item.productionPackets;
   final completed = item.completedProductionPackets(assignments);
   return [
     PurchaseOrderStage(
@@ -49,22 +52,38 @@ List<PurchaseOrderStage> buildPurchaseOrderSummaryStages(
   PurchaseOrderModel po,
   List<ProductionAssignmentModel> assignments,
 ) {
-  final allFromStock = po.items.isNotEmpty && po.items.every((i) => i.isSuppliedFromStock);
+  final allFromStock =
+      po.items.isNotEmpty && po.items.every((i) => i.isSuppliedFromStock);
   final prodTarget = po.items.fold<int>(
     0,
-    (sum, item) => sum + (item.isSuppliedFromStock ? item.totalPackets : item.productionPackets),
+    (sum, item) =>
+        sum +
+        (item.isSuppliedFromStock ? item.totalPackets : item.productionPackets),
   );
   final prodCompleted = po.items.fold<int>(
     0,
     (sum, item) => sum + item.completedProductionPackets(assignments),
   );
   final qcDone = po.items.where((item) => item.isQcDone).length;
-  final packedPackets = po.items.fold<int>(0, (sum, item) => sum + item.packedPackets);
-  final totalPackets = po.items.fold<int>(0, (sum, item) => sum + item.totalPackets);
-  final shippedCartons = po.items.fold<int>(0, (sum, item) => sum + item.shippedCartons);
+  final packedPackets = po.items.fold<int>(
+    0,
+    (sum, item) => sum + item.packedPackets,
+  );
+  final totalPackets = po.items.fold<int>(
+    0,
+    (sum, item) => sum + item.totalPackets,
+  );
+  final shippedCartons = po.items.fold<int>(
+    0,
+    (sum, item) => sum + item.shippedCartons,
+  );
   final totalCartons = po.items.fold<int>(0, (sum, item) => sum + item.cartons);
   return [
-    PurchaseOrderStage(allFromStock ? 'FROM STOCK' : 'PRODUCTION', prodCompleted, prodTarget),
+    PurchaseOrderStage(
+      allFromStock ? 'FROM STOCK' : 'PRODUCTION',
+      prodCompleted,
+      prodTarget,
+    ),
     PurchaseOrderStage('QC', qcDone, po.items.length),
     PurchaseOrderStage('PACKING', packedPackets, totalPackets),
     PurchaseOrderStage('EXPORT', shippedCartons, totalCartons),

@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 class AppTheme {
   static const double pageHorizontalPadding = 16;
   static const double pageMaxWidth = 1120;
+  static const double inputRadius = 14;
+  static const Color slackPurple = Color(0xFF611F69);
+  static const Color slackAubergine = Color(0xFF4A154B);
+  static const Color slackPurpleTint = Color(0xFFF3E8F4);
+  static const Color sidebarDivider = Color(0xFF68416B);
 
   static const Color brandGreenDark = Color(0xFF0E3820);
   static const Color brandGreen = Color(0xFF104D2A);
@@ -25,8 +30,8 @@ class AppTheme {
   static const adminCanvas = workspaceCanvas;
   static const adminInk = ink;
   static const adminTint = softSurface;
-  static const adminPeople = ink;
-  static const adminPeopleTint = softSurface;
+  static const adminPeople = slackPurple;
+  static const adminPeopleTint = slackPurpleTint;
   static const adminStorage = ink;
   static const adminStorageTint = softSurface;
   static const adminItems = ink;
@@ -42,10 +47,10 @@ class AppTheme {
         },
       ),
       colorScheme: ColorScheme.fromSeed(
-        seedColor: ink,
-        primary: ink,
-        primaryContainer: softSurface,
-        onPrimaryContainer: ink,
+        seedColor: slackPurple,
+        primary: slackPurple,
+        primaryContainer: slackPurpleTint,
+        onPrimaryContainer: slackAubergine,
         onSurface: ink,
         onSurfaceVariant: secondaryInk,
         surfaceContainerLowest: Colors.white,
@@ -57,10 +62,10 @@ class AppTheme {
         outlineVariant: workspaceBorder,
         surfaceTint: Colors.transparent,
         onPrimary: Colors.white,
-        secondary: ink,
+        secondary: slackAubergine,
         onSecondary: Colors.white,
-        secondaryContainer: softSurface,
-        onSecondaryContainer: ink,
+        secondaryContainer: slackPurpleTint,
+        onSecondaryContainer: slackAubergine,
         surface: Colors.white,
         error: dangerRed,
       ),
@@ -90,8 +95,8 @@ class AppTheme {
       ),
       listTileTheme: const ListTileThemeData(
         iconColor: ink,
-        selectedColor: ink,
-        selectedTileColor: softSurface,
+        selectedColor: slackPurple,
+        selectedTileColor: slackPurpleTint,
         titleTextStyle: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w700,
@@ -137,6 +142,8 @@ class AppTheme {
           // from the matching foreground and background in the color scheme.
           disabledBackgroundColor: workspaceBorder,
           disabledForegroundColor: secondaryInk,
+          backgroundColor: slackPurple,
+          foregroundColor: Colors.white,
           minimumSize: const Size(0, 44),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -144,19 +151,21 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: ink,
+          foregroundColor: slackPurple,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: ink,
-        selectionColor: workspaceBorder,
-        selectionHandleColor: ink,
+        cursorColor: slackPurple,
+        selectionColor: slackPurpleTint,
+        selectionHandleColor: slackPurple,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: slackPurple,
+      ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return ink;
+          if (states.contains(WidgetState.selected)) return slackPurple;
           return null;
         }),
       ),
@@ -166,23 +175,28 @@ class AppTheme {
           return null;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return ink;
+          if (states.contains(WidgetState.selected)) return slackPurple;
           return null;
         }),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return ink;
+          if (states.contains(WidgetState.selected)) return slackPurple;
           return null;
         }),
       ),
-      tabBarTheme: const TabBarThemeData(labelColor: ink, indicatorColor: ink),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: slackPurple,
+        indicatorColor: slackPurple,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        surfaceTintColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
@@ -193,9 +207,10 @@ class AppTheme {
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
         ),
+        shape: Border(bottom: BorderSide(color: workspaceBorder, width: 1)),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: ink,
+        backgroundColor: slackPurple,
         foregroundColor: Colors.white,
         elevation: 0,
         shape: StadiumBorder(), // Oval / Pill shaped
@@ -222,25 +237,25 @@ class AppTheme {
           fontWeight: FontWeight.w400,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide.none,
         ),
         focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
-          borderSide: BorderSide(color: ink, width: 1.5),
+          borderRadius: BorderRadius.all(Radius.circular(inputRadius)),
+          borderSide: BorderSide(color: slackPurple, width: 1.5),
         ),
         errorBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(14)),
+          borderRadius: BorderRadius.all(Radius.circular(inputRadius)),
           borderSide: BorderSide(color: dangerRed),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: ink,
+          backgroundColor: slackPurple,
           foregroundColor: Colors.white,
           disabledBackgroundColor: workspaceBorder,
           disabledForegroundColor: secondaryInk,
@@ -261,6 +276,23 @@ class AppTheme {
       ),
     );
   }
+
+  static ThemeData topNavTheme(ThemeData base) => base.copyWith(
+    appBarTheme: base.appBarTheme.copyWith(
+      backgroundColor: slackAubergine,
+      surfaceTintColor: slackAubergine,
+      foregroundColor: Colors.white,
+      iconTheme: const IconThemeData(color: Colors.white),
+      actionsIconTheme: const IconThemeData(color: Colors.white),
+      shape: const Border(bottom: BorderSide(color: sidebarDivider, width: 1)),
+      titleTextStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+      ),
+    ),
+  );
 }
 
 class _NoTransitionsBuilder extends PageTransitionsBuilder {

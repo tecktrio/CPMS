@@ -48,8 +48,12 @@ class _CpmsStockQuantityInputState extends State<CpmsStockQuantityInput> {
   @override
   Widget build(BuildContext context) {
     final canEdit = widget.onChanged != null && !_saving;
-    return SizedBox(
+    return Container(
       width: 124,
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         children: [
           IconButton(
