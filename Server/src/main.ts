@@ -17,6 +17,7 @@ async function bootstrap() {
   const port = configService.get<number>('port', 3000);
   const webDir = configService.get<string>('CPMS_WEB_DIR');
 
+
   if (webDir) {
     app.useStaticAssets(webDir, { prefix: '/app/' });
   }
