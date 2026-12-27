@@ -44,27 +44,36 @@ jobs:
         env:
           EC2_HOST: ${{ secrets.EC2_HOST || secrets.AWS_EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || secrets.AWS_EC2_USER || 'ubuntu' }}
+          REPO_URL: https://github.com/${{ github.repository }}.git
         run: |
-          ssh -i ~/.ssh/aws.pem "$EC2_USER@$EC2_HOST" '
+          ssh -i ~/.ssh/aws.pem "$EC2_USER@$EC2_HOST" "
             set -e
+            APP_DIR=\"\$HOME/cpms\"
+            if [ ! -d \"\$APP_DIR/.git\" ]; then
+              git clone '$REPO_URL' \"\$APP_DIR\" || mkdir -p \"\$APP_DIR\"
+            else
+              git -C \"\$APP_DIR\" pull --ff-only || true
+            fi
+            mkdir -p \"\$APP_DIR/uploads\"
             docker load -i /tmp/cpms-server.tar.gz
             rm -f /tmp/cpms-server.tar.gz
-            mkdir -p /opt/cpms/uploads
             docker stop cpms-server || true
             docker rm cpms-server || true
-            ENV_ARGS=""
-            if [ -f /opt/cpms/.env ]; then
-              ENV_ARGS="--env-file /opt/cpms/.env"
+            ENV_ARGS=''
+            if [ -f \"\$APP_DIR/.env\" ]; then
+              ENV_ARGS=\"--env-file \$APP_DIR/.env\"
+            elif [ -f \"\$APP_DIR/Server/.env\" ]; then
+              ENV_ARGS=\"--env-file \$APP_DIR/Server/.env\"
             fi
             docker run -d \
               --name cpms-server \
               --restart unless-stopped \
               -p 3000:3000 \
-              $ENV_ARGS \
-              -v /opt/cpms/uploads:/app/uploads \
+              \$ENV_ARGS \
+              -v \"\$APP_DIR/uploads:/app/uploads\" \
               cpms-server:latest
             docker image prune -f
-          '
+          "
 
       - name: Cleanup SSH key
         if: always()
