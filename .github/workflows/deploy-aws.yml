@@ -33,12 +33,13 @@ jobs:
           chmod 600 ~/.ssh/aws.pem
           ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload Docker image to AWS EC2
+      - name: Upload Docker image and Nginx config to AWS EC2
         env:
           EC2_HOST: ${{ secrets.EC2_HOST || secrets.AWS_EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || secrets.AWS_EC2_USER || 'ubuntu' }}
         run: |
           scp -i ~/.ssh/aws.pem cpms-server.tar.gz "$EC2_USER@$EC2_HOST:/tmp/cpms-server.tar.gz"
+          scp -i ~/.ssh/aws.pem Server/nginx/cpms.bigburry.com.conf "$EC2_USER@$EC2_HOST:/tmp/api.cpms.bigburry.com.conf"
 
       - name: Load and run container on AWS EC2
         env:
@@ -73,6 +74,16 @@ jobs:
               -v \"\$APP_DIR/uploads:/app/uploads\" \
               cpms-server:latest
             docker image prune -f
+            if command -v nginx >/dev/null 2>&1; then
+              if [ ! -f /etc/nginx/sites-available/api.cpms.bigburry.com.conf ] || ! grep -q 'ssl_certificate' /etc/nginx/sites-available/api.cpms.bigburry.com.conf; then
+                sudo -n cp /tmp/api.cpms.bigburry.com.conf /etc/nginx/sites-available/api.cpms.bigburry.com.conf && \
+                sudo -n ln -sf /etc/nginx/sites-available/api.cpms.bigburry.com.conf /etc/nginx/sites-enabled/api.cpms.bigburry.com.conf && \
+                sudo -n rm -f /etc/nginx/sites-enabled/cpms.bigburry.com && \
+                sudo -n nginx -t && \
+                sudo -n systemctl reload nginx || true
+              fi
+            fi
+            rm -f /tmp/api.cpms.bigburry.com.conf
           "
 
       - name: Cleanup SSH key
