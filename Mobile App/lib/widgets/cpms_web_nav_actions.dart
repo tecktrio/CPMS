@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -37,9 +38,12 @@ class CpmsWebNavActions extends StatelessWidget {
 
   static ValueChanged<int>? onNavigate;
 
+  /// Top navigation bar is used on web, tablets, and large screens (width >= 600).
+  /// Smaller native mobile screens keep the 3-icon bottom navigation bar.
   /// Top navigation bar is used on tablets, web, and large screens (width >= 600).
   /// Mobile viewports (< 600) keep the 3-icon bottom navigation bar.
   static bool usesTopNav(BuildContext context) =>
+      kIsWeb || MediaQuery.sizeOf(context).width >= 600;
       MediaQuery.sizeOf(context).width >= 600;
 
   @override

@@ -100,6 +100,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
 
   Widget _departmentStatusFilter() => CpmsFilterMenu(
     label: 'Filter departments',
+    iconColor: Colors.white,
     options: const {
       'all': 'All departments',
       'active': 'Active',

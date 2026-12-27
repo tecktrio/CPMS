@@ -83,6 +83,10 @@ class CpmsMobileApp extends StatelessWidget {
         title: 'Cyan CPMS Product Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
+        builder: (context, child) => RequestSuccessOverlay(
+          successfulWrites: client.successfulWrites,
+          child: child!,
+        ),
         builder: (context, child) {
           final overlay = RequestSuccessOverlay(
             successfulWrites: client.successfulWrites,

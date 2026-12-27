@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 class AppTheme {
@@ -193,6 +194,10 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: kIsWeb ? slackAubergine : Colors.white,
+        foregroundColor: kIsWeb ? Colors.white : Colors.black,
+        surfaceTintColor: kIsWeb ? slackAubergine : Colors.white,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
@@ -200,13 +205,16 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        iconTheme: IconThemeData(color: kIsWeb ? Colors.white : Colors.black),
         iconTheme: IconThemeData(color: Colors.black),
         titleTextStyle: TextStyle(
+          color: kIsWeb ? Colors.white : Colors.black,
           color: Colors.black,
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
         ),
+        shape: Border(bottom: BorderSide(color: sidebarDivider, width: 1)),
         shape: Border(bottom: BorderSide(color: workspaceBorder, width: 1)),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(

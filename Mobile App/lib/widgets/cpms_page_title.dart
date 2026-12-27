@@ -13,11 +13,13 @@ class CpmsPageTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final useTopNav = CpmsWebNavActions.usesTopNav(context);
     final darkHeader = kIsWeb || CpmsWebNavActions.usesTopNav(context);
     final color = accent ?? Theme.of(context).colorScheme.primary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (!useTopNav) ...[
         if (!darkHeader) ...[
           Container(
             width: 32,
@@ -39,6 +41,7 @@ class CpmsPageTitle extends StatelessWidget {
               fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
+              color: useTopNav ? Colors.white : AppTheme.ink,
               color: darkHeader ? Colors.white : AppTheme.ink,
             ),
           ),

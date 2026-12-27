@@ -1,0 +1,70 @@
+name: Build Docker & Deploy to AWS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Server/**'
+      - '.github/workflows/deploy-aws.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build -t cpms-server:latest ./Server
+          docker save cpms-server:latest | gzip > cpms-server.tar.gz
+
+      - name: Setup SSH key
+        env:
+          PEM_KEY: ${{ secrets.AWS_EC2_PEM_KEY }}
+          EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PEM_KEY" > ~/.ssh/aws.pem
+          chmod 600 ~/.ssh/aws.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload Docker image to AWS EC2
+        env:
+          EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+          EC2_USER: ${{ secrets.AWS_EC2_USER }}
+        run: |
+          scp -i ~/.ssh/aws.pem cpms-server.tar.gz "$EC2_USER@$EC2_HOST:/tmp/cpms-server.tar.gz"
+
+      - name: Load and run container on AWS EC2
+        env:
+          EC2_HOST: ${{ secrets.AWS_EC2_HOST }}
+          EC2_USER: ${{ secrets.AWS_EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/aws.pem "$EC2_USER@$EC2_HOST" '
+            set -e
+            docker load -i /tmp/cpms-server.tar.gz
+            rm -f /tmp/cpms-server.tar.gz
+            mkdir -p /opt/cpms/uploads
+            docker stop cpms-server || true
+            docker rm cpms-server || true
+            ENV_ARGS=""
+            if [ -f /opt/cpms/.env ]; then
+              ENV_ARGS="--env-file /opt/cpms/.env"
+            fi
+            docker run -d \
+              --name cpms-server \
+              --restart unless-stopped \
+              -p 3000:3000 \
+              $ENV_ARGS \
+              -v /opt/cpms/uploads:/app/uploads \
+              cpms-server:latest
+            docker image prune -f
+          '
+
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/aws.pem cpms-server.tar.gz
