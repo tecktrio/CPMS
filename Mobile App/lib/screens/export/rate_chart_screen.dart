@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -90,7 +91,7 @@ class _RateChartScreenState extends State<RateChartScreen> {
     final canEdit = tenant.hasPermission(AppPermissions.exportUpdate);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Rate Chart'),
+        title: FoodOpLogo(pageLabel: 'Rate Chart'),
         actions: const [CpmsWebNavActions()],
       ),
       body: FutureBuilder<_Chart>(
@@ -199,7 +200,7 @@ class _ItemRatesScreenState extends State<_ItemRatesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.item.name),
+        title: FoodOpLogo(pageLabel: widget.item.name),
         actions: const [CpmsWebNavActions()],
       ),
       body: FutureBuilder(

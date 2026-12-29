@@ -1385,6 +1385,7 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
     String? division,
     String? divisionId,
     double? minCount,
+    bool showSuccess = true,
   }) async {
     final qty = quantity < 0 ? 0.0 : quantity;
 
@@ -1424,7 +1425,7 @@ class InventoryProvider extends ChangeNotifier with PendingReads {
     if (minCount != null) payload['min_count'] = minCount < 0 ? 0.0 : minCount;
 
     return _saveInventory(
-      () => apiClient.put('${ApiConstants.storeRooms}/$storeRoomId/items/$itemId/quantity', body: payload),
+      () => apiClient.put('${ApiConstants.storeRooms}/$storeRoomId/items/$itemId/quantity', body: payload, reportSuccess: showSuccess),
       refreshItems: true,
       refreshRooms: true,
     );

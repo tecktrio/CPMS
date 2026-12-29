@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../core/theme/app_theme.dart';
 
 import 'package:flutter/material.dart';
@@ -108,7 +109,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -128,7 +129,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'Edit department' : 'Create department'),
+        title: FoodOpLogo(pageLabel: isEditing ? 'Edit department' : 'Create department'),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -148,7 +149,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: const Color(0xFFD97706).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         child: Icon(
                           isEditing ? Icons.edit_note : Icons.apartment,
@@ -246,7 +247,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppTheme.componentCorners,
                             ),
                             child: ListView(
                               padding: const EdgeInsets.symmetric(
@@ -362,7 +363,7 @@ class _CreateDepartmentDialogState extends State<CreateDepartmentDialog> {
 
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.ink,
+                          backgroundColor: AppTheme.primaryActionGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,

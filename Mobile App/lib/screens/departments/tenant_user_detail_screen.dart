@@ -127,7 +127,8 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              backgroundColor: AppTheme.dangerButtonBackground,
+              foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Delete user'),
@@ -246,30 +247,31 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                   ? null
                   : BackButton(onPressed: widget.onBack),
               backgroundColor: kIsWeb
-                  ? const Color(0xFF4A154B)
+                  ? const Color(0xFF111317)
                   : AppTheme.adminCanvas,
               foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
               actions: [
-                CpmsExportButton(
-                  title: 'User Details',
-                  headers: const [
-                    'Name',
-                    'Username',
-                    'Email',
-                    'Departments',
-                    'Status',
-                  ],
-                  rows: [
-                    if (user != null)
-                      [
-                        user.fullName,
-                        user.userName,
-                        user.emailAddress,
-                        departmentNames,
-                        user.accountStatus,
-                      ],
-                  ],
-                ),
+                if (!widget.embedded)
+                  CpmsExportButton(
+                    title: 'User Details',
+                    headers: const [
+                      'Name',
+                      'Username',
+                      'Email',
+                      'Departments',
+                      'Status',
+                    ],
+                    rows: [
+                      if (user != null)
+                        [
+                          user.fullName,
+                          user.userName,
+                          user.emailAddress,
+                          departmentNames,
+                          user.accountStatus,
+                        ],
+                    ],
+                  ),
                 const CpmsWebNavActions(),
               ],
               title: const CpmsPageTitle(
@@ -288,9 +290,7 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
             )
           : Center(
               child: ConstrainedBox(
-                constraints: widget.embedded
-                    ? const BoxConstraints()
-                    : const BoxConstraints(maxWidth: 620),
+                constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -391,8 +391,8 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                                 ],
                                 const SizedBox(height: 12),
                                 FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppTheme.adminPeople,
+                                  style: FilledButton.styleFrom(foregroundColor: Colors.white, 
+                                    backgroundColor: AppTheme.primaryActionGreen,
                                   ),
                                   onPressed:
                                       _savingDepartment ||
@@ -423,6 +423,17 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                         children: [
                           if (widget.canUpdate)
                             OutlinedButton.icon(
+                              style:
+                                  user.accountStatus.toUpperCase() == 'ACTIVE'
+                                  ? OutlinedButton.styleFrom(
+                                      backgroundColor:
+                                          AppTheme.dangerButtonBackground,
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(
+                                        color: AppTheme.dangerButtonBackground,
+                                      ),
+                                    )
+                                  : null,
                               onPressed:
                                   _savingDepartment ||
                                       _removing ||
@@ -447,7 +458,9 @@ class _TenantUserDetailScreenState extends State<TenantUserDetailScreen> {
                           if (widget.canDelete)
                             TextButton.icon(
                               style: TextButton.styleFrom(
-                                foregroundColor: theme.colorScheme.error,
+                                backgroundColor:
+                                    AppTheme.dangerButtonBackground,
+                                foregroundColor: Colors.white,
                               ),
                               onPressed: _savingDepartment || _updatingStatus
                                   ? null

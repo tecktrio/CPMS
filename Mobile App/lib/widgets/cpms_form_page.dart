@@ -67,7 +67,7 @@ class CpmsFormPage extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontalPadding, vertical: 24),
               children: fields,

@@ -13,12 +13,14 @@ import 'providers/production_provider.dart';
 import 'providers/qc_daily_report_provider.dart';
 import 'providers/emergency_contacts_provider.dart';
 import 'screens/auth/sign_in_screen.dart';
+import 'screens/splash/splash_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 import 'screens/dashboard/signage_embed_banner.dart';
 import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
 import 'widgets/cpms_web_nav_actions.dart';
 import 'widgets/success_screen.dart';
+import 'widgets/app_footer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,22 +82,26 @@ class CpmsMobileApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'Cyan CPMS Product Management',
+        title: 'Food Op',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        builder: (context, child) => RequestSuccessOverlay(
-          successfulWrites: client.successfulWrites,
-          child: child!,
-        ),
+        theme: AppTheme.darkTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
         builder: (context, child) {
           final overlay = RequestSuccessOverlay(
             successfulWrites: client.successfulWrites,
             child: child!,
           );
-          if (!CpmsWebNavActions.usesTopNav(context)) return overlay;
+          final frame = Column(
+            children: [
+              Expanded(child: overlay),
+              const PinnedAppFooter(),
+            ],
+          );
+          if (!CpmsWebNavActions.usesTopNav(context)) return frame;
           return Theme(
             data: AppTheme.topNavTheme(Theme.of(context)),
-            child: overlay,
+            child: frame,
           );
         },
         home: const AuthGate(),
@@ -157,11 +163,11 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       });
     }
 
-    if (auth.isInitializing && context.read<ApiClient>().authToken != null) {
-      return const TenantSelectorScreen(
-        key: ValueKey('restoring-session'),
-        inAuthGate: true,
-      );
+    if (auth.isInitializing ||
+        (auth.isAuthenticated &&
+            tenant.isLoading &&
+            !tenant.isTenantSelected)) {
+      return const SplashScreen();
     }
 
     if (!auth.isAuthenticated) {

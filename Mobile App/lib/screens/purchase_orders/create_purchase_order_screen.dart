@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -190,7 +191,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
         builder: (context, setDlgState) => CpmsFormPage(
           title: const Row(
             children: [
-              Icon(Icons.business_outlined, size: 22, color: Colors.black),
+              Icon(Icons.business_outlined, size: 22, color: Color(0xFFF3F4F6)),
               SizedBox(width: 8),
               Text(
                 'Add New Customer',
@@ -226,14 +227,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         fontSize: 13,
                         color: AppTheme.muted,
                       ),
-                      filled: true,
-                      fillColor: AppTheme.softSurface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.workspaceBorder,
-                        ),
-                      ),
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      border: AppTheme.inputBorder,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
@@ -269,14 +265,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         fontSize: 13,
                         color: AppTheme.muted,
                       ),
-                      filled: true,
-                      fillColor: AppTheme.softSurface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.workspaceBorder,
-                        ),
-                      ),
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      border: AppTheme.inputBorder,
                       contentPadding: const EdgeInsets.all(12),
                     ),
                   ),
@@ -302,14 +293,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         fontSize: 13,
                         color: AppTheme.muted,
                       ),
-                      filled: true,
-                      fillColor: AppTheme.softSurface,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.workspaceBorder,
-                        ),
-                      ),
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      border: AppTheme.inputBorder,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
@@ -325,14 +311,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text(
                 'Cancel',
-                style: TextStyle(color: AppTheme.secondaryInk),
+                style: TextStyle(color: Colors.white),
               ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.ink,
+                backgroundColor: AppTheme.primaryActionGreen,
                 foregroundColor: Colors.white,
-                shape: const StadiumBorder(),
+                shape: AppTheme.componentShape,
               ),
               onPressed: isCreating
                   ? null
@@ -408,12 +394,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                         ),
                         TextButton.icon(
                           style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                           icon: const Icon(Icons.add, size: 16),
@@ -481,9 +468,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 const SizedBox(height: 12),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.ink,
+                                    backgroundColor: AppTheme.primaryActionGreen,
                                     foregroundColor: Colors.white,
-                                    shape: const StadiumBorder(),
+                                    shape: AppTheme.componentShape,
                                   ),
                                   icon: const Icon(Icons.add, size: 16),
                                   label: const Text('Add This Customer'),
@@ -511,9 +498,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? AppTheme.ink
+                                        ? Color(0xFF394653)
                                         : AppTheme.softSurface,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: AppTheme.componentCorners,
                                   ),
                                   child: Icon(
                                     Icons.business,
@@ -530,7 +517,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         ? FontWeight.w800
                                         : FontWeight.w600,
                                     fontSize: 14,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                 ),
                                 subtitle: c.address.isNotEmpty
@@ -547,7 +534,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 trailing: isSelected
                                     ? const Icon(
                                         Icons.check_circle,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       )
                                     : null,
                                 onTap: () {
@@ -766,7 +753,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
               ),
               child: Text(
                 label,
@@ -864,7 +851,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
-                          color: Colors.black,
+                          color: Color(0xFFF3F4F6),
                         ),
                       ),
                       IconButton(
@@ -914,7 +901,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.add, size: 13, color: Colors.black),
+                                Icon(Icons.add, size: 13, color: Color(0xFFF3F4F6)),
                                 SizedBox(width: 3),
                                 Text(
                                   'Register New Item',
@@ -942,7 +929,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppTheme.componentCorners,
                         border: Border.all(color: AppTheme.workspaceBorder),
                       ),
                       child: Row(
@@ -951,8 +938,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: AppTheme.ink,
-                              borderRadius: BorderRadius.circular(4),
+                              color: Color(0xFF394653),
+                              borderRadius: AppTheme.componentCorners,
                             ),
                             alignment: Alignment.center,
                             child: const Icon(
@@ -1026,7 +1013,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       constraints: const BoxConstraints(maxHeight: 180),
                       decoration: BoxDecoration(
                         border: Border.all(color: AppTheme.workspaceBorder),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppTheme.componentCorners,
                       ),
                       child: inventory.isLoadingItems
                           ? const SkeletonRows()
@@ -1061,14 +1048,14 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       icon: const Icon(
                                         Icons.add,
                                         size: 14,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                       label: const Text(
                                         'Register New Item',
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
-                                          color: AppTheme.ink,
+                                          color: Colors.white,
                                           decoration: TextDecoration.underline,
                                         ),
                                       ),
@@ -1107,9 +1094,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppTheme.softSurface,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
+                                          borderRadius: AppTheme.componentCorners,
                                           border: Border.all(
                                             color: AppTheme.workspaceBorder,
                                           ),
@@ -1182,14 +1167,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 ),
                                 decoration: InputDecoration(
                                   hintText: '10',
-                                  filled: true,
-                                  fillColor: AppTheme.softSurface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: AppTheme.workspaceBorder,
-                                    ),
-                                  ),
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  border: AppTheme.inputBorder,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                     vertical: 12,
@@ -1223,14 +1203,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 ),
                                 decoration: InputDecoration(
                                   hintText: '20',
-                                  filled: true,
-                                  fillColor: AppTheme.softSurface,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: AppTheme.workspaceBorder,
-                                    ),
-                                  ),
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  border: AppTheme.inputBorder,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 14,
                                     vertical: 12,
@@ -1270,7 +1245,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Row(
@@ -1293,7 +1268,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.black,
+                                color: Color(0xFFF3F4F6),
                               ),
                             ),
                           ],
@@ -1315,7 +1290,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.black,
+                                color: Color(0xFFF3F4F6),
                               ),
                             ),
                           ],
@@ -1332,10 +1307,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     height: 48,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed: () async {
                         if (selectedCatalogItem == null) {
@@ -1455,12 +1430,12 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.transparent,
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(
           color: _quickSelectedItem != null
               ? AppTheme.ink
-              : AppTheme.workspaceBorder,
+              : AppTheme.strongBorder,
           width: _quickSelectedItem != null ? 1.5 : 1.2,
         ),
       ),
@@ -1481,7 +1456,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black,
+                      color: Color(0xFFF3F4F6),
                     ),
                     decoration: InputDecoration(
                       hintText: _quickSelectedItem != null
@@ -1543,7 +1518,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                     icon: const Icon(
                       Icons.clear,
                       size: 18,
-                      color: Colors.black,
+                      color: Color(0xFFF3F4F6),
                     ),
                     splashRadius: 18,
                     onPressed: () {
@@ -1568,7 +1543,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                 border: Border(
                   top: BorderSide(color: AppTheme.workspaceBorder),
                 ),
-                color: Colors.white,
+                color: Color(0xFF20242B),
               ),
               child: invProv.isLoadingItems
                   ? const SkeletonRows()
@@ -1611,7 +1586,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           child: Container(
                             color: isSelected
                                 ? AppTheme.softSurface
-                                : Colors.white,
+                                : Color(0xFF20242B),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 10,
@@ -1622,9 +1597,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   width: 32,
                                   height: 32,
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(2),
-                                    border: Border.all(color: Colors.black),
+                                    color: Color(0xFF20242B),
+                                    borderRadius: AppTheme.componentCorners,
+                                    border: Border.all(color: Color(0xFFF3F4F6)),
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
@@ -1634,7 +1609,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 13,
-                                      color: Colors.black,
+                                      color: Color(0xFFF3F4F6),
                                     ),
                                   ),
                                 ),
@@ -1649,7 +1624,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 13,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1672,7 +1647,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                 const Icon(
                                   Icons.arrow_forward_ios,
                                   size: 12,
-                                  color: Colors.black54,
+                                  color: Color(0xFFCBD0D8),
                                 ),
                               ],
                             ),
@@ -1687,7 +1662,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: Color(0xFF20242B),
                 border: Border(
                   top: BorderSide(color: AppTheme.workspaceBorder),
                 ),
@@ -1705,7 +1680,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black,
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         child: Text(
                           _quickSelectedItem!.itemType.replaceAll('_', ' '),
@@ -1724,7 +1699,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1756,7 +1731,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w900,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                           letterSpacing: 0.5,
                                         ),
                                       ),
@@ -1768,41 +1743,19 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                         ),
                                         decoration: InputDecoration(
-                                          filled: true,
-                                          fillColor: AppTheme.softSurface,
+                                          filled: false,
+                                          fillColor: Colors.transparent,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
                                                 horizontal: 10,
                                                 vertical: 10,
                                               ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.workspaceBorder,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.workspaceBorder,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.ink,
-                                              width: 1.5,
-                                            ),
-                                          ),
+                                          border: AppTheme.inputBorder,
+                                          enabledBorder: AppTheme.inputBorder,
+                                          focusedBorder: AppTheme.focusedInputBorder,
                                           isDense: true,
                                         ),
                                         onChanged: (_) => setState(() {}),
@@ -1826,7 +1779,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w900,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                           letterSpacing: 0.5,
                                         ),
                                       ),
@@ -1838,41 +1791,19 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                         style: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w800,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                         ),
                                         decoration: InputDecoration(
-                                          filled: true,
-                                          fillColor: AppTheme.softSurface,
+                                          filled: false,
+                                          fillColor: Colors.transparent,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
                                                 horizontal: 10,
                                                 vertical: 10,
                                               ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.workspaceBorder,
-                                            ),
-                                          ),
-                                          enabledBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.workspaceBorder,
-                                            ),
-                                          ),
-                                          focusedBorder: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                            borderSide: const BorderSide(
-                                              color: AppTheme.ink,
-                                              width: 1.5,
-                                            ),
-                                          ),
+                                          border: AppTheme.inputBorder,
+                                          enabledBorder: AppTheme.inputBorder,
+                                          focusedBorder: AppTheme.focusedInputBorder,
                                           isDense: true,
                                         ),
                                         onChanged: (_) => setState(() {}),
@@ -1893,8 +1824,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       vertical: 8,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(2),
+                                      color: Color(0xFF20242B),
+                                      borderRadius: AppTheme.componentCorners,
                                       border: Border.all(
                                         color: AppTheme.workspaceBorder,
                                       ),
@@ -1910,7 +1841,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w900,
-                                            color: Colors.black,
+                                            color: Color(0xFFF3F4F6),
                                           ),
                                         ),
                                         Text(
@@ -1931,13 +1862,13 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   height: 40,
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppTheme.ink,
+                                      backgroundColor: AppTheme.primaryActionGreen,
                                       foregroundColor: Colors.white,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 18,
                                       ),
-                                      shape: const StadiumBorder(),
+                                      shape: AppTheme.componentShape,
                                     ),
                                     onPressed: _addQuickItemToPo,
                                     icon: const Icon(Icons.add, size: 16),
@@ -1976,20 +1907,20 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.black,
+                                      color: Color(0xFFF3F4F6),
                                     ),
                                   ),
                                 ),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.ink,
+                                    backgroundColor: AppTheme.primaryActionGreen,
                                     foregroundColor: Colors.white,
                                     elevation: 0,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                       vertical: 10,
                                     ),
-                                    shape: const StadiumBorder(),
+                                    shape: AppTheme.componentShape,
                                   ),
                                   onPressed: _addQuickItemToPo,
                                   icon: const Icon(Icons.add, size: 16),
@@ -2020,12 +1951,12 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final isSelected = _status.toUpperCase() == code;
     return InkWell(
       onTap: () => setState(() => _status = code),
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: AppTheme.componentCorners,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.black : Colors.white,
-          borderRadius: BorderRadius.circular(2),
+          color: isSelected ? Colors.black : Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(
             color: isSelected ? AppTheme.ink : AppTheme.workspaceBorder,
             width: 1.0,
@@ -2043,7 +1974,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                color: isSelected ? Colors.white : Colors.black,
+                color: isSelected ? Colors.white : Color(0xFFF3F4F6),
               ),
             ),
           ],
@@ -2170,9 +2101,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
     final dateFormat = DateFormat('dd/MM/yyyy');
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       appBar: AppBar(
-        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF111317) : Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -2181,18 +2112,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
           tooltip: 'Back',
           icon: kIsWeb
               ? const BackButtonIcon()
-              : const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+              : const Icon(Icons.arrow_back, color: Color(0xFFF3F4F6), size: 24),
           onPressed: _isSaving ? null : _closeEditor,
         ),
-        title: Text(
-          isEditing ? 'Edit Purchase Order' : 'Create Purchase Order',
-          style: const TextStyle(
-            color: kIsWeb ? Colors.white : Colors.black,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
+        title: FoodOpLogo(pageLabel: isEditing ? 'Edit Purchase Order' : 'Create Purchase Order'),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: AppTheme.softSurface),
@@ -2219,7 +2142,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
-                    color: Colors.black,
+                    color: Color(0xFFF3F4F6),
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -2230,7 +2153,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black,
+                    color: Color(0xFFF3F4F6),
                   ),
                   decoration: InputDecoration(
                     hintText: 'e.g. MALTA-PO-2026-01',
@@ -2238,32 +2161,16 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       fontSize: 13,
                       color: AppTheme.muted,
                     ),
-                    filled: true,
-                    fillColor: AppTheme.softSurface,
+                    filled: false,
+                    fillColor: Colors.transparent,
                     prefixIcon: const Icon(
                       Icons.tag,
                       size: 20,
-                      color: Colors.black,
+                      color: Color(0xFFF3F4F6),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.workspaceBorder,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.workspaceBorder,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.ink,
-                        width: 1.5,
-                      ),
-                    ),
+                    border: AppTheme.inputBorder,
+                    enabledBorder: AppTheme.inputBorder,
+                    focusedBorder: AppTheme.focusedInputBorder,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 14,
@@ -2291,22 +2198,22 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
-                              color: Colors.black,
+                              color: Color(0xFFF3F4F6),
                               letterSpacing: 0.5,
                             ),
                           ),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: _selectPoDate,
-                            borderRadius: BorderRadius.circular(2),
+                            borderRadius: AppTheme.componentCorners,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 13,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(2),
+                                color: Color(0xFF20242B),
+                                borderRadius: AppTheme.componentCorners,
                                 border: Border.all(
                                   color: AppTheme.workspaceBorder,
                                 ),
@@ -2316,7 +2223,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   const Icon(
                                     Icons.calendar_today_outlined,
                                     size: 18,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -2325,7 +2232,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                     ),
                                   ),
@@ -2346,22 +2253,22 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
-                              color: Colors.black,
+                              color: Color(0xFFF3F4F6),
                               letterSpacing: 0.5,
                             ),
                           ),
                           const SizedBox(height: 6),
                           InkWell(
                             onTap: _selectShippingDate,
-                            borderRadius: BorderRadius.circular(2),
+                            borderRadius: AppTheme.componentCorners,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 13,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(2),
+                                color: Color(0xFF20242B),
+                                borderRadius: AppTheme.componentCorners,
                                 border: Border.all(
                                   color: AppTheme.workspaceBorder,
                                 ),
@@ -2371,7 +2278,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   const Icon(
                                     Icons.local_shipping_outlined,
                                     size: 18,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -2411,7 +2318,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w900,
-                        color: Colors.black,
+                        color: Color(0xFFF3F4F6),
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -2444,7 +2351,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
 
                 InkWell(
                   onTap: _showCustomerPickerModal,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppTheme.componentCorners,
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
@@ -2452,8 +2359,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       vertical: 13,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(2),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Row(
@@ -2461,7 +2368,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         const Icon(
                           Icons.business_outlined,
                           size: 20,
-                          color: Colors.black,
+                          color: Color(0xFFF3F4F6),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -2480,7 +2387,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                     ),
                                     if (_selectedCustomer!.address.isNotEmpty)
@@ -2511,7 +2418,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         const Icon(
                           Icons.swap_horiz,
                           size: 20,
-                          color: Colors.black,
+                          color: Color(0xFFF3F4F6),
                         ),
                       ],
                     ),
@@ -2532,7 +2439,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -2590,8 +2497,8 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       horizontal: 20,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(2),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Column(
@@ -2607,7 +2514,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w900,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -2622,9 +2529,9 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                 else
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(2),
-                      border: Border.all(color: Colors.black, width: 1.0),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
+                      border: Border.all(color: Color(0xFFF3F4F6), width: 1.0),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
@@ -2744,7 +2651,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                     item.unit,
                                   );
                             return Container(
-                              color: Colors.white,
+                              color: Color(0xFF20242B),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 10,
@@ -2758,7 +2665,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                     ),
                                   ),
@@ -2773,7 +2680,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w800,
                                             fontSize: 13,
-                                            color: Colors.black,
+                                            color: Color(0xFFF3F4F6),
                                           ),
                                         ),
                                         const SizedBox(height: 1),
@@ -2800,7 +2707,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w800,
                                               fontSize: 13,
-                                              color: Colors.black,
+                                              color: Color(0xFFF3F4F6),
                                             ),
                                           ),
                                       ],
@@ -2817,7 +2724,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w800,
                                               fontSize: 13,
-                                              color: Colors.black,
+                                              color: Color(0xFFF3F4F6),
                                             ),
                                           ),
                                       ],
@@ -2832,7 +2739,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                       icon: const Icon(
                                         Icons.more_vert,
                                         size: 18,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                       padding: EdgeInsets.zero,
                                       onSelected: (action) {
@@ -2892,7 +2799,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                         // Table Footer showing TOTAL CARTONS
                         Container(
                           decoration: const BoxDecoration(
-                            color: Colors.white,
+                            color: Color(0xFF20242B),
                             border: Border(
                               top: BorderSide(color: Colors.black, width: 1.0),
                             ),
@@ -2911,7 +2818,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 12,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                 ),
                               ),
@@ -2924,7 +2831,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 15,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                 ),
                               ),
@@ -2985,7 +2892,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
-                    color: Colors.black,
+                    color: Color(0xFFF3F4F6),
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -2996,7 +2903,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black,
+                    color: Color(0xFFF3F4F6),
                   ),
                   decoration: InputDecoration(
                     hintText: 'e.g. Temperature controlled -18°C frozen cargo shipping',
@@ -3004,27 +2911,11 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                       fontSize: 13,
                       color: AppTheme.muted,
                     ),
-                    filled: true,
-                    fillColor: AppTheme.softSurface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.workspaceBorder,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.workspaceBorder,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: AppTheme.ink,
-                        width: 1.5,
-                      ),
-                    ),
+                    filled: false,
+                    fillColor: Colors.transparent,
+                    border: AppTheme.inputBorder,
+                    enabledBorder: AppTheme.inputBorder,
+                    focusedBorder: AppTheme.focusedInputBorder,
                     contentPadding: const EdgeInsets.all(12),
                   ),
                 ),
@@ -3037,7 +2928,7 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: Color(0xFF20242B),
             border: Border(top: BorderSide(color: AppTheme.workspaceBorder)),
           ),
           child: Center(
@@ -3060,11 +2951,12 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                             height: 48,
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
+                                foregroundColor: Colors.white,
                                 side: const BorderSide(
                                   color: AppTheme.workspaceBorder,
                                 ),
-                                shape: const StadiumBorder(),
+                                shape: AppTheme.componentShape,
                               ),
                               onPressed: _isSaving
                                   ? null
@@ -3092,10 +2984,10 @@ class _CreatePurchaseOrderScreenState extends State<CreatePurchaseOrderScreen> {
                           height: 48,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.ink,
+                              backgroundColor: AppTheme.primaryActionGreen,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              shape: const StadiumBorder(),
+                              shape: AppTheme.componentShape,
                             ),
                             onPressed: _isSaving
                                 ? null

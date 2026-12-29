@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,7 +12,6 @@ import '../../core/constants/permissions.dart';
 import '../../providers/tenant_provider.dart';
 import 'items_list_screen.dart';
 import 'create_item_screen.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
 class ItemsHubScreen extends StatelessWidget {
@@ -30,13 +30,12 @@ class ItemsHubScreen extends StatelessWidget {
       backgroundColor: AppTheme.adminCanvas,
       appBar: AppBar(
         backgroundColor: kIsWeb
-            ? const Color(0xFF4A154B)
+            ? const Color(0xFF111317)
             : AppTheme.adminCanvas,
         foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
-        title: const Text('Items & Raw Materials Hub'),
+        title: FoodOpLogo(pageLabel: 'Items & Raw Materials Hub'),
         actions: const [
-          if (!kIsWeb) UserProfileAvatar(),
-          if (!kIsWeb) SizedBox(width: 4),
+
           CpmsWebNavActions(),
         ],
       ),
@@ -50,7 +49,7 @@ class ItemsHubScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppTheme.softSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppTheme.componentCorners,
                   border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: const Row(
@@ -152,11 +151,11 @@ class ItemsHubScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.componentCorners,
         side: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.componentCorners,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -167,7 +166,7 @@ class ItemsHubScreen extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: Icon(icon, color: color, size: 22),
               ),
@@ -199,7 +198,7 @@ class ItemsHubScreen extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppTheme.componentCorners,
                       ),
                       child: Text(
                         'Requires: $permissionId',

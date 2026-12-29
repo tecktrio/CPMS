@@ -128,8 +128,8 @@ class _FullScreenSignageScreenState extends State<FullScreenSignageScreen> {
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
+                        foregroundColor: Colors.white,
                       ),
                       onPressed: () async {
                         final uri = Uri.parse(widget.url);

@@ -1,7 +1,10 @@
+import 'sign_out_card.dart';
 import 'cpms_page_route.dart';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../core/constants/api_constants.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
@@ -39,8 +42,9 @@ class UserProfileAvatar extends StatelessWidget {
       child: Tooltip(
         message: user?.fullName ?? 'User Profile',
         child: InkWell(
-          onTap: () => _showProfileDialog(context, user, activeTenant, tenant, auth),
-          borderRadius: BorderRadius.circular(24),
+          onTap: () =>
+              _showProfileDialog(context, user, activeTenant, tenant, auth),
+          borderRadius: AppTheme.componentCorners,
           child: CircleAvatar(
             radius: 18,
             backgroundColor: const Color(0xFF111827),
@@ -62,7 +66,10 @@ class UserProfileAvatar extends StatelessWidget {
     );
   }
 
-  Future<void> _pickAndUploadPhoto(BuildContext context, AuthProvider auth) async {
+  Future<void> _pickAndUploadPhoto(
+    BuildContext context,
+    AuthProvider auth,
+  ) async {
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
@@ -84,7 +91,10 @@ class UserProfileAvatar extends StatelessWidget {
               SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               ),
               SizedBox(width: 12),
               Text('Uploading profile picture to AWS S3...'),
@@ -133,7 +143,8 @@ class UserProfileAvatar extends StatelessWidget {
   ) {
     final isAdmin = tenant.isTenantAdmin;
     final deptCount = tenant.userDepartmentCount;
-    final singleDeptName = tenant.selectedDepartmentName ?? 'Assigned Department';
+    final singleDeptName =
+        tenant.selectedDepartmentName ?? 'Assigned Department';
 
     openCpmsSelectionPage(
       context: context,
@@ -146,30 +157,36 @@ class UserProfileAvatar extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-
                 // User details
                 Consumer<AuthProvider>(
                   builder: (context, currentAuth, _) {
                     final currentUser = currentAuth.user ?? user;
-                    final modalAvatarUrl = ApiConstants.resolveImageUrl(currentUser?.avatarUrl);
+                    final modalAvatarUrl = ApiConstants.resolveImageUrl(
+                      currentUser?.avatarUrl,
+                    );
                     return Row(
                       children: [
                         InkWell(
-                          onTap: () => _pickAndUploadPhoto(context, currentAuth),
+                          onTap: () =>
+                              _pickAndUploadPhoto(context, currentAuth),
                           borderRadius: BorderRadius.circular(32),
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
                               CircleAvatar(
                                 radius: 30,
-                                backgroundColor: AppTheme.ink.withValues(alpha: 0.15),
+                                backgroundColor: AppTheme.ink.withValues(
+                                  alpha: 0.15,
+                                ),
                                 backgroundImage: modalAvatarUrl != null
                                     ? NetworkImage(modalAvatarUrl)
                                     : null,
                                 child: modalAvatarUrl == null
                                     ? Text(
-                                        (currentUser != null && currentUser.fullName.isNotEmpty)
-                                            ? currentUser.fullName[0].toUpperCase()
+                                        (currentUser != null &&
+                                                currentUser.fullName.isNotEmpty)
+                                            ? currentUser.fullName[0]
+                                                  .toUpperCase()
                                             : 'U',
                                         style: const TextStyle(
                                           color: AppTheme.ink,
@@ -185,9 +202,12 @@ class UserProfileAvatar extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(4),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.ink,
+                                    color: Color(0xFF394653),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
                                   ),
                                   child: const Icon(
                                     Icons.camera_alt,
@@ -223,15 +243,22 @@ class UserProfileAvatar extends StatelessWidget {
                               Row(
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.ink.withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: AppTheme.ink.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      borderRadius: AppTheme.componentCorners,
                                     ),
                                     child: Text(
                                       isAdmin
                                           ? '👑 Organization Admin'
-                                          : (deptCount == 1 ? '🏛️ $singleDeptName' : '🏛️ $deptCount Departments'),
+                                          : (deptCount == 1
+                                                ? '🏛️ $singleDeptName'
+                                                : '🏛️ $deptCount Departments'),
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -241,7 +268,10 @@ class UserProfileAvatar extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   InkWell(
-                                    onTap: () => _pickAndUploadPhoto(context, currentAuth),
+                                    onTap: () => _pickAndUploadPhoto(
+                                      context,
+                                      currentAuth,
+                                    ),
                                     child: const Text(
                                       'Edit Photo',
                                       style: TextStyle(
@@ -267,11 +297,24 @@ class UserProfileAvatar extends StatelessWidget {
                 // Organization info
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.business_outlined, color: AppTheme.ink),
-                  title: const Text('Active Organization', style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk)),
+                  leading: const Icon(
+                    Icons.business_outlined,
+                    color: AppTheme.ink,
+                  ),
+                  title: const Text(
+                    'Active Organization',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryInk,
+                    ),
+                  ),
                   subtitle: Text(
-                    activeTenant?.companyName ?? 'Cyan CPMS',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.ink),
+                    activeTenant?.companyName ?? 'Food Op',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.ink,
+                    ),
                   ),
                 ),
 
@@ -280,7 +323,10 @@ class UserProfileAvatar extends StatelessWidget {
                 // Check for Updates
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.system_update_alt_outlined, color: AppTheme.ink),
+                  leading: const Icon(
+                    Icons.system_update_alt_outlined,
+                    color: AppTheme.ink,
+                  ),
                   title: const Text(
                     'Check for Updates',
                     style: TextStyle(
@@ -291,13 +337,19 @@ class UserProfileAvatar extends StatelessWidget {
                   ),
                   subtitle: const Text(
                     'Version ${AppUpdateHelper.appVersion} (${AppUpdateHelper.buildNumber}) • Google Play / App Store',
-                    style: TextStyle(fontSize: 12, color: AppTheme.secondaryInk),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.secondaryInk,
+                    ),
                   ),
                   trailing: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: const Row(
@@ -308,11 +360,15 @@ class UserProfileAvatar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                         ),
                         SizedBox(width: 4),
-                        Icon(Icons.open_in_new, size: 12, color: Colors.black),
+                        Icon(
+                          Icons.open_in_new,
+                          size: 12,
+                          color: Color(0xFFF3F4F6),
+                        ),
                       ],
                     ),
                   ),
@@ -324,31 +380,20 @@ class UserProfileAvatar extends StatelessWidget {
                 const Divider(color: AppTheme.softSurface),
                 const SizedBox(height: 8),
 
-                // Sign Out
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFDC2626),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: const Icon(Icons.logout, size: 18),
-                    label: const Text(
-                      'Sign Out',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      context.read<TenantProvider>().clear();
-                      context.read<InventoryProvider>().clear();
-                      context.read<DepartmentProvider>().clear();
-                      await auth.signOut();
-                      if (!context.mounted) return;
-                      Navigator.pushNamedAndRemoveUntil(context, '/signin', (route) => false);
-                    },
-                  ),
+                SignOutCard(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    context.read<TenantProvider>().clear();
+                    context.read<InventoryProvider>().clear();
+                    context.read<DepartmentProvider>().clear();
+                    await auth.signOut();
+                    if (!context.mounted) return;
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/signin',
+                      (route) => false,
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
               ],

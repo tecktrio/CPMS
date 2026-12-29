@@ -14,7 +14,7 @@ import '../store_rooms/store_rooms_list_screen.dart';
 
 const _ink = AppTheme.ink;
 const _soft = AppTheme.muted;
-const _line = Color(0xffdbe4ef);
+const _line = Color(0xFF343A44);
 const _canvas = AppTheme.softSurface;
 
 class DepartmentAlertsPage extends StatefulWidget {
@@ -159,7 +159,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                     department.icon,
                     color: wide && department == _department
                         ? Colors.white
-                        : const Color(0xFFD8C5DB),
+                        : const Color(0xFFCBD0D8),
                     size: 24,
                   ),
                   title: Text(
@@ -192,10 +192,10 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
         dividerColor: AppTheme.sidebarDivider,
         textTheme: Theme.of(context).textTheme
             .apply(bodyColor: Colors.white, displayColor: Colors.white),
-        iconTheme: const IconThemeData(color: Color(0xFFD8C5DB)),
+        iconTheme: const IconThemeData(color: Color(0xFFCBD0D8)),
         listTileTheme: const ListTileThemeData(
           shape: Border(bottom: BorderSide(color: AppTheme.sidebarDivider)),
-          iconColor: Color(0xFFD8C5DB),
+          iconColor: Color(0xFFCBD0D8),
           textColor: Colors.white,
           selectedColor: Colors.white,
           selectedTileColor: AppTheme.slackPurple,
@@ -203,7 +203,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
             color: Colors.white,
             fontWeight: FontWeight.w700,
           ),
-          subtitleTextStyle: TextStyle(color: Color(0xFFD8C5DB)),
+          subtitleTextStyle: TextStyle(color: Color(0xFFCBD0D8)),
         ),
       ),
       child: DefaultTextStyle.merge(
@@ -327,7 +327,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
         decoration: BoxDecoration(
           color: AppTheme.softSurface,
           border: Border.all(color: _line),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppTheme.componentCorners,
         ),
         child: Row(
           children: [
@@ -357,16 +357,10 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
       hintStyle: const TextStyle(color: _soft, fontSize: 15),
       prefixIcon: const Icon(Icons.search, size: 20, color: _soft),
       isDense: true,
-      filled: true,
-      fillColor: AppTheme.softSurface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _line),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _line),
-      ),
+      filled: false,
+      fillColor: Colors.transparent,
+      border: AppTheme.inputBorder,
+      enabledBorder: AppTheme.inputBorder,
     ),
   );
 
@@ -379,12 +373,12 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
     final acknowledged = _acknowledged.contains(key);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Color(0xFF20242B),
         border: Border.all(color: _line),
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: AppTheme.componentCorners,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: AppTheme.componentCorners,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -492,10 +486,10 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                       textStyle: const TextStyle(fontSize: 14),
-                      foregroundColor: _ink,
-                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.white,
+                      backgroundColor: AppTheme.primaryActionGreen,
                       side: const BorderSide(color: _line),
-                      shape: const StadiumBorder(),
+                      shape: AppTheme.componentShape,
                     ),
                     onPressed: acknowledged
                         ? null
@@ -507,9 +501,9 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
                       style: FilledButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         textStyle: const TextStyle(fontSize: 14),
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed: () => _openRoom(item),
                       icon: const Icon(Icons.warehouse_outlined, size: 18),
@@ -531,7 +525,7 @@ class _DepartmentAlertsPageState extends State<DepartmentAlertsPage> {
   }) => DecoratedBox(
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: AppTheme.componentCorners,
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -650,7 +644,7 @@ class _DashedAlertBorder extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final bounds = (Offset.zero & size).deflate(.5);
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(bounds, const Radius.circular(10)));
+      ..addRRect(RRect.fromRectAndRadius(bounds, const Radius.circular(AppTheme.componentRadius)));
     final pen = Paint()
       ..color = _line
       ..style = PaintingStyle.stroke;

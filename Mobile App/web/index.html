@@ -18,22 +18,56 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Cyan Product Management System">
+  <meta name="description" content="Food Op · Production Management">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Cyan CPMS">
+  <meta name="apple-mobile-web-app-title" content="Food Op">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Cyan CPMS</title>
+  <title>Food Op</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #cpms-startup {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      margin: 0;
+      padding: 24px;
+      background: #181b20;
+      color: #f3f4f6;
+      font: 400 16px/1.5 system-ui, sans-serif;
+      text-align: center;
+    }
+    #cpms-startup-content { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    #cpms-startup-logo { width: min(214px, 70vw); height: auto; display: block; }
+    #cpms-startup-spinner {
+      width: 28px;
+      height: 28px;
+      box-sizing: border-box;
+      border: 2px solid #343a44;
+      border-top-color: #80d8a2;
+      border-radius: 50%;
+      animation: food-op-spin 0.85s linear infinite;
+    }
+    @keyframes food-op-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #cpms-startup-spinner { animation-duration: 2s; } }
+  </style>
 </head>
 <body>
-  <p id="cpms-startup" role="status">Loading Cyan CPMS…</p>
+  <div id="cpms-startup" role="status" aria-label="Loading Food Op">
+    <div id="cpms-startup-content">
+      <img id="cpms-startup-logo" src="assets/assets/images/foodop/logo.png" alt="Food Op">
+      <div id="cpms-startup-spinner" aria-hidden="true"></div>
+    </div>
+  </div>
   <script src="env.js"></script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
@@ -44,6 +78,6 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async
-    onerror="document.getElementById('cpms-startup').textContent = 'Cyan CPMS could not load. Refresh the page or check that flutter_bootstrap.js is deployed.'"></script>
+    onerror="document.getElementById('cpms-startup').textContent = 'Food Op could not load. Refresh the page or check that flutter_bootstrap.js is deployed.'"></script>
 </body>
 </html>

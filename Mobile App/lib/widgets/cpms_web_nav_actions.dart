@@ -1,18 +1,17 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../screens/dashboard/dashboard_screen.dart';
-import 'user_profile_avatar.dart';
 
-ButtonStyle _navButtonStyle({Color? backgroundColor}) => TextButton.styleFrom(
-  foregroundColor: Colors.white,
-  disabledForegroundColor: Colors.white54,
-  backgroundColor: backgroundColor,
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-  minimumSize: const Size(0, 38),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-);
+ButtonStyle _navButtonStyle({Color? backgroundColor, Color? foregroundColor}) =>
+    TextButton.styleFrom(
+      foregroundColor: foregroundColor ?? Colors.white,
+      disabledForegroundColor: Colors.white54,
+      backgroundColor: backgroundColor ?? Colors.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      minimumSize: const Size(0, 38),
+      shape: RoundedRectangleBorder(borderRadius: AppTheme.componentCorners),
+    );
 
 /// The parent page already provides global navigation for this pane.
 class CpmsDetailPane extends InheritedWidget {
@@ -30,21 +29,40 @@ class CpmsWebNavActions extends StatelessWidget {
     this.enabled = true,
     this.selectedIndex,
     this.hasAlerts = false,
+    this.compactProfile = false,
   });
 
   final bool enabled;
   final int? selectedIndex;
   final bool hasAlerts;
+  final bool compactProfile;
 
   static ValueChanged<int>? onNavigate;
 
-  /// Top navigation bar is used on web, tablets, and large screens (width >= 600).
-  /// Smaller native mobile screens keep the 3-icon bottom navigation bar.
-  /// Top navigation bar is used on tablets, web, and large screens (width >= 600).
-  /// Mobile viewports (< 600) keep the 3-icon bottom navigation bar.
-  static bool usesTopNav(BuildContext context) =>
-      kIsWeb || MediaQuery.sizeOf(context).width >= 600;
-      MediaQuery.sizeOf(context).width >= 600;
+  // Both desktop and phone use the top navigation shell.
+  static bool usesTopNav(BuildContext context) => true;
+  static bool isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 800;
+
+  static const labels = {2: 'Home', 1: 'Notifications', 3: 'Account'};
+  static const icons = {
+    2: Icons.home_outlined,
+    1: Icons.notifications_none_outlined,
+    3: Icons.account_circle_outlined,
+  };
+
+  static void navigateTo(BuildContext context, int index) {
+    if (onNavigate != null) {
+      onNavigate!(index);
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => DashboardScreen(initialNavIndex: index),
+      ),
+      (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,65 +72,167 @@ class CpmsWebNavActions extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    const labels = {2: 'Home', 1: 'Notifications', 3: 'Settings'};
-    final compact = MediaQuery.sizeOf(context).width < 800;
+    if (isCompact(context)) {
+      if (compactProfile) return const SizedBox.shrink();
+      if (context.dependOnInheritedWidgetOfExactType<CpmsNavScope>() != null) {
+        return const SizedBox.shrink();
+      }
+      return CpmsMobileNavButton(
+        selectedIndex: selectedIndex,
+        hasAlerts: hasAlerts,
+      );
+    }
     Widget label(int index) {
       final text = Text(labels[index]!);
       return index == 1 && hasAlerts ? Badge(child: text) : text;
     }
 
-    void navigateTo(int index) {
-      if (onNavigate != null) {
-        onNavigate!(index);
-        return;
-      }
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => DashboardScreen(initialNavIndex: index),
-        ),
-        (route) => false,
-      );
-    }
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (compact)
-          PopupMenuButton<int>(
-            tooltip: 'Navigation',
-            onSelected: navigateTo,
-            itemBuilder: (_) => [
-              for (final index in labels.keys)
-                PopupMenuItem(value: index, child: label(index)),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Badge(
-                isLabelVisible: hasAlerts,
-                child: const Text(
-                  'Menu',
-                  style: TextStyle(color: Colors.white),
-                ),
+        for (final index in labels.keys)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: TextButton(
+              style: _navButtonStyle(
+                backgroundColor: selectedIndex == index
+                    ? AppTheme.brandGreenBg
+                    : null,
+                foregroundColor: selectedIndex == index
+                    ? AppTheme.brandGreen
+                    : AppTheme.secondaryInk,
               ),
+              onPressed: () => navigateTo(context, index),
+              child: label(index),
             ),
-          )
-        else
-          for (final index in labels.keys)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: TextButton(
-                style: _navButtonStyle(
-                  backgroundColor: selectedIndex == index
-                      ? AppTheme.slackPurple
-                      : null,
-                ),
-                onPressed: () => navigateTo(index),
-                child: label(index),
-              ),
-            ),
-        const SizedBox(width: 4),
-        const UserProfileAvatar(),
+          ),
       ],
+    );
+  }
+}
+
+/// Descendant pages share the leading compact navigation bar of the shell.
+class CpmsNavScope extends InheritedWidget {
+  const CpmsNavScope({super.key, this.headerVisible = false, required super.child});
+  final bool headerVisible;
+  @override
+  bool updateShouldNotify(CpmsNavScope oldWidget) =>
+      headerVisible != oldWidget.headerVisible;
+}
+
+/// On mobile, the main navigation opens as a left-side drawer.
+class CpmsMobileNavButton extends StatelessWidget {
+  const CpmsMobileNavButton({
+    super.key,
+    this.selectedIndex,
+    this.hasAlerts = false,
+  });
+  final int? selectedIndex;
+  final bool hasAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Open navigation',
+      icon: Badge(
+        isLabelVisible: hasAlerts,
+        child: const Icon(Icons.menu_rounded, color: Colors.white),
+      ),
+      onPressed: () async {
+        final selected = await showGeneralDialog<int>(
+          context: context,
+          barrierDismissible: true,
+          barrierLabel: 'Close navigation',
+          barrierColor: Colors.black54,
+          transitionDuration: const Duration(milliseconds: 220),
+          pageBuilder: (dialogContext, _, _) => Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: (MediaQuery.sizeOf(dialogContext).width - 48)
+                  .clamp(0.0, 320.0)
+                  .toDouble(),
+              height: double.infinity,
+              child: Material(
+                color: AppTheme.slackAubergine,
+                child: SafeArea(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 12,
+                    ),
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                'Navigation',
+                                style: TextStyle(
+                                  color: AppTheme.ink,
+                                  fontSize: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Close navigation',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => Navigator.pop(dialogContext),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 20),
+                      for (final index in CpmsWebNavActions.labels.keys)
+                        ListTile(
+                          selected: selectedIndex == index,
+                          selectedTileColor: AppTheme.brandGreenBg,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppTheme.componentCorners,
+                          ),
+                          leading: Icon(
+                            CpmsWebNavActions.icons[index],
+                            color: selectedIndex == index
+                                ? AppTheme.brandGreen
+                                : AppTheme.secondaryInk,
+                          ),
+                          title: Text(
+                            CpmsWebNavActions.labels[index]!,
+                            style: TextStyle(
+                              color: selectedIndex == index
+                                  ? AppTheme.brandGreen
+                                  : AppTheme.ink,
+                            ),
+                          ),
+                          trailing: index == 1 && hasAlerts
+                              ? const Badge()
+                              : null,
+                          onTap: () => Navigator.pop(dialogContext, index),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          transitionBuilder: (_, animation, __, child) => SlideTransition(
+            position:
+                Tween<Offset>(
+                  begin: const Offset(-1, 0),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
+            child: child,
+          ),
+        );
+        if (selected != null && context.mounted) {
+          CpmsWebNavActions.navigateTo(context, selected);
+        }
+      },
     );
   }
 }
@@ -134,16 +254,32 @@ class CpmsToolbarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!CpmsWebNavActions.usesTopNav(context) ||
+    final destructive = label.toLowerCase().startsWith('delete');
+    if (CpmsWebNavActions.isCompact(context) ||
         context.findAncestorWidgetOfExactType<AppBar>() == null) {
-      return IconButton(icon: icon, tooltip: tooltip, onPressed: onPressed);
+      return IconButton(
+        style: destructive
+            ? IconButton.styleFrom(
+                backgroundColor: AppTheme.dangerButtonBackground,
+                foregroundColor: Colors.white,
+              )
+            : null,
+        icon: icon,
+        tooltip: tooltip,
+        onPressed: onPressed,
+      );
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Tooltip(
         message: tooltip,
         child: TextButton(
-          style: _navButtonStyle(),
+          style: _navButtonStyle(
+            backgroundColor: destructive
+                ? AppTheme.dangerButtonBackground
+                : AppTheme.primaryActionGreen,
+            foregroundColor: Colors.white,
+          ),
           onPressed: onPressed,
           child: Text(label),
         ),

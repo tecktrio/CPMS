@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
 
@@ -129,7 +130,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     final inventory = context.watch<InventoryProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: Text('Create item')),
+      appBar: AppBar(title: FoodOpLogo(pageLabel: 'Create item')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -148,7 +149,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppTheme.ink.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         child: const Icon(Icons.add_box, color: AppTheme.ink),
                       ),
@@ -593,7 +594,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
 
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.adminItems,
+                          backgroundColor: AppTheme.primaryActionGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,

@@ -194,8 +194,17 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                         : 'No reports found for $_dateKey. Tap "Create Today\'s Report" to start filling forms.',
                   )
                 else
-                  for (final (index, rec) in filteredRecords.indexed) ...[
-                    _PreviousReportCard(
+                  LayoutBuilder(builder: (context, constraints) {
+                    const gap = 12.0;
+                    final columns = constraints.maxWidth >= 1280 ? 5
+                        : constraints.maxWidth >= 1000 ? 4
+                        : constraints.maxWidth >= 720 ? 3
+                        : constraints.maxWidth >= 600 ? 2 : 1;
+                    final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+                    final height = 240.0 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 28.0) * 8;
+                    return Wrap(spacing: gap, runSpacing: gap, children: [
+                      for (final (index, rec) in filteredRecords.indexed)
+                        SizedBox(width: width, height: height, child: _PreviousReportCard(
                       index: index + 1,
                       form: formMap[rec.formId]!,
                       record: rec,
@@ -222,9 +231,9 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                               ),
                         );
                       },
-                    ),
-                    const SizedBox(height: 6),
-                  ],
+                    )),
+                    ]);
+                  }),
               ],
             ),
           ),
@@ -237,7 +246,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     return Scaffold(
       backgroundColor: AppTheme.workspaceCanvas,
       appBar: AppBar(
-        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF111317) : Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         title: CpmsPageTitle(
           widget.readOnly ? 'QC Daily Reports (View)' : 'QC Daily Reports',
@@ -250,15 +259,6 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
             onPressed: () => _openExport(filteredRecords),
             icon: const Icon(
               Icons.download_outlined,
-              color: kIsWeb ? Colors.white : AppTheme.ink,
-            ),
-          ),
-          CpmsToolbarAction(
-            label: 'Refresh',
-            tooltip: 'Refresh',
-            onPressed: _reload,
-            icon: const Icon(
-              Icons.refresh_rounded,
               color: kIsWeb ? Colors.white : AppTheme.ink,
             ),
           ),
@@ -275,8 +275,8 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: Color(0xFF20242B),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Flex(
@@ -288,7 +288,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
           Flexible(
             child: InkWell(
               onTap: _pickSingleDay,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppTheme.componentCorners,
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -296,7 +296,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: AppTheme.workspaceCanvas,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppTheme.componentCorners,
                   border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: Row(
@@ -333,7 +333,7 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
           if (!widget.readOnly) ...[
             const SizedBox(width: 8, height: 8),
             FilledButton.icon(
-              style: FilledButton.styleFrom(
+              style: FilledButton.styleFrom(backgroundColor: AppTheme.primaryActionGreen, foregroundColor: Colors.white, 
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 9,
@@ -366,14 +366,15 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
       label: Text(label),
       selected: selected,
       selectedColor: AppTheme.ink,
-      backgroundColor: Colors.white,
+      checkmarkColor: AppTheme.slackAubergine,
+      backgroundColor: Color(0xFF20242B),
       side: BorderSide(
         color: selected ? AppTheme.ink : AppTheme.workspaceBorder,
       ),
       labelStyle: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        color: selected ? Colors.white : AppTheme.secondaryInk,
+        color: selected ? AppTheme.slackAubergine : AppTheme.secondaryInk,
       ),
       onSelected: (_) => onTap(),
     );
@@ -383,8 +384,8 @@ class _QcDailyReportsListScreenState extends State<QcDailyReportsListScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: Color(0xFF20242B),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Center(
@@ -432,7 +433,7 @@ class _PreviousReportCard extends StatelessWidget {
         : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
-      'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
+      'COMPLETED' => ('Completed', AppTheme.brandGreen, AppTheme.brandGreenBg),
       'IN_PROGRESS' => (
         'In Progress',
         const Color(0xFFD97706),
@@ -442,104 +443,54 @@ class _PreviousReportCard extends StatelessWidget {
     };
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      color: Color(0xFF20242B),
+      borderRadius: AppTheme.componentCorners,
       child: InkWell(
         onTap: onOpen,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppTheme.componentCorners,
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppTheme.componentCorners,
             border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: statusBg,
-                    foregroundColor: statusColor,
-                    child: status == 'COMPLETED'
-                        ? const Icon(Icons.check_rounded, size: 14)
-                        : Text(
-                            '$index',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          form.title,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          '${record.reportDate} · ${form.docCode} · ${form.category}',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        if (record.submittedByName.isNotEmpty)
-                          Text(
-                            'By ${record.submittedByName}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.secondaryInk,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusBg,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      statusLabel,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: statusColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              Row(children: [
+                CircleAvatar(radius: 13, backgroundColor: statusBg, foregroundColor: statusColor,
+                  child: status == 'COMPLETED' ? const Icon(Icons.check_rounded, size: 16) : Text('$index', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  decoration: BoxDecoration(color: statusBg, borderRadius: AppTheme.componentCorners),
+                  child: Text(statusLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
+                ),
+              ]),
+              const SizedBox(height: 9),
+              Tooltip(message: form.title, child: Text(form.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.ink))),
+              const SizedBox(height: 4),
+              Text(record.reportDate, style: const TextStyle(fontSize: 12, color: AppTheme.ink)),
+              Text('${form.docCode} · ${form.category}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk)),
+              if (record.submittedByName.isNotEmpty)
+                Tooltip(message: record.submittedByName, child: Text('By ${record.submittedByName}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk))),
+              const Spacer(),
               const SizedBox(height: 7),
               Row(
                 children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: AppTheme.componentCorners,
                       child: LinearProgressIndicator(
                         value: status == 'COMPLETED' ? 1.0 : ratio,
                         minHeight: 4,
                         backgroundColor: AppTheme.workspaceBorder,
                         valueColor: AlwaysStoppedAnimation<Color>(
                           status == 'COMPLETED'
-                              ? AppTheme.ink
+                              ? AppTheme.brandGreen
                               : status == 'IN_PROGRESS'
                               ? const Color(0xFFD97706)
                               : AppTheme.muted,
@@ -556,44 +507,34 @@ class _PreviousReportCard extends StatelessWidget {
                       color: statusColor,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    tooltip: 'Export',
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 28,
-                      minHeight: 28,
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  IconButton.filled(
+                    tooltip: 'Download report',
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.primaryActionGreen,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(42, 42),
+                      padding: const EdgeInsets.all(10),
+                      shape: AppTheme.componentShape,
                     ),
                     onPressed: onExport,
-                    icon: const Icon(
-                      Icons.download_outlined,
-                      size: 16,
-                      color: AppTheme.ink,
-                    ),
+                    icon: const Icon(Icons.download_outlined, size: 18),
                   ),
-                  const SizedBox(width: 2),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.primaryActionGreen,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(84, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: AppTheme.componentShape,
+                      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     onPressed: onOpen,
-                    icon: Icon(
-                      readOnly
-                          ? Icons.visibility_outlined
-                          : Icons.edit_outlined,
-                      size: 13,
-                    ),
+                    icon: Icon(readOnly ? Icons.visibility_outlined : Icons.edit_outlined, size: 16),
                     label: Text(readOnly ? 'View' : 'Edit'),
                   ),
                 ],

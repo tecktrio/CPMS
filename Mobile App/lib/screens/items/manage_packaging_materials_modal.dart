@@ -74,14 +74,9 @@ class _ManagePackagingMaterialsModalState
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'e.g. Duplex, Corrugated Box',
-                  filled: true,
-                  fillColor: AppTheme.softSurface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: AppTheme.workspaceBorder,
-                    ),
-                  ),
+                  filled: false,
+                  fillColor: Colors.transparent,
+                  border: AppTheme.inputBorder,
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
@@ -100,10 +95,10 @@ class _ManagePackagingMaterialsModalState
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.adminItems,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
               ),
             ),
             onPressed: () async {
@@ -196,7 +191,7 @@ class _ManagePackagingMaterialsModalState
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: AppTheme.componentCorners,
                   border: Border.all(color: const Color(0xFFF87171)),
                 ),
                 child: Row(
@@ -231,10 +226,10 @@ class _ManagePackagingMaterialsModalState
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppTheme.dangerButtonBackground,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
               ),
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -351,14 +346,14 @@ class _ManagePackagingMaterialsModalState
               padding: const EdgeInsets.only(right: 12),
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.adminItems,
+                  backgroundColor: AppTheme.primaryActionGreen,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
                   ),
-                  shape: const StadiumBorder(),
+                  shape: AppTheme.componentShape,
                 ),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text(
@@ -435,11 +430,11 @@ class _ManagePackagingMaterialsModalState
                                         material: mat,
                                       ),
                                     ),
-                                    IconButton(
+                                    IconButton(style: IconButton.styleFrom(backgroundColor: AppTheme.dangerButtonBackground, foregroundColor: Colors.white),
                                       icon: const Icon(
                                         Icons.delete_outline,
                                         size: 20,
-                                        color: Color(0xFFDC2626),
+                                        color: Colors.white,
                                       ),
                                       tooltip: 'Delete Packaging Material',
                                       onPressed: () =>
@@ -458,10 +453,10 @@ class _ManagePackagingMaterialsModalState
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.adminItems,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       icon: const Icon(Icons.add, size: 20),
                       label: const Text(

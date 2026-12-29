@@ -92,6 +92,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
   PoSort _sort = PoSort.newest;
   bool get _filteringOrders => _query.isNotEmpty || _stageFilter != 'ALL';
   String? _selectedOrderId;
+  bool _didSelectInitialDesktopOrder = false;
   String? _selectedItemId;
   String _itemQuery = '';
   final _itemSearchController = TextEditingController();
@@ -567,11 +568,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                 FilteringTextInputFormatter.digitsOnly,
                               ],
                               decoration: const InputDecoration(
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(AppTheme.inputRadius),
-                                  ),
-                                ),
+                                border: AppTheme.inputBorder,
                                 isDense: true,
                               ),
                               textAlign: TextAlign.center,
@@ -763,10 +760,6 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           ),
         );
     final accent = widget.workspace.color;
-    final searchBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppTheme.inputRadius),
-      borderSide: BorderSide.none,
-    );
     final searchField = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppTheme.pageHorizontalPadding,
@@ -783,18 +776,20 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             color: AppTheme.ink,
           ),
           decoration: InputDecoration(
-            filled: true,
-            fillColor: AppTheme.softSurface,
-            hintText: MediaQuery.sizeOf(context).width < 500
+            filled: false,
+            fillColor: Colors.transparent,
+            hintText:
+                (_planning &&
+                        MediaQuery.sizeOf(context).width >=
+                            OrderSplitView.minimumWidth) ||
+                    MediaQuery.sizeOf(context).width < 500
                 ? 'Search POs'
                 : 'Search by PO number or customer',
             hintStyle: const TextStyle(color: AppTheme.secondaryInk),
             prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
-            border: searchBorder,
-            enabledBorder: searchBorder,
-            focusedBorder: searchBorder.copyWith(
-              borderSide: const BorderSide(width: 2),
-            ),
+            border: AppTheme.inputBorder,
+            enabledBorder: AppTheme.inputBorder,
+            focusedBorder: AppTheme.focusedInputBorder,
           ),
           onChanged: (value) =>
               setState(() => _query = value.trim().toLowerCase()),
@@ -832,39 +827,26 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         appBar: AppBar(
           primary: !widget.embedded,
           backgroundColor: CpmsWebNavActions.usesTopNav(context)
-              ? const Color(0xFF4A154B)
+              ? const Color(0xFF111317)
               : _planning
               ? Theme.of(context).colorScheme.surface
               : null,
           bottom: _planning
               ? const PreferredSize(
                   preferredSize: Size.fromHeight(1),
-                  child: Divider(height: 1, color: Color(0xffdbe4ef)),
+                  child: Divider(height: 1, color: Color(0xFF343A44)),
                 )
               : null,
           automaticallyImplyLeading: !widget.embedded,
           leading: handlesOrderBack
               ? BackButton(onPressed: _backToPlanningOverview)
               : null,
-          centerTitle: _planning ? false : null,
-          title: _planning
-              ? Text(
-                  planningTitle,
-                  maxLines: 2,
-                  style: TextStyle(
-                    fontSize: MediaQuery.sizeOf(context).width < 480 ? 16 : 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.6,
-                    color: CpmsWebNavActions.usesTopNav(context)
-                        ? Colors.white
-                        : AppTheme.ink,
-                  ),
-                )
-              : CpmsPageTitle(
-                  widget.workspace.title,
-                  icon: widget.workspace.icon,
-                  accent: accent,
-                ),
+          centerTitle: false,
+          title: CpmsPageTitle(
+            _planning ? planningTitle : widget.workspace.title,
+            icon: widget.workspace.icon,
+            accent: accent,
+          ),
           actions: [
             CpmsExportButton(
               title: '${widget.workspace.label} Orders',
@@ -882,20 +864,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   ],
               ],
             ),
-            CpmsToolbarAction(
-              label: 'Refresh',
-              onPressed: _saving ? null : _refresh,
-              tooltip: 'Refresh orders',
-              icon: const Icon(Icons.refresh_rounded),
-            ),
             const CpmsWebNavActions(),
           ],
         ),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final split =
-                widget.embedded &&
-                !_planning &&
+                (widget.embedded || _planning) &&
                 constraints.maxWidth >= OrderSplitView.minimumWidth;
             return Center(
               child: ConstrainedBox(
@@ -926,7 +901,22 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           if (orders == null) {
                             return const SkeletonRows();
                           }
-                          if (split) return _splitOrders(matching, searchField);
+                          if (split) {
+                            if (_planning &&
+                                !_didSelectInitialDesktopOrder &&
+                                matching.isNotEmpty) {
+                              _didSelectInitialDesktopOrder = true;
+                              if (_selectedOrderId == null) {
+                                final firstOrder = matching.first;
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted && _selectedOrderId == null) {
+                                    _selectOrder(firstOrder);
+                                  }
+                                });
+                              }
+                            }
+                            return _splitOrders(matching, searchField);
+                          }
                           if ((_planning || widget.embedded) &&
                               selectedOrder != null) {
                             return _planning
@@ -983,7 +973,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                           child: Text(
                                             'Purchase orders',
                                             style: TextStyle(
-                                              fontSize: 25,
+                                              fontSize: 16,
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: -0.8,
                                               color: AppTheme.ink,
@@ -993,7 +983,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                                         Text(
                                           '${matching.length}',
                                           style: const TextStyle(
-                                            fontSize: 18,
+                                            fontSize: 16,
                                             color: AppTheme.secondaryInk,
                                           ),
                                         ),
@@ -1035,34 +1025,132 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final selected = (_orders ?? orders)
         .where((order) => workText(order, 'po_id') == _selectedOrderId)
         .firstOrNull;
-
     final sidebar = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Purchase orders',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.ink,
+                  ),
+                ),
+              ),
+              Text(
+                '${orders.length}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.secondaryInk,
+                ),
+              ),
+            ],
+          ),
+        ),
         searchField,
+        const Divider(height: 1),
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,
             child: ListView.builder(
+              key: const PageStorageKey('production-order-sidebar'),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
               physics: const AlwaysScrollableScrollPhysics(),
               itemCount: orders.isEmpty ? 1 : orders.length,
               itemBuilder: (context, index) {
-                if (orders.isEmpty) {
+                if (orders.isEmpty)
                   return Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
                     child: Text(
                       !_filteringOrders
                           ? 'No orders in this workspace yet.'
                           : 'No orders match your filters.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.secondaryInk,
+                      ),
                     ),
                   );
-                }
                 final order = orders[index];
-                return ListTile(
-                  selected: order == selected,
-                  selectedTileColor: AppTheme.slackPurple,
-                  selectedColor: Colors.white,
-                  title: Text(workText(order, 'po_number')),
-                  onTap: () => _selectOrder(order),
+                final active = workText(order, 'po_id') == _selectedOrderId;
+                final summary = [
+                  workText(order, 'customer_name'),
+                  workStatus(order['status']),
+                ].where((part) => part.isNotEmpty).join(' · ');
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: ListTile(
+                    selected: active,
+                    selectedTileColor: AppTheme.brandGreenBg,
+                    selectedColor: AppTheme.brandGreen,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: AppTheme.componentCorners,
+                      side: BorderSide(
+                        color: active
+                            ? AppTheme.brandGreenBorder
+                            : Colors.transparent,
+                      ),
+                    ),
+                    horizontalTitleGap: 8,
+                    minLeadingWidth: 22,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    leading: Icon(
+                      Icons.receipt_long_outlined,
+                      size: 21,
+                      color: active
+                          ? AppTheme.brandGreen
+                          : AppTheme.secondaryInk,
+                    ),
+                    title: Text(
+                      workText(order, 'po_number'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.ink,
+                      ),
+                    ),
+                    isThreeLine: true,
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          summary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.secondaryInk,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          workDate(order['po_date']).isEmpty
+                              ? 'Order date unavailable'
+                              : 'Order date: ${workDate(order['po_date'])}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.secondaryInk,
+                          ),
+                        ),
+                      ],
+                    ),
+                    onTap: _saving || _pendingAssignment != null
+                        ? null
+                        : () => _selectOrder(order),
+                  ),
                 );
               },
             ),
@@ -1070,8 +1158,14 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         ),
       ],
     );
-    final detail = selected == null ? null : _orderDetail(selected);
-    return OrderSplitView(orders: sidebar, detail: detail);
+    final detail = selected == null
+        ? null
+        : (_planning ? _planningPane(selected) : _orderDetail(selected));
+    return OrderSplitView(
+      orders: sidebar,
+      detail: detail,
+      emptyMessage: 'Select a purchase order to view its details.',
+    );
   }
 
   void _selectOrder(WorkRecord order) {
@@ -1112,8 +1206,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     final active = status == 'in production';
     final badge = DecoratedBox(
       decoration: BoxDecoration(
-        color: active ? const Color(0xffdcf5e7) : const Color(0xffeeeeee),
-        borderRadius: BorderRadius.circular(24),
+        color: active ? const Color(0xffdcf5e7) : const Color(0xFF343A44),
+        borderRadius: AppTheme.componentCorners,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1130,10 +1224,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       ),
     );
     return Card(
-      color: Colors.white,
+      color: Color(0xFF20242B),
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: const Border(bottom: BorderSide(color: Color(0xffe2e2e2))),
+      shape: const Border(bottom: BorderSide(color: Color(0xFF343A44))),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact =
@@ -1145,7 +1239,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: AppTheme.componentCorners,
               ),
               child: const Icon(Icons.inventory_2_rounded, color: AppTheme.ink),
             ),
@@ -1156,7 +1250,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.ink,
                 ),
@@ -1193,11 +1287,42 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         .where((item) => workText(item, 'item_id') == _selectedItemId)
         .firstOrNull;
     final stage = _assignmentStage;
-    return item == null
+    final detail = item == null
         ? _planningOverview(order, items)
         : stage == null
         ? _planningItemOverview(order, item)
         : _planningAssignmentPage(order, item, stage);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Purchase order ${workText(order, 'po_number')}',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.ink,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _orderSummary(order),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.secondaryInk,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(child: detail),
+      ],
+    );
   }
 
   int _productionPacketsCompleted(WorkRecord item) {
@@ -1253,6 +1378,11 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       key: PageStorageKey(('planning', workText(order, 'po_id'))),
       padding: const EdgeInsets.all(16),
       children: [
+        PurchaseOrderQuantitySummary(
+          cartons: cartons,
+          packets: items.fold<int>(0, (sum, item) => sum + _count(item, 'total_packets')),
+        ),
+        const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
             final columns = constraints.maxWidth >= 800
@@ -1281,8 +1411,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         Text(
           'Order items (${matching.length})',
           style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.6,
             color: AppTheme.ink,
           ),
@@ -1294,25 +1424,15 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               child: TextField(
                 controller: _itemSearchController,
                 decoration: InputDecoration(
-                  filled: true,
-                  fillColor: AppTheme.softSurface,
+                  filled: false,
+                  fillColor: Colors.transparent,
                   prefixIcon: const Icon(Icons.search, color: AppTheme.ink),
                   hintText: MediaQuery.sizeOf(context).width < 500
                       ? 'Search items'
                       : 'Search items, QC, or supervisor',
                   hintStyle: const TextStyle(color: AppTheme.secondaryInk),
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(AppTheme.inputRadius),
-                    ),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(AppTheme.inputRadius),
-                    ),
-                    borderSide: BorderSide(width: 2),
-                  ),
+                  border: AppTheme.inputBorder,
+                  focusedBorder: AppTheme.focusedInputBorder,
                 ),
                 onChanged: (value) =>
                     setState(() => _itemQuery = value.trim().toLowerCase()),
@@ -1352,14 +1472,19 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        for (final (index, item) in matching.indexed) ...[
+        for (final item in matching) ...[
           Material(
-            color: Colors.white,
+            color: const Color(0xFF20242B),
+            shape: RoundedRectangleBorder(
+              borderRadius: AppTheme.componentCorners,
+              side: const BorderSide(color: AppTheme.workspaceBorder),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () =>
                   setState(() => _selectedItemId = workText(item, 'item_id')),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1369,7 +1494,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                           child: Text(
                             workText(item, 'item_name'),
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: 15,
                               color: AppTheme.ink,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1385,10 +1510,13 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${_count(item, 'total_packets')} ordered packets',
+                      '${_count(item, 'cartons')} cartons · ${_count(item, 'total_packets')} ordered packets',
                       style: const TextStyle(color: AppTheme.secondaryInk),
                     ),
-                    if (item['carton_groups'] != null) _cartonTable(item),
+                    if (item['carton_groups'] != null) ...[
+                      const SizedBox(height: 10),
+                      CartonBreakdownCards(groups: PurchaseOrderCartonGroup.fromList(item['carton_groups'])),
+                    ],
                     const SizedBox(height: 10),
                     _planningPipeline(item),
                   ],
@@ -1396,9 +1524,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               ),
             ),
           ),
-          if (index < matching.length - 1) ...[
-            const Divider(height: 1, color: Color(0xffdbe4ef)),
-          ],
+          const SizedBox(height: 10),
         ],
         if (matching.isEmpty)
           Padding(
@@ -1423,7 +1549,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppTheme.softSurface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: AppTheme.componentCorners,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1441,8 +1567,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             '${metric.percent}%',
             style: TextStyle(
               color: metric.complete ? metric.color : AppTheme.ink,
-              fontWeight: FontWeight.w800,
-              fontSize: 28,
+              fontWeight: FontWeight.w600,
+              fontSize: 22,
               letterSpacing: -1,
             ),
           ),
@@ -1450,8 +1576,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
           LinearProgressIndicator(
             value: metric.fraction,
             minHeight: 5,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: const Color(0xffdcdcdc),
+            borderRadius: AppTheme.componentCorners,
+            backgroundColor: const Color(0xFF3D444E),
             color: metric.color,
           ),
           const SizedBox(height: 10),
@@ -1518,7 +1644,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 color: stage.complete
                     ? const Color(0xffdcf5e7)
                     : AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: AppTheme.componentCorners,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1564,7 +1690,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       decoration: BoxDecoration(
         color: color.withValues(alpha: .05),
         border: Border.all(color: color.withValues(alpha: dot ? .85 : .36)),
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: AppTheme.componentCorners,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1590,8 +1716,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
-      border: Border.all(color: const Color(0xffdbe4ef)),
-      borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: const Color(0xFF343A44)),
+      borderRadius: AppTheme.componentCorners,
     ),
     child: child,
   );
@@ -1634,7 +1760,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xffdbe4ef)),
+        const Divider(height: 1, color: Color(0xFF343A44)),
         child,
       ],
     ),
@@ -1654,7 +1780,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
     };
     return _planningPanel(
       Padding(
-        padding: EdgeInsets.all(overview ? 24 : 18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1666,8 +1792,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                 Text(
                   workText(item, 'item_name'),
                   style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 _planningBadge(stage, const Color(0xff065841)),
@@ -1675,7 +1801,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             ),
             const SizedBox(height: 6),
             Text("${_count(item, 'total_packets')} ordered packets"),
-            if (item['carton_groups'] != null) _cartonTable(item),
+            if (item['carton_groups'] != null) ...[
+              const SizedBox(height: 8),
+              CartonBreakdownCards(groups: PurchaseOrderCartonGroup.fromList(item['carton_groups'])),
+            ],
             if (overview) ...[
               const SizedBox(height: 14),
               const Divider(color: AppTheme.workspaceBorder),
@@ -1694,10 +1823,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       workText(order, 'po_id'),
       workText(item, 'item_id'),
     )),
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.all(16),
     children: [
       _planningItemHeader(item, overview: true),
-      const SizedBox(height: 28),
+      const SizedBox(height: 18),
       Stack(
         children: [
           const Positioned(
@@ -1706,7 +1835,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
             bottom: 14,
             child: SizedBox(
               width: 1,
-              child: ColoredBox(color: Color(0xffdbe4ef)),
+              child: ColoredBox(color: Color(0xFF343A44)),
             ),
           ),
           Column(
@@ -1775,10 +1904,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
       child: OutlinedButton(
         onPressed: () => setState(() => _assignmentStage = stage),
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppTheme.softSurface,
-          foregroundColor: accent,
+          backgroundColor: AppTheme.primaryActionGreen,
+          foregroundColor: Colors.white,
           side: const BorderSide(color: AppTheme.workspaceBorder),
-          shape: const StadiumBorder(),
+          shape: AppTheme.componentShape,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
@@ -1799,8 +1928,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: accent,
-            foregroundColor: Colors.white,
+            backgroundColor: AppTheme.brandGreenBg,
+            foregroundColor: AppTheme.brandGreen,
             child: Text(
               '$step',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -1850,7 +1979,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
         workText(item, 'item_id'),
         stage,
       )),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1895,8 +2024,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                               Text(
                                 '${total - remaining}/$total',
                                 style: const TextStyle(
-                                  fontSize: 29,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const Text(
@@ -1915,7 +2044,7 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xffdbe4ef)),
+                  const Divider(height: 1, color: Color(0xFF343A44)),
                   _supervisorAssignments(
                     order,
                     item,
@@ -1983,6 +2112,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
               ),
         trailing: editable && assignment != null
             ? OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppTheme.dangerButtonBackground,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () => _assign(
                   order,
                   item,
@@ -2279,6 +2412,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                   )
                 else
                   FilledButton.tonalIcon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.primaryActionGreen,
+                      foregroundColor: Colors.white,
+                    ),
                     onPressed: () => _progress(order, item, assignment),
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Update production'),
@@ -2346,6 +2483,8 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                               message: 'View QC history',
                               child: TextButton(
                                 style: TextButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: AppTheme.primaryActionGreen,
                                   padding: EdgeInsets.zero,
                                 ),
                                 onPressed: () => _showHistory(
@@ -2491,6 +2630,10 @@ class _OrderWorkScreenState extends State<OrderWorkScreen> {
                     : null,
               ),
               IconButton(
+                style: IconButton.styleFrom(
+                  backgroundColor: AppTheme.dangerButtonBackground,
+                  foregroundColor: Colors.white,
+                ),
                 tooltip: 'Unassign supervisor',
                 icon: const Icon(Icons.delete_outline, size: 19),
                 color: const Color(0xffc63749),
@@ -2755,7 +2898,7 @@ class _SupervisorPacketProgress extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppTheme.componentCorners,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -2774,7 +2917,7 @@ class _SupervisorPacketProgress extends StatelessWidget {
         LinearProgressIndicator(
           value: surplus > 0 ? assigned / completed : completed / assigned,
           minHeight: 6,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppTheme.componentCorners,
           color: accent,
           backgroundColor: surplus > 0
               ? AppTheme.dangerRed
@@ -2862,11 +3005,7 @@ class _QualityItemCardState extends State<_QualityItemCard> {
                     decoration: const InputDecoration(
                       labelText: 'Remark',
                       hintText: 'Enter your inspection remark',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.all(
-                          Radius.circular(AppTheme.inputRadius),
-                        ),
-                      ),
+                      border: AppTheme.inputBorder,
                     ),
                     minLines: 2,
                     maxLines: 3,
@@ -3016,7 +3155,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
         : quantity != packed;
     const ink = AppTheme.ink;
     const muted = AppTheme.secondaryInk;
-    const border = Color(0xffdbe4ef);
+    const border = Color(0xFF343A44);
     final action = _departmentItemAction(
       done
           ? 'Packed'
@@ -3074,7 +3213,7 @@ class _PackingItemCardState extends State<_PackingItemCard> {
                 Container(
                   decoration: BoxDecoration(
                     border: Border.all(color: border),
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: AppTheme.componentCorners,
                   ),
                   child: Row(
                     children: [
@@ -3138,10 +3277,10 @@ Widget _departmentItemAction(String label, VoidCallback? onPressed) =>
       icon: const Icon(Icons.check, size: 17),
       label: Text(label),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.ink,
+        backgroundColor: AppTheme.primaryActionGreen,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-        shape: const StadiumBorder(),
+        shape: AppTheme.componentShape,
       ),
     );
 
@@ -3163,12 +3302,12 @@ class _DepartmentItemCard extends StatelessWidget {
     final due = workDate(item['target_date']);
     const ink = AppTheme.ink;
     const muted = AppTheme.secondaryInk;
-    const border = Color(0xffdbe4ef);
+    const border = Color(0xFF343A44);
     return Card.outlined(
       margin: const EdgeInsets.only(bottom: 12),
       color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppTheme.componentCorners,
         side: const BorderSide(color: border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -3188,7 +3327,7 @@ class _DepartmentItemCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: AppTheme.softSurface,
                   border: Border.all(color: AppTheme.workspaceBorder),
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: Icon(icon, color: AppTheme.ink, size: 18),
               ),
@@ -3406,9 +3545,7 @@ class _AssignmentPageState extends State<_AssignmentPage> {
                   labelText: 'Packets to assign',
                   helperText: '${widget.remaining} available',
                   prefixIcon: const Icon(Icons.inventory_2_outlined),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTheme.inputRadius),
-                  ),
+                  border: AppTheme.inputBorder,
                 ),
                 keyboardType: TextInputType.number,
                 onChanged: (value) => _packets = value,

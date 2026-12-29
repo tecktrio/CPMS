@@ -14,7 +14,6 @@ import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
@@ -48,7 +47,7 @@ class _DepartmentUserSummary extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: AppTheme.adminPeopleTint,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: AppTheme.componentCorners,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -249,7 +248,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     final showAppBarBack = !isWideSplit && showingUsers;
 
     final addUser = FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: AppTheme.adminPeople),
+      style: FilledButton.styleFrom(foregroundColor: Colors.white, backgroundColor: AppTheme.primaryActionGreen),
       icon: const Icon(Icons.person_add_outlined),
       label: const Text('Add user'),
       onPressed: selectedDepartment == null
@@ -299,7 +298,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
         backgroundColor: AppTheme.adminCanvas,
         appBar: AppBar(
           backgroundColor: kIsWeb
-              ? const Color(0xFF4A154B)
+              ? const Color(0xFF111317)
               : kIsWeb
               ? AppTheme.slackAubergine
               : AppTheme.adminCanvas,
@@ -366,17 +365,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                         );
                       },
               ),
-            CpmsToolbarAction(
-              label: 'Refresh',
-              icon: const Icon(
-                Icons.refresh,
-                color: kIsWeb ? Colors.white : AppTheme.adminInk,
-                size: 22,
-              ),
-              tooltip: 'Refresh',
-              onPressed: _loadData,
-            ),
-            if (!kIsWeb) const UserProfileAvatar(),
+
             const CpmsWebNavActions(),
           ],
         ),
@@ -414,7 +403,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                   onRefresh: _loadData,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                    padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 16, AppTheme.pageHorizontalPadding, 32),
                     children: [
                       if (canAddUser && selectedDepartment?.isActive == true)
                         Row(
@@ -686,7 +675,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
               ),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                padding: const EdgeInsets.fromLTRB(AppTheme.pageHorizontalPadding, 16, AppTheme.pageHorizontalPadding, 32),
                 children: [
                   Row(
                     children: [
@@ -825,34 +814,44 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
         children: [
           if (_sidebarVisible)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Departments',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Departments',
+                          style: TextStyle(
+                            color: AppTheme.ink,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
+                      IconButton(
+                        tooltip: 'Hide sidebar',
+                        onPressed: () =>
+                            setState(() => _sidebarVisible = false),
+                        icon: const Icon(
+                          Icons.menu_open_rounded,
+                          color: AppTheme.secondaryInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    (filteredDepartments.length + (showUnassigned ? 1 : 0))
+                            .toString() +
+                        ' departments',
+                    style: const TextStyle(
+                      color: AppTheme.secondaryInk,
+                      fontSize: 12,
                     ),
                   ),
-                ],
-              ),
-            ),
-          if (_sidebarVisible)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 4, 8),
-              child: Row(
-                children: [
-                  Expanded(child: deptSearch),
-                  const SizedBox(width: 2),
-                  IconButton(
-                    style: IconButton.styleFrom(foregroundColor: Colors.white),
-                    tooltip: 'Hide sidebar',
-                    onPressed: () => setState(() => _sidebarVisible = false),
-                    icon: const Icon(Icons.menu_open),
-                  ),
+                  const SizedBox(height: 14),
+                  deptSearch,
                 ],
               ),
             ),
@@ -881,44 +880,35 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
                     )
                   : ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
                       children: [
                         for (final department in filteredDepartments)
-                          ListTile(
+                          _departmentSidebarRow(
+                            name: department.departmentName,
+                            icon: _departmentIcon(department.departmentName),
                             selected: _departmentId == department.departmentId,
-                            selectedColor: Colors.white,
-                            selectedTileColor: AppTheme.adminPeople,
-                            leading: Icon(
-                              _departmentIcon(department.departmentName),
-                              color: _departmentId == department.departmentId
-                                  ? Colors.white
-                                  : null,
-                            ),
-                            title: Text(
-                              department.departmentName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                            count: deptProvider.isLoadingTenantUsers
+                                ? null
+                                : deptProvider.tenantUsers
+                                      .where(
+                                        (user) => user.departmentIds.contains(
+                                          department.departmentId,
+                                        ),
+                                      )
+                                      .length,
                             onTap: () => _openDepartment(
                               department.departmentId,
                               clearMainSearch: false,
                             ),
                           ),
                         if (showUnassigned)
-                          ListTile(
+                          _departmentSidebarRow(
+                            name: 'Unassigned',
+                            icon: Icons.person_off_outlined,
                             selected: _departmentId == '',
-                            selectedColor: Colors.white,
-                            selectedTileColor: AppTheme.adminPeople,
-                            leading: Icon(
-                              Icons.person_off_outlined,
-                              color: _departmentId == '' ? Colors.white : null,
-                            ),
-                            title: const Text(
-                              'Unassigned',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                            count: deptProvider.isLoadingTenantUsers
+                                ? null
+                                : unassigned.length,
                             onTap: () =>
                                 _openDepartment('', clearMainSearch: false),
                           ),
@@ -932,18 +922,80 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
     );
   }
 
+  Widget _departmentSidebarRow({
+    required String name,
+    required IconData icon,
+    required bool selected,
+    required int? count,
+    required VoidCallback onTap,
+  }) {
+    final foreground = selected ? AppTheme.ink : AppTheme.secondaryInk;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Material(
+        color: selected ? AppTheme.slackPurpleTint : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppTheme.componentCorners,
+          side: BorderSide(
+            color: selected ? AppTheme.strongBorder : Colors.transparent,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 4,
+          ),
+          minLeadingWidth: 24,
+          horizontalTitleGap: 10,
+          shape: RoundedRectangleBorder(borderRadius: AppTheme.componentCorners),
+          selected: selected,
+          selectedTileColor: Colors.transparent,
+          leading: Icon(icon, color: foreground, size: 20),
+          title: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (count != null)
+                Text(
+                  count.toString(),
+                  style: TextStyle(color: foreground, fontSize: 12),
+                ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, color: foreground, size: 18),
+            ],
+          ),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+
   Widget _departmentCard(String name, int count, String id) {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: const Icon(Icons.groups_outlined, color: AppTheme.adminPeople),
+        leading: const Icon(
+          Icons.groups_outlined,
+          color: AppTheme.secondaryInk,
+        ),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: context.watch<DepartmentProvider>().isLoadingTenantUsers
             ? const CpmsSkeleton(width: 72)
             : Text('$count ${count == 1 ? 'user' : 'users'}'),
-        trailing: const Icon(Icons.chevron_right, color: AppTheme.adminPeople),
+        trailing: const Icon(Icons.chevron_right, color: AppTheme.secondaryInk),
         onTap: () => _openDepartment(id),
       ),
     );
@@ -983,7 +1035,7 @@ class _DepartmentsListScreenState extends State<DepartmentsListScreen> {
       subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: const Icon(
         Icons.chevron_right_rounded,
-        color: AppTheme.adminPeople,
+        color: AppTheme.secondaryInk,
       ),
       onTap:
           onTap ??

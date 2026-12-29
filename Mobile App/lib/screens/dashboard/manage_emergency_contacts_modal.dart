@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_skeleton.dart';
@@ -24,9 +25,9 @@ class ManageEmergencyContactsModal extends StatelessWidget {
     final contacts = provider.contacts;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -35,14 +36,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
-        title: const Text(
-          'Manage Emergency Contacts',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.ink,
-          ),
-        ),
+        title: FoodOpLogo(pageLabel: 'Manage Emergency Contacts'),
         actions: [
           CpmsExportButton(
             title: 'Emergency Contacts',
@@ -53,14 +47,14 @@ class ManageEmergencyContactsModal extends StatelessWidget {
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.ink,
+                backgroundColor: AppTheme.primaryActionGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
                 ),
-                shape: const StadiumBorder(),
+                shape: AppTheme.componentShape,
               ),
               icon: const Icon(Icons.add, size: 16),
               label: const Text(
@@ -146,7 +140,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: AppTheme.softSurface,
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: AppTheme.componentCorners,
                               border:
                                   Border.all(color: AppTheme.workspaceBorder),
                             ),
@@ -157,7 +151,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                   height: 42,
                                   decoration: BoxDecoration(
                                     color: colors['bg'],
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: AppTheme.componentCorners,
                                     border: Border.all(
                                       color: colors['border']!,
                                     ),
@@ -216,11 +210,11 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                                     existing: item,
                                   ),
                                 ),
-                                IconButton(
+                                IconButton(style: IconButton.styleFrom(backgroundColor: AppTheme.dangerButtonBackground, foregroundColor: Colors.white),
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     size: 19,
-                                    color: Color(0xFFEF4444),
+                                    color: Colors.white,
                                   ),
                                   tooltip: 'Delete Contact',
                                   onPressed: () => _confirmDeleteContact(
@@ -317,7 +311,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.dangerRed,
+              backgroundColor: AppTheme.dangerButtonBackground,
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -334,7 +328,7 @@ class ManageEmergencyContactsModal extends StatelessWidget {
                           : 'Failed to delete emergency contact',
                     ),
                     backgroundColor:
-                        success ? AppTheme.ink : Colors.red,
+                        success ? Color(0xFF394653) : Colors.red,
                   ),
                 );
               }
@@ -424,7 +418,7 @@ class _EmergencyContactFormDialogState
                 ? 'Emergency contact updated successfully!'
                 : 'Emergency contact added successfully!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -521,7 +515,7 @@ class _EmergencyContactFormDialogState
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.ink,
+            backgroundColor: AppTheme.primaryActionGreen,
             foregroundColor: Colors.white,
           ),
           onPressed: _isSaving ? null : _submit,
@@ -546,7 +540,7 @@ class _EmergencyContactFormDialogState
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: isSelected ? Colors.white : Colors.black87),
+          Icon(icon, size: 14, color: isSelected ? Colors.white : Color(0xFFF3F4F6)),
           const SizedBox(width: 4),
           Text(label),
         ],

@@ -156,6 +156,7 @@ class QcDailyReportProvider extends ChangeNotifier {
     required int completedFields,
     required int totalFields,
     bool markCompleted = false,
+    bool showSuccess = true,
   }) async {
     _isSaving = true;
     _errorMessage = null;
@@ -164,6 +165,7 @@ class QcDailyReportProvider extends ChangeNotifier {
     try {
       final res = await apiClient.put(
         ApiConstants.qcDailyReportByForm(formId),
+        reportSuccess: showSuccess,
         body: {
           'report_date': date,
           'payload': payload,

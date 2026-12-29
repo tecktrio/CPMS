@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/order_split_view.dart';
 import 'package:cpms_mobile/screens/departments/departments_list_screen.dart';
 import 'package:cpms_mobile/screens/items/items_list_screen.dart';
 import 'package:cpms_mobile/screens/departments/update_user_departments_screen.dart';
@@ -722,12 +723,16 @@ void main() {
       );
       await tester.pumpWidget(dashboard());
       await tester.pumpAndSettle();
-      expect(
-        find.text('Select a purchase order to view its details.'),
-        findsOneWidget,
-      );
       final first = find.widgetWithText(ListTile, 'PO-124');
       final second = find.widgetWithText(ListTile, 'PO-125');
+      if (workspace == DepartmentWorkspace.productionManager) {
+        expect(tester.widget<ListTile>(first).selected, isTrue);
+        expect(tester.widget<ListTile>(second).selected, isFalse);
+        expect(find.text('Purchase order PO-124'), findsOneWidget);
+        expect(find.text('Select a purchase order to view its details.'), findsNothing);
+      } else {
+        expect(find.text('Select a purchase order to view its details.'), findsOneWidget);
+      }
       expect(find.byIcon(Icons.filter_list), findsOneWidget);
       final sort = find.byTooltip('Sort orders · Newest first');
       expect(sort, findsOneWidget);
@@ -1440,9 +1445,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PO-125'), findsOneWidget);
     final order = find.text('PO-124');
-    expect(find.ancestor(of: order, matching: find.byType(Card)), findsOneWidget);
+    expect(find.ancestor(of: order, matching: find.byType(OrderSplitView)), findsOneWidget);
     tester.view.physicalSize = const Size(320, 700);
     await tester.pumpAndSettle();
+    expect(find.byType(OrderSplitView), findsNothing);
     expect(tester.getSize(find.byType(Card).first).width, lessThan(320));
     expect(tester.widget<TextField>(find.byType(TextField)).decoration?.hintText, 'Search POs');
     expect(tester.takeException(), isNull);
@@ -1453,6 +1459,9 @@ void main() {
     expect(find.text('PO-125'), findsNothing);
     await tester.tap(order);
     await tester.pumpAndSettle();
+    expect(find.byType(OrderSplitView), findsOneWidget);
+    expect(find.text('Purchase order PO-124'), findsOneWidget);
+    expect(order, findsOneWidget);
     expect(find.text('QC inspection'), findsOneWidget);
     tester.view.physicalSize = const Size(320, 700);
     await tester.pumpAndSettle();
@@ -1804,6 +1813,7 @@ class _WorkClient extends ApiClient {
     String endpoint, {
     dynamic body,
     Map<String, String>? headers,
+    bool reportSuccess = true,
   }) async {
     lastPut = endpoint;
     putBody = body;

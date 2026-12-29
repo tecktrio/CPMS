@@ -10,9 +10,9 @@ Widget purchaseOrderPanel({
 }) => Container(
   padding: padding,
   decoration: BoxDecoration(
-    color: Colors.white,
-    border: Border.all(color: const Color(0xffdbe4ef)),
-    borderRadius: BorderRadius.circular(12),
+    color: Color(0xFF20242B),
+    border: Border.all(color: const Color(0xFF343A44)),
+    borderRadius: AppTheme.componentCorners,
   ),
   child: child,
 );

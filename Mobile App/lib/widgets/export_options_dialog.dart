@@ -44,7 +44,7 @@ class ExportOptionsDialog {
           return CpmsFormPage(
             title: Row(
               children: [
-                const Icon(Icons.file_download_outlined, color: Colors.black, size: 22),
+                const Icon(Icons.file_download_outlined, color: Color(0xFFF3F4F6), size: 22),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -85,7 +85,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: AppTheme.ink,
+                          backgroundColor: Color(0xFF394653),
                         ),
                       );
                     }
@@ -110,7 +110,7 @@ class ExportOptionsDialog {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('Downloaded "$filename"'),
-                          backgroundColor: AppTheme.ink,
+                          backgroundColor: Color(0xFF394653),
                         ),
                       );
                     }
@@ -135,7 +135,7 @@ class ExportOptionsDialog {
             actions: [
               TextButton(
                 onPressed: isBusy ? null : () => Navigator.pop(ctx),
-                child: const Text('Close', style: TextStyle(color: AppTheme.secondaryInk)),
+                child: const Text('Close', style: TextStyle(color: Colors.white)),
               ),
             ],
           );
@@ -166,12 +166,12 @@ class _ExportOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: disabled ? null : onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: AppTheme.componentCorners,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppTheme.softSurface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: AppTheme.workspaceBorder),
         ),
         child: Row(
@@ -180,8 +180,8 @@ class _ExportOptionTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
+                color: Color(0xFF20242B),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Icon(icon, size: 20, color: iconColor),

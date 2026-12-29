@@ -1,8 +1,8 @@
+import '../../widgets/food_op_auth_layout.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/app_footer.dart';
 
 enum ForgotPasswordStep {
   enterUsername,
@@ -91,7 +91,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ? 'Verification code sent to registered email ($_maskedEmail)'
                 : 'Verification code sent to registered email address for @$username',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -120,7 +120,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Found ${users.length} username(s) associated with $email'),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -166,78 +166,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    String appBarTitle;
-    switch (_currentStep) {
-      case ForgotPasswordStep.enterUsername:
-        appBarTitle = 'Reset Password';
-        break;
-      case ForgotPasswordStep.findUsernames:
-        appBarTitle = 'Find Usernames';
-        break;
-      case ForgotPasswordStep.verifyAndReset:
-        appBarTitle = 'Set New Password';
-        break;
-    }
-
     return Scaffold(
-      backgroundColor: AppTheme.softSurface,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          appBarTitle,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppTheme.ink,
-          ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppTheme.ink),
-          onPressed: () {
-            if (_currentStep == ForgotPasswordStep.verifyAndReset) {
-              setState(() => _currentStep = ForgotPasswordStep.enterUsername);
-            } else if (_currentStep == ForgotPasswordStep.findUsernames) {
-              setState(() => _currentStep = ForgotPasswordStep.enterUsername);
-            } else {
-              Navigator.pop(context);
-            }
-          },
-        ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(28),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppTheme.workspaceBorder),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: _buildCurrentStep(auth),
-                    ),
-                    const AppFooter(topPadding: 16, bottomPadding: 16),
-                  ],
-                ),
-              ),
-            ),
-          ),
+      backgroundColor: AppTheme.workspaceCanvas,
+      body: FoodOpAuthLayout(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(alignment: Alignment.centerLeft, child: Image.asset('assets/images/foodop/logo.png', width: 156, height: 50, fit: BoxFit.contain, semanticLabel: 'Food Op')),
+            const SizedBox(height: 20),
+            _buildCurrentStep(auth),
+          ],
         ),
       ),
     );
@@ -263,27 +202,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppTheme.ink.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.lock_reset_rounded,
-                size: 34,
-                color: AppTheme.ink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
           const Text(
             'Reset Password',
             style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontSize: 28,
+              fontWeight: FontWeight.w600,
               color: AppTheme.ink,
               letterSpacing: -0.4,
             ),
@@ -313,21 +236,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             decoration: InputDecoration(
               hintText: 'e.g. johndoe',
               prefixIcon: const Icon(Icons.alternate_email, size: 20, color: AppTheme.muted),
-              filled: true,
-              fillColor: AppTheme.softSurface,
+              filled: false,
+              fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-              ),
+              border: AppTheme.inputBorder,
+              enabledBorder: AppTheme.inputBorder,
+              focusedBorder: AppTheme.focusedInputBorder,
             ),
             validator: (val) {
               if (val == null || val.trim().isEmpty) {
@@ -342,7 +256,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: InkWell(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppTheme.componentCorners,
               onTap: () {
                 setState(() {
                   _foundUsers = [];
@@ -374,11 +288,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           // Send Reset Code Button
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: auth.isLoading ? null : () => _handleSendResetCode(),
             child: auth.isLoading
@@ -395,13 +309,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 16),
 
           // Back to Sign In
-          Center(
+          Align(
+            alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text(
                 'Back to Sign In',
                 style: TextStyle(
-                  color: AppTheme.secondaryInk,
+                  color: Colors.white,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -422,27 +337,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppTheme.ink.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.person_search_outlined,
-                size: 34,
-                color: AppTheme.ink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
           const Text(
             'Find Your Username',
             style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontSize: 28,
+              fontWeight: FontWeight.w600,
               color: AppTheme.ink,
               letterSpacing: -0.4,
             ),
@@ -472,21 +371,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             decoration: InputDecoration(
               hintText: 'operator@example.com',
               prefixIcon: const Icon(Icons.email_outlined, size: 20, color: AppTheme.muted),
-              filled: true,
-              fillColor: AppTheme.softSurface,
+              filled: false,
+              fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-              ),
+              border: AppTheme.inputBorder,
+              enabledBorder: AppTheme.inputBorder,
+              focusedBorder: AppTheme.focusedInputBorder,
             ),
             validator: (val) {
               if (val == null || val.trim().isEmpty) return 'Email address is required';
@@ -499,11 +389,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           // Find Usernames Button
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: auth.isLoading ? null : _handleFindUsernames,
             child: auth.isLoading
@@ -554,13 +444,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 final fName = u['full_name'] ?? uName;
 
                 return InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                   onTap: () => _handleSendResetCode(uName),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.strongBorder),
                     ),
                     child: Row(
@@ -605,8 +495,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: AppTheme.ink,
-                            borderRadius: BorderRadius.circular(6),
+                            color: Color(0xFF394653),
+                            borderRadius: AppTheme.componentCorners,
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -635,16 +525,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 20),
 
           // Back to Username Screen
-          Center(
+          Align(
+            alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () {
                 setState(() => _currentStep = ForgotPasswordStep.enterUsername);
               },
-              icon: const Icon(Icons.arrow_back, size: 16, color: AppTheme.secondaryInk),
+              icon: const Icon(Icons.arrow_back, size: 16, color: Colors.white),
               label: const Text(
                 'Back to Username Reset',
                 style: TextStyle(
-                  color: AppTheme.secondaryInk,
+                  color: Colors.white,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -667,11 +558,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Text('Set new password', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: AppTheme.ink, letterSpacing: -0.5)),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppTheme.softSurface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppTheme.componentCorners,
               border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Row(
@@ -727,21 +620,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               hintText: '••••••',
               counterText: '',
               prefixIcon: const Icon(Icons.password, size: 20, color: AppTheme.muted),
-              filled: true,
-              fillColor: AppTheme.softSurface,
+              filled: false,
+              fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-              ),
+              border: AppTheme.inputBorder,
+              enabledBorder: AppTheme.inputBorder,
+              focusedBorder: AppTheme.focusedInputBorder,
             ),
             validator: (val) {
               if (val == null || val.trim().length != 6) {
@@ -770,21 +654,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             decoration: InputDecoration(
               hintText: '••••••••',
               prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.muted),
-              filled: true,
-              fillColor: AppTheme.softSurface,
+              filled: false,
+              fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-              ),
+              border: AppTheme.inputBorder,
+              enabledBorder: AppTheme.inputBorder,
+              focusedBorder: AppTheme.focusedInputBorder,
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
@@ -821,21 +696,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             decoration: InputDecoration(
               hintText: '••••••••',
               prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.muted),
-              filled: true,
-              fillColor: AppTheme.softSurface,
+              filled: false,
+              fillColor: Colors.transparent,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-              ),
+              border: AppTheme.inputBorder,
+              enabledBorder: AppTheme.inputBorder,
+              focusedBorder: AppTheme.focusedInputBorder,
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscureConfirmPassword
@@ -860,11 +726,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           // Submit Reset Button
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: auth.isLoading ? null : _handleResetPassword,
             child: auth.isLoading
@@ -881,8 +747,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 16),
 
           // Change Username or Resend Code
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               TextButton(
                 onPressed: () {

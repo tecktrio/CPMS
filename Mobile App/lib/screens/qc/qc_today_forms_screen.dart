@@ -26,7 +26,6 @@ class QcTodayFormsScreen extends StatefulWidget {
 
 class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
   late DateTime _selectedDate;
-  String _selectedCategory = 'All';
   String _searchQuery = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -71,9 +70,6 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
     final query = _searchQuery.trim().toLowerCase();
 
     final filteredForms = qcDailyForms.where((form) {
-      if (_selectedCategory != 'All' && form.category != _selectedCategory) {
-        return false;
-      }
       if (query.isEmpty) return true;
       return form.title.toLowerCase().contains(query) ||
           form.docCode.toLowerCase().contains(query) ||
@@ -98,7 +94,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.workspaceCanvas,
       appBar: AppBar(
-        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF111317) : Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         title: const CpmsPageTitle(
           "Today's QC Forms",
@@ -132,15 +128,6 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                   },
             icon: const Icon(
               Icons.download_outlined,
-              color: kIsWeb ? Colors.white : AppTheme.ink,
-            ),
-          ),
-          CpmsToolbarAction(
-            label: 'Refresh',
-            tooltip: 'Refresh',
-            onPressed: () => provider.loadDailyReports(_dateKey),
-            icon: const Icon(
-              Icons.refresh_rounded,
               color: kIsWeb ? Colors.white : AppTheme.ink,
             ),
           ),
@@ -181,65 +168,51 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                     onChanged: (v) => setState(() => _searchQuery = v),
                   ),
                   const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final cat in qcDailyCategories) ...[
-                          ChoiceChip(
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            labelPadding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                            ),
-                            label: Text(cat),
-                            selected: _selectedCategory == cat,
-                            selectedColor: AppTheme.ink,
-                            backgroundColor: Colors.white,
-                            side: BorderSide(
-                              color: _selectedCategory == cat
-                                  ? AppTheme.ink
-                                  : AppTheme.workspaceBorder,
-                            ),
-                            labelStyle: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: _selectedCategory == cat
-                                  ? Colors.white
-                                  : AppTheme.secondaryInk,
-                            ),
-                            onSelected: (_) =>
-                                setState(() => _selectedCategory = cat),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (final (index, form) in filteredForms.indexed) ...[
-                    _TodayFormCard(
-                      index: index + 1,
-                      form: form,
-                      record: provider.recordFor(form.id),
-                      onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => QcDailyFormScreen(
-                              form: form,
-                              reportDate: _dateKey,
-                            ),
-                          ),
+                  if (filteredForms.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: Text('No forms match your search.')),
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        const gap = 12.0;
+                        final columns = constraints.maxWidth >= 1280 ? 5
+                            : constraints.maxWidth >= 1000 ? 4
+                            : constraints.maxWidth >= 720 ? 3
+                            : constraints.maxWidth >= 600 ? 2 : 1;
+                        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+                        final height = 190.0 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 28.0) * 7;
+                        return Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final (index, form) in filteredForms.indexed)
+                              SizedBox(
+                                width: width,
+                                height: height,
+                                child: _TodayFormCard(
+                                  index: index + 1,
+                                  form: form,
+                                  record: provider.recordFor(form.id),
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => QcDailyFormScreen(
+                                          form: form,
+                                          reportDate: _dateKey,
+                                        ),
+                                      ),
+                                    );
+                                    if (mounted) provider.loadDailyReports(_dateKey);
+                                  },
+                                ),
+                              ),
+                          ],
                         );
-                        if (mounted) {
-                          provider.loadDailyReports(_dateKey);
-                        }
                       },
                     ),
-                    const SizedBox(height: 6),
-                  ],
                 ],
               ),
             ),
@@ -255,8 +228,8 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: Color(0xFF20242B),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Row(
@@ -275,7 +248,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
           Expanded(
             child: InkWell(
               onTap: _pickDate,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppTheme.componentCorners,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -327,8 +300,8 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: Color(0xFF20242B),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Column(
@@ -340,7 +313,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                   color: AppTheme.softSurface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: const Icon(
                   Icons.fact_check_outlined,
@@ -394,7 +367,7 @@ class _QcTodayFormsScreenState extends State<QcTodayFormsScreen> {
             const CpmsSkeleton(height: 5)
           else
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: AppTheme.componentCorners,
               child: LinearProgressIndicator(
                 value: ratio.clamp(0.0, 1.0),
                 minHeight: 5,
@@ -436,7 +409,7 @@ class _TodayFormCard extends StatelessWidget {
         : 0.0;
 
     final (statusLabel, statusColor, statusBg) = switch (status) {
-      'COMPLETED' => ('Completed', AppTheme.ink, AppTheme.softSurface),
+      'COMPLETED' => ('Completed', AppTheme.brandGreen, AppTheme.brandGreenBg),
       'IN_PROGRESS' => (
         'In Progress',
         const Color(0xFFD97706),
@@ -446,96 +419,66 @@ class _TodayFormCard extends StatelessWidget {
     };
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(10),
+      color: Color(0xFF20242B),
+      borderRadius: AppTheme.componentCorners,
       child: InkWell(
         onTap: loading ? null : onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppTheme.componentCorners,
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppTheme.componentCorners,
             border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CircleAvatar(
-                    radius: 12,
+                    radius: 13,
                     backgroundColor: statusBg,
                     foregroundColor: statusColor,
                     child: status == 'COMPLETED'
-                        ? const Icon(Icons.check_rounded, size: 14)
-                        : Text(
-                            '$index',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                        ? const Icon(Icons.check_rounded, size: 16)
+                        : Text('$index', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          form.title,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          '${form.docCode} · ${form.category}',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        Text(
-                          form.subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.secondaryInk,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
+                  const Spacer(),
                   if (loading)
                     const CpmsSkeleton(width: 66)
                   else
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusBg,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: statusColor,
-                        ),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      decoration: BoxDecoration(color: statusBg, borderRadius: AppTheme.componentCorners),
+                      child: Text(statusLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor)),
                     ),
                 ],
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 9),
+              Tooltip(
+                message: form.title,
+                child: Text(
+                  form.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.ink),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${form.docCode} · ${form.category}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk),
+              ),
+              const SizedBox(height: 5),
+              Tooltip(
+                message: form.subtitle,
+                child: Text(form.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppTheme.secondaryInk)),
+              ),
+              const Spacer(),
+              const SizedBox(height: 8),
               if (loading)
                 const CpmsSkeleton(height: 8)
               else
@@ -543,14 +486,14 @@ class _TodayFormCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
+                        borderRadius: AppTheme.componentCorners,
                         child: LinearProgressIndicator(
                           value: status == 'COMPLETED' ? 1.0 : ratio,
                           minHeight: 4,
                           backgroundColor: AppTheme.workspaceBorder,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             status == 'COMPLETED'
-                                ? AppTheme.ink
+                                ? AppTheme.brandGreen
                                 : status == 'IN_PROGRESS'
                                 ? const Color(0xFFD97706)
                                 : AppTheme.muted,

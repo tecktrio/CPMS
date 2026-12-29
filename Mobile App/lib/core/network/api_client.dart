@@ -146,6 +146,7 @@ class ApiClient {
     String endpoint, {
     dynamic body,
     Map<String, String>? headers,
+    bool reportSuccess = true,
   }) async {
     return _sendRequest(
       () => http.put(
@@ -153,7 +154,7 @@ class ApiClient {
         headers: _buildHeaders(extraHeaders: headers),
         body: body != null ? jsonEncode(body) : null,
       ),
-      reportSuccess: true,
+      reportSuccess: reportSuccess,
     );
   }
 

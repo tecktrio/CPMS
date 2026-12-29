@@ -20,7 +20,6 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
 import 'manage_item_categories_modal.dart';
 import 'manage_packaging_materials_modal.dart';
@@ -311,15 +310,15 @@ class _EditItemScreenState extends State<EditItemScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.secondaryInk),
+              style: TextStyle(color: Colors.white),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppTheme.dangerButtonBackground,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -330,7 +329,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('Item deleted successfully'),
-                      backgroundColor: AppTheme.ink,
+                      backgroundColor: Color(0xFF394653),
                     ),
                   );
                   if (widget.embedded) {
@@ -410,29 +409,14 @@ class _EditItemScreenState extends State<EditItemScreen> {
         fontWeight: FontWeight.w400,
       ),
       prefixIcon: prefixIcon,
-      filled: true,
-      fillColor: AppTheme.softSurface,
+      filled: false,
+      fillColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFEF4444)),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
-      ),
+      border: AppTheme.inputBorder,
+      enabledBorder: AppTheme.inputBorder,
+      focusedBorder: AppTheme.focusedInputBorder,
+      errorBorder: AppTheme.errorInputBorder,
+      focusedErrorBorder: AppTheme.focusedErrorInputBorder,
     );
   }
 
@@ -457,7 +441,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
         backgroundColor: kIsWeb
-            ? const Color(0xFF4A154B)
+            ? const Color(0xFF111317)
             : AppTheme.adminCanvas,
         foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -486,11 +470,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
           accent: AppTheme.adminItems,
         ),
         actions: [
-          if (!kIsWeb && !widget.embedded)
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: UserProfileAvatar(),
-            ),
+
           const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
@@ -538,8 +518,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                       boxShadow: [
                         BoxShadow(
@@ -637,8 +617,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                   vertical: 12,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(8),
+                                  color: Color(0xFF20242B),
+                                  borderRadius: AppTheme.componentCorners,
                                   border: Border.all(
                                     color: AppTheme.workspaceBorder,
                                   ),
@@ -661,9 +641,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                           value: _hasIngredients,
                                           activeColor: AppTheme.ink,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
+                                            borderRadius: AppTheme.componentCorners,
                                           ),
                                           onChanged: (val) {
                                             setState(() {
@@ -731,34 +709,14 @@ class _EditItemScreenState extends State<EditItemScreen> {
                             alignment: WrapAlignment.spaceBetween,
                             children: [
                               // Delete Item Button
-                              InkWell(
-                                onTap: _confirmDelete,
-                                borderRadius: BorderRadius.circular(6),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.delete_outline,
-                                        size: 18,
-                                        color: Color(0xFFEF4444),
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'Delete Item',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFFEF4444),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.dangerButtonBackground,
+                                  foregroundColor: Colors.white,
                                 ),
+                                onPressed: _confirmDelete,
+                                icon: const Icon(Icons.delete_outline, size: 18),
+                                label: const Text('Delete Item'),
                               ),
 
                               // Cancel and Save Changes Buttons
@@ -768,8 +726,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                 children: [
                                   OutlinedButton(
                                     style: OutlinedButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: AppTheme.ink,
+                                      backgroundColor: AppTheme.primaryActionGreen,
+                                      foregroundColor: Colors.white,
                                       elevation: 0,
                                       side: const BorderSide(
                                         color: AppTheme.workspaceBorder,
@@ -778,7 +736,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                         horizontal: 20,
                                         vertical: 14,
                                       ),
-                                      shape: const StadiumBorder(),
+                                      shape: AppTheme.componentShape,
                                     ),
                                     onPressed: () {
                                       if (widget.embedded) {
@@ -798,14 +756,14 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                   const SizedBox(width: 12),
                                   ElevatedButton(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppTheme.adminItems,
+                                      backgroundColor: AppTheme.primaryActionGreen,
                                       foregroundColor: Colors.white,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 20,
                                         vertical: 14,
                                       ),
-                                      shape: const StadiumBorder(),
+                                      shape: AppTheme.componentShape,
                                     ),
                                     onPressed: _isSaving ? null : _saveChanges,
                                     child: _isSaving
@@ -848,14 +806,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
 
                   // Page Footer
                   const Center(
-                    child: Text(
-                      'Developed by Bigburry Hypersystems',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                    child: const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -878,13 +829,13 @@ class _EditItemScreenState extends State<EditItemScreen> {
               height: 88,
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               alignment: Alignment.center,
               child: showImage
                   ? ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: AppTheme.componentCorners,
                       child: _newPickedImageBytes != null
                           ? Image.memory(
                               _newPickedImageBytes!,
@@ -929,7 +880,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                   width: 28,
                   height: 28,
                   decoration: BoxDecoration(
-                    color: AppTheme.ink,
+                    color: Color(0xFF394653),
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 2),
                     boxShadow: [
@@ -1006,7 +957,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
               if (!canManage) return const SizedBox.shrink();
               return InkWell(
                 onTap: () => ManageItemCategoriesModal.show(context),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
@@ -1202,7 +1153,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
               if (!canManage) return const SizedBox.shrink();
               return InkWell(
                 onTap: () => ManagePackagingMaterialsModal.show(context),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
@@ -1407,7 +1358,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.softSurface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
       ),
       child: Column(
@@ -1501,8 +1452,8 @@ class _EditItemScreenState extends State<EditItemScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
+                    color: Color(0xFF20242B),
+                    borderRadius: AppTheme.componentCorners,
                     border: Border.all(
                       color: isSelected
                           ? AppTheme.ink
@@ -1516,7 +1467,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                         value: isSelected,
                         activeColor: AppTheme.ink,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         onChanged: (val) {
                           setState(() {
@@ -1575,25 +1526,9 @@ class _EditItemScreenState extends State<EditItemScreen> {
                                 fontSize: 10,
                                 color: AppTheme.secondaryInk,
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.workspaceBorder,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.workspaceBorder,
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: AppTheme.ink,
-                                  width: 1.5,
-                                ),
-                              ),
+                              border: AppTheme.inputBorder,
+                              enabledBorder: AppTheme.inputBorder,
+                              focusedBorder: AppTheme.focusedInputBorder,
                             ),
                           ),
                         ),

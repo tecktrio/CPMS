@@ -36,7 +36,7 @@ class OrderSplitView extends StatelessWidget {
                 child: Theme(
                   data: Theme.of(context).copyWith(
                     dividerColor: AppTheme.sidebarDivider,
-                    iconTheme: const IconThemeData(color: Color(0xFFD8C5DB)),
+                    iconTheme: const IconThemeData(color: Color(0xFFCBD0D8)),
                     textTheme: Theme.of(context).textTheme.apply(
                       bodyColor: Colors.white,
                       displayColor: Colors.white,
@@ -45,7 +45,7 @@ class OrderSplitView extends StatelessWidget {
                       shape: Border(
                         bottom: BorderSide(color: AppTheme.sidebarDivider),
                       ),
-                      iconColor: Color(0xFFD8C5DB),
+                      iconColor: Color(0xFFCBD0D8),
                       textColor: Colors.white,
                       selectedColor: Colors.white,
                       selectedTileColor: AppTheme.slackPurple,
@@ -53,21 +53,23 @@ class OrderSplitView extends StatelessWidget {
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
-                      subtitleTextStyle: TextStyle(color: Color(0xFFD8C5DB)),
+                      subtitleTextStyle: TextStyle(color: Color(0xFFCBD0D8)),
                     ),
                     outlinedButtonTheme: OutlinedButtonThemeData(
                       style: OutlinedButton.styleFrom(
+          backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFD8C5DB)),
+                        side: const BorderSide(color: Color(0xFFCBD0D8)),
                       ),
                     ),
                     textButtonTheme: TextButtonThemeData(
                       style: TextButton.styleFrom(
+          backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                       ),
                     ),
                     popupMenuTheme: Theme.of(context).popupMenuTheme.copyWith(
-                      color: Colors.white,
+                      color: AppTheme.softSurface,
                       textStyle: const TextStyle(color: AppTheme.ink),
                     ),
                   ),

@@ -1,3 +1,4 @@
+import '../../widgets/food_op_auth_layout.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +18,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _usernameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
   bool _obscurePassword = true;
 
   @override
@@ -25,13 +29,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _usernameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _handleSignUp() async {
-    if (!_formKey.currentState!.validate()) return;
-
     final authProvider = context.read<AuthProvider>();
+    if (authProvider.isLoading || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     final success = await authProvider.signUp(
       userName: _usernameController.text.trim().toLowerCase(),
       fullName: _nameController.text,
@@ -45,7 +52,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Registration successful! OTP sent to your email.'),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
 
@@ -82,29 +89,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ),
       prefixIcon: prefixIcon,
       suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: AppTheme.softSurface,
+      filled: false,
+      fillColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.workspaceBorder),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.red),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.red, width: 1.5),
-      ),
+      border: AppTheme.inputBorder,
+      enabledBorder: AppTheme.inputBorder,
+      focusedBorder: AppTheme.focusedInputBorder,
+      errorBorder: AppTheme.errorInputBorder,
+      focusedErrorBorder: AppTheme.focusedErrorInputBorder,
     );
   }
 
@@ -113,70 +105,31 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 24),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-        title: const Text(
-          'Create Account',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - 40,
-                    maxWidth: 420,
-                  ),
-                  child: IntrinsicHeight(
-                  child: Form(
+      backgroundColor: AppTheme.workspaceCanvas,
+      body: FoodOpAuthLayout(
+        child: Form(
                     key: _formKey,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 8),
-
-                        // App Logo
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
+                        Align(alignment: Alignment.centerLeft, child: Image.asset('assets/images/foodop/logo.png', width: 156, height: 50, fit: BoxFit.contain, semanticLabel: 'Food Op')),
                         const SizedBox(height: 20),
-
                         // Headline & Subtitle
                         const Text(
-                          'Join Cyan CPMS',
+                          'Create your account',
+                          textAlign: TextAlign.left,
                           style: TextStyle(
                             fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFF3F4F6),
                             letterSpacing: -0.5,
                           ),
                         ),
                         const SizedBox(height: 6),
                         const Text(
                           'Register to access your organization\'s inventory, store rooms, and production.',
+                          textAlign: TextAlign.left,
                           style: TextStyle(
                             color: AppTheme.secondaryInk,
                             fontSize: 14,
@@ -198,10 +151,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _nameController,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => _usernameFocus.requestFocus(),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                           decoration: _buildInputDecoration(
                             hintText: 'Jane Doe',
@@ -233,12 +188,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _usernameController,
+                          focusNode: _usernameFocus,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => _emailFocus.requestFocus(),
                           keyboardType: TextInputType.text,
                           autocorrect: false,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                           decoration: _buildInputDecoration(
                             hintText: 'e.g. janedoe (globally unique)',
@@ -276,11 +234,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _emailController,
+                          focusNode: _emailFocus,
+                          textInputAction: TextInputAction.next,
+                          onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                           keyboardType: TextInputType.emailAddress,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                           decoration: _buildInputDecoration(
                             hintText: 'jane@example.com',
@@ -326,11 +287,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _passwordController,
+                          focusNode: _passwordFocus,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _handleSignUp(),
                           obscureText: _obscurePassword,
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                           decoration: _buildInputDecoration(
                             hintText: '••••••••',
@@ -369,10 +333,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           height: 52,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.ink,
+                              backgroundColor: AppTheme.primaryActionGreen,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              shape: const StadiumBorder(),
+                              shape: AppTheme.componentShape,
                             ),
                             onPressed: auth.isLoading ? null : _handleSignUp,
                             child: auth.isLoading
@@ -405,15 +369,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ),
                         ),
 
-                        const Spacer(),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 24),
 
                         // Footer: Already have an account? Sign In & credits
-                        Center(
+                        Align(
+                          alignment: Alignment.centerLeft,
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              Wrap(
+                                alignment: WrapAlignment.start,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   const Text(
                                     'Already have an account? ',
@@ -438,14 +404,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              const Text(
-                                'Developed by Bigburry Hypersystems',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.muted,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
+                              const SizedBox.shrink(),
                             ],
                           ),
                         ),
@@ -453,12 +412,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ],
                     ),
                   ),
-                ),
-              ),
-            ),
-          );
-          },
-        ),
       ),
     );
   }

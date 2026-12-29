@@ -73,7 +73,7 @@ class _CartonSplitTableState extends State<CartonSplitTable> {
                           ),
                         ),
                         if (editable)
-                          IconButton(
+                          IconButton(style: IconButton.styleFrom(backgroundColor: AppTheme.dangerButtonBackground, foregroundColor: Colors.white),
                             tooltip: 'Remove carton group',
                             onPressed: () {
                               _rowKeys.removeAt(index);
@@ -121,11 +121,7 @@ class _CartonSplitTableState extends State<CartonSplitTable> {
         initialValue: '$value',
         readOnly: !editable,
         decoration: const InputDecoration(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(
-              Radius.circular(AppTheme.inputRadius),
-            ),
-          ),
+          border: AppTheme.inputBorder,
           isDense: true,
         ),
         keyboardType: TextInputType.number,

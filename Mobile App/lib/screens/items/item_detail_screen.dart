@@ -90,7 +90,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Item image updated successfully!'),
-              backgroundColor: AppTheme.ink,
+              backgroundColor: Color(0xFF394653),
             ),
           );
         } else {
@@ -124,7 +124,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: Colors.black,
+            color: Color(0xFFF3F4F6),
           ),
         ),
         content: Text(
@@ -141,18 +141,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             child: const Text(
               'Cancel',
               style: TextStyle(
-                color: AppTheme.secondaryInk,
+                color: Colors.white,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppTheme.dangerButtonBackground,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -166,7 +166,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                           ? 'Item deleted successfully'
                           : (inventory.errorMessage ?? 'Delete failed'),
                     ),
-                    backgroundColor: ok ? AppTheme.ink : Colors.red.shade700,
+                    backgroundColor: ok
+                        ? Color(0xFF394653)
+                        : Colors.red.shade700,
                   ),
                 );
                 if (ok) {
@@ -274,14 +276,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             width: isWide ? 160 : double.infinity,
             height: 160,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              color: Color(0xFF20242B),
+              borderRadius: AppTheme.componentCorners,
               border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Stack(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: AppTheme.componentCorners,
                   child: Image.network(
                     ApiConstants.resolveImageUrl(currentItem.imageUrl)!,
                     width: double.infinity,
@@ -303,9 +305,9 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     right: 8,
                     child: Material(
                       color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: AppTheme.componentCorners,
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: AppTheme.componentCorners,
                         onTap: _isUploadingImage
                             ? null
                             : () => _updateItemImage(currentItem.itemId),
@@ -344,12 +346,12 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             onTap: canUpdate && !_isUploadingImage
                 ? () => _updateItemImage(currentItem.itemId)
                 : null,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppTheme.componentCorners,
             child: CustomPaint(
               painter: DashedBorderPainter(
                 color: AppTheme.strongBorder,
                 strokeWidth: 1.5,
-                radius: 14,
+                radius: AppTheme.componentRadius,
               ),
               child: Container(
                 width: isWide ? 160 : double.infinity,
@@ -365,7 +367,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                         height: 24,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.black,
+                          color: Color(0xFFF3F4F6),
                         ),
                       )
                     : Column(
@@ -443,7 +445,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
         backgroundColor: kIsWeb
-            ? const Color(0xFF4A154B)
+            ? const Color(0xFF111317)
             : AppTheme.adminCanvas,
         foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -469,38 +471,27 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           accent: AppTheme.adminItems,
         ),
         actions: [
-          CpmsExportButton(
-            title: currentItem.itemName,
-            headers: const [
-              'Item',
-              'Type',
-              'Specification',
-              'Unit',
-              'Available stock',
-            ],
-            rows: [
-              [
-                currentItem.itemName,
-                _resolveItemType(currentItem),
-                currentItem.specification,
-                _resolveUnit(currentItem),
-                '${currentItem.totalAvailableStock}',
+          if (!widget.embedded) ...[
+            CpmsExportButton(
+              title: currentItem.itemName,
+              headers: const [
+                'Item',
+                'Type',
+                'Specification',
+                'Unit',
+                'Available stock',
               ],
-            ],
-          ),
-          CpmsToolbarAction(
-            label: 'Refresh',
-            icon: const Icon(
-              Icons.refresh,
-              color: kIsWeb ? Colors.white : Colors.black,
-              size: 22,
+              rows: [
+                [
+                  currentItem.itemName,
+                  _resolveItemType(currentItem),
+                  currentItem.specification,
+                  _resolveUnit(currentItem),
+                  '${currentItem.totalAvailableStock}',
+                ],
+              ],
             ),
-            tooltip: 'Refresh',
-            onPressed: () {
-              inventory.loadItems();
-              inventory.loadStoreRooms();
-            },
-          ),
+          ],
           const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
@@ -509,7 +500,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
         ),
       ),
       body: RefreshIndicator(
-        color: Colors.black,
+        color: Color(0xFFF3F4F6),
         onRefresh: () async {
           await Future.wait([
             inventory.loadItems(),
@@ -535,8 +526,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                       boxShadow: [
                         BoxShadow(
@@ -599,8 +590,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                       boxShadow: [
                         BoxShadow(
@@ -659,8 +650,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                       boxShadow: [
                         BoxShadow(
@@ -703,7 +694,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: AppTheme.softSurface,
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: AppTheme.componentCorners,
                                   border: Border.all(
                                     color: AppTheme.workspaceBorder,
                                   ),
@@ -726,7 +717,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: AppTheme.softSurface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: AppTheme.componentCorners,
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
@@ -774,7 +765,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: AppTheme.softSurface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: AppTheme.componentCorners,
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
@@ -822,8 +813,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 vertical: 12,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFAFAFA),
-                                borderRadius: BorderRadius.circular(8),
+                                color: const Color(0xFF20242B),
+                                borderRadius: AppTheme.componentCorners,
                                 border: Border.all(color: AppTheme.softSurface),
                               ),
                               child: Row(
@@ -832,8 +823,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: Color(0xFF20242B),
+                                      borderRadius: AppTheme.componentCorners,
                                       border: Border.all(
                                         color: AppTheme.workspaceBorder,
                                       ),
@@ -856,7 +847,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                           style: const TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
-                                            color: Colors.black,
+                                            color: Color(0xFFF3F4F6),
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -879,8 +870,8 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                       vertical: 5,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(4),
+                                      color: Color(0xFF20242B),
+                                      borderRadius: AppTheme.componentCorners,
                                       border: Border.all(
                                         color: AppTheme.workspaceBorder,
                                       ),
@@ -890,7 +881,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                     ),
                                   ),
@@ -942,14 +933,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                   ),
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTheme.adminItems,
+                                  backgroundColor: AppTheme.primaryActionGreen,
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 20,
                                     vertical: 14,
                                   ),
-                                  shape: const StadiumBorder(),
+                                  shape: AppTheme.componentShape,
                                 ),
                                 onPressed: () async {
                                   if (widget.embedded) {
@@ -974,28 +965,30 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                                 icon: const Icon(
                                   Icons.delete_outline,
                                   size: 16,
-                                  color: Color(0xFFEF4444),
+                                  color: Colors.white,
                                 ),
                                 label: const Text(
                                   'Delete Item',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFEF4444),
+                                    color: Colors.white,
                                   ),
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: const Color(0xFFEF4444),
-                                  elevation: 0,
+                                  backgroundColor:
+                                      AppTheme.dangerButtonBackground,
+                                  foregroundColor: Colors.white,
                                   side: const BorderSide(
-                                    color: Color(0xFFFECACA),
+                                    color: AppTheme.dangerButtonBackground,
                                   ),
+                                  elevation: 0,
+
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 20,
                                     vertical: 14,
                                   ),
-                                  shape: const StadiumBorder(),
+                                  shape: AppTheme.componentShape,
                                 ),
                                 onPressed: () => _confirmDelete(currentItem),
                               ),
@@ -1028,7 +1021,7 @@ class DashedBorderPainter extends CustomPainter {
     this.strokeWidth = 1.5,
     this.dash = 6,
     this.gap = 4,
-    this.radius = 16,
+    this.radius = AppTheme.componentRadius,
   });
 
   @override

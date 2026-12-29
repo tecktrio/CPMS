@@ -9,7 +9,7 @@ const forceWebgl = params.get('webgl') === '1';
 
 const startup = document.getElementById('cpms-startup');
 const startupTimeout = setTimeout(() => {
-  if (startup) startup.textContent = 'Cyan CPMS is taking longer than expected to load. Try refreshing the page.';
+  if (startup) startup.textContent = 'Food Op is taking longer than expected to load. Try refreshing the page.';
 }, 20000);
 window.addEventListener('flutter-first-frame', () => {
   clearTimeout(startupTimeout);
@@ -36,6 +36,6 @@ _flutter.loader.load({
 
 function showStartupError(error) {
   clearTimeout(startupTimeout);
-  console.error('Cyan CPMS startup failed', error);
-  if (startup) startup.textContent = 'Cyan CPMS could not start. Refresh the page and try again.';
+  console.error('Food Op startup failed', error);
+  if (startup) startup.textContent = 'Food Op could not start. Refresh the page and try again.';
 }

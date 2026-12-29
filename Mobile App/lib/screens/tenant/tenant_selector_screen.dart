@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/cpms_skeleton.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +71,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 ? 'No organization assigned yet. Please contact your tenant admin to add @$username.'
                 : 'No organization assigned yet. Please contact your tenant admin to add your username.',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     }
@@ -86,24 +87,10 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
     return Scaffold(
       backgroundColor: AppTheme.softSurface,
       appBar: AppBar(
-        title: const Text(
-          'CPMS Workspace',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
+        title: FoodOpLogo(pageLabel: 'CPMS Workspace'),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: Color(0xFF181B20),
         actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: _isRefreshing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
-                  )
-                : const Icon(Icons.refresh_rounded, color: Colors.black),
-            onPressed: _isRefreshing ? null : _handleRefresh,
-          ),
           IconButton(
             tooltip: 'Sign Out',
             icon: const Icon(Icons.logout, color: Color(0xFFDC2626)),
@@ -135,8 +122,8 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                       Container(
                         padding: const EdgeInsets.all(28),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
+                          color: Color(0xFF20242B),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(color: AppTheme.workspaceBorder),
                           boxShadow: [
                             BoxShadow(
@@ -198,17 +185,17 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 SnackBar(
                   content: Text('Username @$userName copied to clipboard'),
                   duration: const Duration(seconds: 2),
-                  backgroundColor: AppTheme.ink,
+                  backgroundColor: Color(0xFF394653),
                 ),
               );
             },
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: AppTheme.componentCorners,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
@@ -264,7 +251,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppTheme.softSurface,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppTheme.componentCorners,
             border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: const Row(
@@ -293,10 +280,10 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 50,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: _isRefreshing ? null : _handleRefresh,
             icon: _isRefreshing
@@ -332,11 +319,11 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
               if (!mounted) return;
               Navigator.pushNamedAndRemoveUntil(context, '/signin', (route) => false);
             },
-            icon: const Icon(Icons.logout, size: 16, color: AppTheme.secondaryInk),
+            icon: const Icon(Icons.logout, size: 16, color: Colors.white),
             label: const Text(
               'Sign Out / Switch Account',
               style: TextStyle(
-                color: AppTheme.secondaryInk,
+                color: Colors.white,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -372,7 +359,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
               border: Border.all(color: AppTheme.workspaceBorder),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppTheme.componentCorners,
             ),
             child: Material(color: Colors.transparent, child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -381,7 +368,7 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
                 height: 40,
                 decoration: BoxDecoration(
                   color: AppTheme.softSurface,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: const Icon(Icons.business_rounded, color: AppTheme.successGreen, size: 22),
               ),
@@ -405,9 +392,10 @@ class _TenantSelectorScreenState extends State<TenantSelectorScreen> {
           height: 44,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
+              foregroundColor: Colors.white,
               side: const BorderSide(color: AppTheme.strongBorder),
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: _isRefreshing ? null : _handleRefresh,
             icon: const Icon(Icons.refresh, size: 18),

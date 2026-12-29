@@ -51,10 +51,10 @@ class CpmsBottomNavBar extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: AppTheme.componentCorners,
                 child: NavigationBar(
                   height: 64,
-                  backgroundColor: Colors.white,
+                  backgroundColor: Color(0xFF181B20),
                   surfaceTintColor: Colors.transparent,
                   indicatorColor: AppTheme.adminTint,
                   selectedIndex: switch (currentIndex) {
@@ -95,14 +95,14 @@ class CpmsBottomNavBar extends StatelessWidget {
                     ),
                     const NavigationDestination(
                       icon: Icon(
-                        Icons.settings_outlined,
+                        Icons.account_circle_outlined,
                         color: AppTheme.adminInk,
                       ),
                       selectedIcon: Icon(
                         Icons.settings_rounded,
                         color: AppTheme.adminInk,
                       ),
-                      label: 'Settings',
+                      label: 'Account',
                     ),
                   ],
                 ),
@@ -116,7 +116,7 @@ class CpmsBottomNavBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: Color(0xFF20242B),
         border: Border(top: BorderSide(color: AppTheme.softSurface, width: 1)),
       ),
       padding: const EdgeInsets.only(top: 8, bottom: 12),
@@ -151,8 +151,8 @@ class CpmsBottomNavBar extends StatelessWidget {
                   context: context,
                   accent: accent,
                   index: 3,
-                  icon: Icons.settings_outlined,
-                  label: 'Settings',
+                  icon: Icons.account_circle_outlined,
+                  label: 'Account',
                   isActive: currentIndex == 3,
                 ),
               ],
@@ -174,7 +174,7 @@ class CpmsBottomNavBar extends StatelessWidget {
   }) {
     return InkWell(
       onTap: () => _handleTap(context, index),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: AppTheme.componentCorners,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         child: Column(
@@ -188,7 +188,7 @@ class CpmsBottomNavBar extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: accent,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: Icon(icon, color: Colors.white, size: 20),
               )

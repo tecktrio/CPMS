@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_export_button.dart';
@@ -102,14 +103,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                       autofocus: true,
                       decoration: InputDecoration(
                         hintText: 'e.g. Global Foods Malta',
-                        filled: true,
-                        fillColor: AppTheme.softSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: AppTheme.workspaceBorder,
-                          ),
-                        ),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: AppTheme.inputBorder,
                       ),
                       validator: (v) => v == null || v.trim().isEmpty
                           ? 'Customer name is required'
@@ -130,14 +126,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                       maxLines: 2,
                       decoration: InputDecoration(
                         hintText: 'Port / Warehouse Address',
-                        filled: true,
-                        fillColor: AppTheme.softSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: AppTheme.workspaceBorder,
-                          ),
-                        ),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: AppTheme.inputBorder,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -154,14 +145,9 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                       controller: contactCtrl,
                       decoration: InputDecoration(
                         hintText: 'Phone or Email',
-                        filled: true,
-                        fillColor: AppTheme.softSurface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: AppTheme.workspaceBorder,
-                          ),
-                        ),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: AppTheme.inputBorder,
                       ),
                     ),
                   ],
@@ -173,14 +159,14 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                 onPressed: saving ? null : () => Navigator.pop(ctx),
                 child: const Text(
                   'Cancel',
-                  style: TextStyle(color: AppTheme.secondaryInk),
+                  style: TextStyle(color: Colors.white),
                 ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.ink,
+                  backgroundColor: AppTheme.primaryActionGreen,
                   foregroundColor: Colors.white,
-                  shape: const StadiumBorder(),
+                  shape: AppTheme.componentShape,
                 ),
                 onPressed: saving
                     ? null
@@ -218,7 +204,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                     ? 'Updated customer "${result.customerName}"'
                                     : 'Added customer "${result.customerName}"',
                               ),
-                              backgroundColor: AppTheme.ink,
+                              backgroundColor: Color(0xFF394653),
                             ),
                           );
                         } else {
@@ -269,14 +255,14 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.secondaryInk),
+              style: TextStyle(color: Colors.white),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppTheme.dangerButtonBackground,
               foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
@@ -302,7 +288,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Deleted "${customer.customerName}"'),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -330,26 +316,18 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 22),
+          icon: const Icon(Icons.arrow_back, color: Color(0xFFF3F4F6), size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
-        title: const Text(
-          'Manage Customers',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
-            color: Colors.black,
-            letterSpacing: -0.4,
-          ),
-        ),
+        title: FoodOpLogo(pageLabel: 'Manage Customers'),
         actions: [
           CpmsExportButton(
             title: 'Customers',
@@ -373,14 +351,14 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.ink,
+                backgroundColor: AppTheme.primaryActionGreen,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
                 ),
-                shape: const StadiumBorder(),
+                shape: AppTheme.componentShape,
               ),
             ),
           ),
@@ -450,7 +428,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                               icon: const Icon(Icons.add, size: 16),
                               label: const Text('Add Customer'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.ink,
+                                backgroundColor: AppTheme.primaryActionGreen,
                                 foregroundColor: Colors.white,
                               ),
                             ),
@@ -468,10 +446,10 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                           return Material(
                             color: isSelected
                                 ? AppTheme.softSurface
-                                : Colors.white,
+                                : Color(0xFF20242B),
                             clipBehavior: Clip.antiAlias,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppTheme.componentCorners,
                               side: BorderSide(
                                 color: isSelected
                                     ? AppTheme.successGreen
@@ -508,7 +486,7 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
-                                  color: Colors.black,
+                                  color: Color(0xFFF3F4F6),
                                 ),
                               ),
                               subtitle:
@@ -541,11 +519,11 @@ class _ManageCustomersModalState extends State<ManageCustomersModal> {
                                     onPressed: () =>
                                         _showCreateOrEditDialog(customer: c),
                                   ),
-                                  IconButton(
+                                  IconButton(style: IconButton.styleFrom(backgroundColor: AppTheme.dangerButtonBackground, foregroundColor: Colors.white),
                                     icon: const Icon(
                                       Icons.delete_outline,
                                       size: 19,
-                                      color: Color(0xFFDC2626),
+                                      color: Colors.white,
                                     ),
                                     tooltip: 'Delete Customer',
                                     onPressed: () => _confirmDelete(c),

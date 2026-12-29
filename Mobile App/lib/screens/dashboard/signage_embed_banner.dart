@@ -94,7 +94,7 @@ class _SignageEmbedBannerState extends State<SignageEmbedBanner> {
           child: AspectRatio(
             aspectRatio: wide ? (16 / 5.2) : (16 / 6.5),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppTheme.componentCorners,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -110,7 +110,7 @@ class _SignageEmbedBannerState extends State<SignageEmbedBanner> {
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: AppTheme.ink,
+                          color: Color(0xFF394653),
                           child: const Center(
                             child: Icon(
                               Icons.precision_manufacturing_outlined,

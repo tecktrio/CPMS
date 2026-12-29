@@ -143,7 +143,7 @@ class _AvailableStaffPickerState extends State<AvailableStaffPicker> {
             constraints: const BoxConstraints(maxHeight: 360),
             child: Material(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppTheme.componentCorners,
               clipBehavior: Clip.antiAlias,
               child: ListView.separated(
                 shrinkWrap: true,

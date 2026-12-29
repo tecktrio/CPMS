@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,7 +12,6 @@ import 'package:printing/printing.dart';
 import '../../providers/purchase_order_provider.dart';
 import '../../services/purchase_order_export_service.dart';
 import '../../utils/file_downloader/file_downloader.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
 enum ExportFormat { pdf, csv }
@@ -52,7 +52,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Downloaded "$filename" successfully!'),
-            backgroundColor: AppTheme.ink,
+            backgroundColor: Color(0xFF394653),
           ),
         );
       }
@@ -102,24 +102,20 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
     final po = widget.po;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       appBar: AppBar(
-        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF111317) : Color(0xFF181B20),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: kIsWeb
               ? const BackButtonIcon()
-              : const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+              : const Icon(Icons.arrow_back, color: Color(0xFFF3F4F6), size: 24),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
-        title: const Text(
-          'Export Purchase Order',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: FoodOpLogo(pageLabel: 'Export Purchase Order'),
         actions: [
           CpmsToolbarAction(
             label: 'Download',
@@ -127,11 +123,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
             onPressed: _isExporting ? null : _handleDownload,
             icon: const Icon(Icons.file_download_outlined),
           ),
-          if (!kIsWeb)
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: UserProfileAvatar(),
-            ),
+
           const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
@@ -156,8 +148,8 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(4),
+                    color: Color(0xFF20242B),
+                    borderRadius: AppTheme.componentCorners,
                     border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: Column(
@@ -173,12 +165,12 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                                 height: 32,
                                 decoration: BoxDecoration(
                                   color: AppTheme.softSurface,
-                                  borderRadius: BorderRadius.circular(2),
+                                  borderRadius: AppTheme.componentCorners,
                                 ),
                                 child: const Icon(
                                   Icons.receipt_long_outlined,
                                   size: 18,
-                                  color: Colors.black,
+                                  color: Color(0xFFF3F4F6),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -186,7 +178,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                                 text: TextSpan(
                                   style: const TextStyle(
                                     fontSize: 18,
-                                    color: Colors.black,
+                                    color: Color(0xFFF3F4F6),
                                   ),
                                   children: [
                                     const TextSpan(
@@ -216,7 +208,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: AppTheme.softSurface,
-                              borderRadius: BorderRadius.circular(2),
+                              borderRadius: AppTheme.componentCorners,
                             ),
                             child: Text(
                               po.status.replaceAll('_', ' ').toUpperCase(),
@@ -248,7 +240,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.black,
+                                color: Color(0xFFF3F4F6),
                               ),
                             ),
                           ),
@@ -332,7 +324,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
-                              color: Colors.black,
+                              color: Color(0xFFF3F4F6),
                             ),
                           ),
                         ],
@@ -392,11 +384,12 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           height: 50,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
+                              foregroundColor: Colors.white,
                               side: const BorderSide(
                                 color: AppTheme.strongBorder,
                               ),
-                              shape: const StadiumBorder(),
+                              shape: AppTheme.componentShape,
                             ),
                             onPressed: _isExporting
                                 ? null
@@ -419,10 +412,10 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           height: 50,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.ink,
+                              backgroundColor: AppTheme.primaryActionGreen,
                               foregroundColor: Colors.white,
                               elevation: 0,
-                              shape: const StadiumBorder(),
+                              shape: AppTheme.componentShape,
                             ),
                             onPressed: _isExporting ? null : _handleDownload,
                             icon: _isExporting
@@ -459,10 +452,10 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                     height: 50,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed: _isExporting ? null : _handleDownload,
                       icon: _isExporting
@@ -496,7 +489,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: AppTheme.softSurface,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: AppTheme.componentCorners,
                     border: Border.all(color: AppTheme.softSurface),
                   ),
                   child: Row(
@@ -543,12 +536,12 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
 
     return InkWell(
       onTap: () => setState(() => _selectedFormat = format),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: AppTheme.componentCorners,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFAFAFA) : Colors.white,
-          borderRadius: BorderRadius.circular(4),
+          color: isSelected ? const Color(0xFF20242B) : Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(
             color: isSelected ? AppTheme.ink : AppTheme.workspaceBorder,
             width: isSelected ? 1.5 : 1.0,
@@ -561,7 +554,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
               ),
               child: Icon(icon, size: 22, color: iconColor),
             ),
@@ -579,7 +572,7 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                           fontWeight: isSelected
                               ? FontWeight.w900
                               : FontWeight.w700,
-                          color: Colors.black,
+                          color: Color(0xFFF3F4F6),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -590,9 +583,9 @@ class _PurchaseOrderExportScreenState extends State<PurchaseOrderExportScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppTheme.ink
+                              ? Color(0xFF394653)
                               : AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(2),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         child: Text(
                           badge,

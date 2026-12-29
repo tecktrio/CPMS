@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -12,7 +13,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
 class CreateDepartmentScreen extends StatefulWidget {
@@ -109,7 +109,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                 ? 'Department "${_nameController.text.trim()}" updated successfully!'
                 : 'Department "${_nameController.text.trim()}" created successfully!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
       Navigator.pop(context);
@@ -138,12 +138,9 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          isEditing ? 'Edit Department & Permissions' : 'Create Department',
-        ),
+        title: FoodOpLogo(pageLabel: isEditing ? 'Edit Department & Permissions' : 'Create Department'),
         actions: const [
-          if (!kIsWeb) UserProfileAvatar(),
-          if (!kIsWeb) SizedBox(width: 4),
+
           CpmsWebNavActions(),
         ],
       ),
@@ -161,7 +158,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Row(
@@ -234,7 +231,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(color: AppTheme.workspaceBorder),
                         ),
                         child: Text(
@@ -264,7 +261,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                         return Card(
                           margin: const EdgeInsets.only(bottom: 12),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: AppTheme.componentCorners,
                             side: const BorderSide(
                               color: AppTheme.workspaceBorder,
                             ),
@@ -361,7 +358,7 @@ class _CreateDepartmentScreenState extends State<CreateDepartmentScreen> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),

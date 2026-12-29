@@ -1,11 +1,11 @@
 {
-    "name": "Cyan CPMS",
-    "short_name": "Cyan CPMS",
+    "name": "Food Op",
+    "short_name": "Food Op",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#104D2A",
     "theme_color": "#104D2A",
-    "description": "Cyan Product Management System (CPMS)",
+    "description": "Food Op · Production Management",
     "prefer_related_applications": false,
     "icons": [
         {

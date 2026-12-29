@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'cpms_form_page.dart';
+import '../core/theme/app_theme.dart';
 
 Future<T?> openCpmsPage<T>({
   required BuildContext context,
@@ -27,7 +28,7 @@ Future<T?> openCpmsSelectionPage<T>({
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
             child: scroll
                 ? SingleChildScrollView(child: Builder(builder: builder))
                 : Builder(builder: builder),

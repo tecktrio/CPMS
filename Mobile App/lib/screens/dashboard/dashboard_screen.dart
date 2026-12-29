@@ -1,3 +1,5 @@
+import '../../widgets/sign_out_card.dart';
+import '../../widgets/food_op_logo.dart';
 import '../../widgets/cpms_filter_menu.dart';
 import '../../widgets/cpms_export_button.dart';
 import '../../core/theme/app_theme.dart';
@@ -230,7 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Profile picture updated successfully!'),
-              backgroundColor: AppTheme.ink,
+              backgroundColor: Color(0xFF394653),
             ),
           );
         } else {
@@ -286,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             children: [
                               CircleAvatar(
                                 radius: 32,
-                                backgroundColor: AppTheme.ink,
+                                backgroundColor: Color(0xFF394653),
                                 backgroundImage: avatarUrl != null
                                     ? NetworkImage(avatarUrl)
                                     : null,
@@ -311,7 +313,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 child: Container(
                                   padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.ink,
+                                    color: Color(0xFF394653),
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: Colors.white,
@@ -360,16 +362,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                   },
                 ),
                 const SizedBox(height: 20),
-                ListTile(
-                  leading: const Icon(Icons.logout, color: Color(0xFFDC2626)),
-                  title: const Text(
-                    'Sign Out',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFDC2626),
-                    ),
-                  ),
-                  onTap: () async {
+                SignOutCard(
+                  onPressed: () async {
                     final navigator = Navigator.of(
                       context,
                       rootNavigator: true,
@@ -396,9 +390,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   void _handleNavTap(int index) {
     final dashboardRoute = ModalRoute.of(context);
-    Navigator.of(context, rootNavigator: true).popUntil(
-      (route) => route == dashboardRoute || route.isFirst,
-    );
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).popUntil((route) => route == dashboardRoute || route.isFirst);
     if (_currentNavIndex == index) {
       _shellNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     } else {
@@ -415,12 +410,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     final hasAlerts =
         workspace == DepartmentWorkspace.storeRoom &&
         inventory.items.any((item) => item.isBelowReorderThreshold);
-    final navTitle = switch (_currentNavIndex) {
-      1 => 'Notifications',
-      3 => 'Settings',
-      _ => workspace?.title ?? 'Home',
-    };
-
     return Material(
       color: AppTheme.slackAubergine,
       child: Container(
@@ -432,22 +421,16 @@ class _DashboardScreenState extends State<DashboardScreen>
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(
           children: [
-            Expanded(
-              child: Text(
-                navTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
+            if (CpmsWebNavActions.isCompact(context))
+              CpmsMobileNavButton(
+                selectedIndex: _currentNavIndex,
+                hasAlerts: hasAlerts,
               ),
-            ),
+            const Expanded(child: FoodOpLogo()),
             CpmsWebNavActions(
               selectedIndex: _currentNavIndex,
               hasAlerts: hasAlerts,
+              compactProfile: true,
             ),
           ],
         ),
@@ -596,12 +579,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
 
     final useTopNav = CpmsWebNavActions.usesTopNav(context);
+    final shellHeaderVisible = useTopNav &&
+        (_isRootRoute || CpmsWebNavActions.isCompact(context));
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       body: Column(
         children: [
-          if (useTopNav && _isRootRoute)
+          if (shellHeaderVisible)
             SafeArea(bottom: false, child: _buildWebNavigationBar(context)),
           Expanded(
             child: Theme(
@@ -615,75 +600,80 @@ class _DashboardScreenState extends State<DashboardScreen>
                     nav.pop();
                   }
                 },
-                child: Navigator(
-                  key: _shellNavigatorKey,
-                  observers: [_routeObserver],
-                  onGenerateRoute: (settings) {
-                    return MaterialPageRoute(
-                      settings: settings,
-                      builder: (navContext) => ValueListenableBuilder<int>(
-                        valueListenable: _currentNavIndexNotifier,
-                        builder: (context, activeNavIndex, _) {
-                          final currentTenant = context.watch<TenantProvider>();
-                          final profile = context
-                              .select<AuthProvider, AuthUser?>(
-                                (auth) => auth.user,
-                              );
-                          final profileName = profile?.fullName.trim() ?? '';
-                          final workspace = DepartmentWorkspace.resolve(
-                            currentTenant,
-                          );
-                          return SafeArea(
-                            top: !useTopNav,
-                            child: activeNavIndex == 2 && workspace != null
-                                ? DepartmentWorkspaceView(
-                                    key: ValueKey((
-                                      currentTenant.activeTenant?.tenantId,
-                                      workspace,
-                                    )),
-                                    workspace: workspace,
-                                    onRefresh: _loadInitialData,
-                                    userName: profileName,
-                                    userAvatarUrl: ApiConstants.resolveImageUrl(
-                                      profile?.avatarUrl,
+                child: CpmsNavScope(
+                  headerVisible: shellHeaderVisible,
+                  child: Navigator(
+                    key: _shellNavigatorKey,
+                    observers: [_routeObserver],
+                    onGenerateRoute: (settings) {
+                      return MaterialPageRoute(
+                        settings: settings,
+                        builder: (navContext) => ValueListenableBuilder<int>(
+                          valueListenable: _currentNavIndexNotifier,
+                          builder: (context, activeNavIndex, _) {
+                            final currentTenant = context
+                                .watch<TenantProvider>();
+                            final profile = context
+                                .select<AuthProvider, AuthUser?>(
+                                  (auth) => auth.user,
+                                );
+                            final profileName = profile?.fullName.trim() ?? '';
+                            final workspace = DepartmentWorkspace.resolve(
+                              currentTenant,
+                            );
+                            return SafeArea(
+                              top: !useTopNav,
+                              child: activeNavIndex == 2 && workspace != null
+                                  ? DepartmentWorkspaceView(
+                                      key: ValueKey((
+                                        currentTenant.activeTenant?.tenantId,
+                                        workspace,
+                                      )),
+                                      workspace: workspace,
+                                      onRefresh: _loadInitialData,
+                                      userName: profileName,
+                                      userAvatarUrl:
+                                          ApiConstants.resolveImageUrl(
+                                            profile?.avatarUrl,
+                                          ),
+                                      onProfileTap: () =>
+                                          _showProfileModal(context),
+                                    )
+                                  : activeNavIndex == 1
+                                  ? DepartmentAlertsPage(
+                                      key: ValueKey((
+                                        currentTenant.activeTenant?.tenantId,
+                                        workspace,
+                                      )),
+                                      workspace: workspace,
+                                      inventory: inventory,
+                                      canOpenItems: currentTenant.hasPermission(
+                                        AppPermissions.itemRead,
+                                      ),
+                                      canOpenStoreRooms: currentTenant
+                                          .hasPermission(
+                                            AppPermissions.storeroomRead,
+                                          ),
+                                      onRefresh: _loadInitialData,
+                                    )
+                                  : _buildCurrentTabBody(
+                                      activeNavIndex: activeNavIndex,
+                                      isWide: isWide,
+                                      horizontalPadding: horizontalPadding,
+                                      tenant: currentTenant,
+                                      inventory: inventory,
+                                      deptProvider: deptProvider,
+                                      allowedModules: allowedModules,
+                                      resolvedDeptName: resolvedDeptName,
+                                      tenantDisplayName: tenantDisplayName,
+                                      isAdmin: isAdmin,
                                     ),
-                                    onProfileTap: () =>
-                                        _showProfileModal(context),
-                                  )
-                                : activeNavIndex == 1
-                                ? DepartmentAlertsPage(
-                                    key: ValueKey((
-                                      currentTenant.activeTenant?.tenantId,
-                                      workspace,
-                                    )),
-                                    workspace: workspace,
-                                    inventory: inventory,
-                                    canOpenItems: currentTenant.hasPermission(
-                                      AppPermissions.itemRead,
-                                    ),
-                                    canOpenStoreRooms: currentTenant
-                                        .hasPermission(
-                                          AppPermissions.storeroomRead,
-                                        ),
-                                    onRefresh: _loadInitialData,
-                                  )
-                                : _buildCurrentTabBody(
-                                    activeNavIndex: activeNavIndex,
-                                    isWide: isWide,
-                                    horizontalPadding: horizontalPadding,
-                                    tenant: currentTenant,
-                                    inventory: inventory,
-                                    deptProvider: deptProvider,
-                                    allowedModules: allowedModules,
-                                    resolvedDeptName: resolvedDeptName,
-                                    tenantDisplayName: tenantDisplayName,
-                                    isAdmin: isAdmin,
-                                  ),
-                          );
-                        },
-                      ),
-                    );
-                  },
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -792,7 +782,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: AppTheme.softSurface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppTheme.componentCorners,
                     border: Border.all(color: AppTheme.workspaceBorder),
                   ),
                   child: Column(
@@ -819,7 +809,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                           style: TextStyle(fontSize: 12),
                         ),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 8,
@@ -972,7 +963,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             // Search Results List
             Expanded(
               child: RefreshIndicator(
-                color: Colors.black,
+                color: Color(0xFFF3F4F6),
                 onRefresh: _loadInitialData,
                 child: totalResults == 0
                     ? ListView(
@@ -1139,19 +1130,19 @@ class _DashboardScreenState extends State<DashboardScreen>
       margin: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppTheme.componentCorners,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(4),
+            color: Color(0xFF20242B),
+            borderRadius: AppTheme.componentCorners,
             border: Border.all(color: AppTheme.workspaceBorder),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: AppTheme.componentCorners,
                 child: resolvedUrl != null
                     ? Image.network(
                         resolvedUrl,
@@ -1164,13 +1155,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                           height: 44,
                           decoration: BoxDecoration(
                             color: AppTheme.softSurface,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: AppTheme.componentCorners,
                             border: Border.all(color: AppTheme.workspaceBorder),
                           ),
                           child: Icon(
                             leadingIcon,
                             size: 22,
-                            color: Colors.black,
+                            color: Color(0xFFF3F4F6),
                           ),
                         ),
                       )
@@ -1179,10 +1170,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                         height: 44,
                         decoration: BoxDecoration(
                           color: AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(color: AppTheme.workspaceBorder),
                         ),
-                        child: Icon(leadingIcon, size: 22, color: Colors.black),
+                        child: Icon(
+                          leadingIcon,
+                          size: 22,
+                          color: Color(0xFFF3F4F6),
+                        ),
                       ),
               ),
               const SizedBox(width: 14),
@@ -1195,7 +1190,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black,
+                        color: Color(0xFFF3F4F6),
                       ),
                     ),
                     if (subtitleLine1 != null && subtitleLine1.isNotEmpty) ...[
@@ -1227,7 +1222,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppTheme.componentCorners,
                       ),
                       child: Text(
                         badgeText,
@@ -1299,16 +1294,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           horizontal: 14,
           vertical: 12,
         ),
-        fillColor: AppTheme.softSurface,
-        filled: true,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppTheme.inputRadius),
-          borderSide: BorderSide(color: Color(wide ? 0xFFDAE3EF : 0xFFCBD5E1)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppTheme.inputRadius),
-          borderSide: const BorderSide(color: AppTheme.ink, width: 1.5),
-        ),
+        fillColor: Colors.transparent,
+        filled: false,
+        enabledBorder: AppTheme.inputBorder,
+        focusedBorder: AppTheme.focusedInputBorder,
       ),
     );
   }
@@ -1331,7 +1320,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     required TenantProvider tenant,
   }) {
     final wide = MediaQuery.sizeOf(context).width >= 760;
-    final corner = wide ? 12.0 : 4.0;
     final panelBorder = Color(wide ? 0xFFDAE3EF : 0xFFE5E7EB);
     final auth = context.watch<AuthProvider>();
     final inventory = context.watch<InventoryProvider>();
@@ -1370,7 +1358,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             children: [
               CircleAvatar(
                 radius: wide ? 39 : 36,
-                backgroundColor: AppTheme.ink,
+                backgroundColor: Color(0xFF394653),
                 backgroundImage: userAvatarUrl != null
                     ? NetworkImage(userAvatarUrl)
                     : null,
@@ -1415,7 +1403,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: wide ? 21 : 18,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black,
+                  color: Color(0xFFF3F4F6),
                 ),
               ),
               if (user?.userName != null && user!.userName.isNotEmpty) ...[
@@ -1507,7 +1495,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                   decoration: BoxDecoration(
                     color: AppTheme.softSurface,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: AppTheme.componentCorners,
                   ),
                   child: Text(
                     isAdmin ? 'ORGANIZATION ADMIN' : 'OPERATIONS SPECIALIST',
@@ -1531,13 +1519,13 @@ class _DashboardScreenState extends State<DashboardScreen>
       children: [
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.softSurface,
-            foregroundColor: Colors.black,
+            backgroundColor: AppTheme.primaryActionGreen,
+            foregroundColor: Colors.white,
             elevation: 0,
             side: wide ? BorderSide(color: panelBorder) : null,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(wide ? 8 : 4),
+              borderRadius: AppTheme.componentCorners,
             ),
           ),
           onPressed: () => _pickAndUploadAvatar(context),
@@ -1549,13 +1537,13 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.softSurface,
-            foregroundColor: AppTheme.secondaryInk,
+            backgroundColor: AppTheme.dangerButtonBackground,
+            foregroundColor: Colors.white,
             elevation: 0,
-            side: wide ? BorderSide(color: panelBorder) : null,
+
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(wide ? 8 : 4),
+              borderRadius: AppTheme.componentCorners,
             ),
           ),
           onPressed: () async {
@@ -1568,7 +1556,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ? 'Profile picture removed and deleted from S3.'
                         : 'Failed to remove profile picture.',
                   ),
-                  backgroundColor: ok ? AppTheme.ink : Colors.red,
+                  backgroundColor: ok ? Color(0xFF394653) : Colors.red,
                 ),
               );
             }
@@ -1584,7 +1572,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Settings',
+          'Account',
           style: TextStyle(
             fontSize: wide ? 34 : 26,
             fontWeight: FontWeight.w900,
@@ -1630,8 +1618,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       Container(
         padding: EdgeInsets.all(wide ? 24 : 18),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(corner),
+          color: Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: panelBorder),
         ),
         child: LayoutBuilder(
@@ -1673,6 +1661,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           if (!wide)
             TextButton(
               style: TextButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: AppTheme.primaryActionGreen,
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(50, 24),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1683,7 +1673,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.ink,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1695,8 +1685,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       Container(
         padding: EdgeInsets.all(wide ? 24 : 18),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(corner),
+          color: Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: panelBorder),
         ),
         child: Column(
@@ -1732,8 +1722,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                color: Color(0xFF20242B),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(
                   color: wide ? panelBorder : AppTheme.strongBorder,
                 ),
@@ -1799,11 +1789,11 @@ class _DashboardScreenState extends State<DashboardScreen>
               height: wide ? 44 : 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.ink,
+                  backgroundColor: AppTheme.primaryActionGreen,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                    borderRadius: AppTheme.componentCorners,
                   ),
                 ),
                 onPressed: _isSavingSettings
@@ -1844,7 +1834,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                           'Update failed'),
                               ),
                               backgroundColor: ok
-                                  ? AppTheme.ink
+                                  ? Color(0xFF394653)
                                   : Colors.red.shade700,
                             ),
                           );
@@ -1869,49 +1859,31 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
     ];
-    final logout = SizedBox(
-      width: wide ? null : double.infinity,
-      height: wide ? 46 : 48,
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Color(wide ? 0xFFFFEBEB : 0xFFFFE4E6),
-          side: wide ? const BorderSide(color: Color(0xFFFFD2D2)) : null,
-          foregroundColor: const Color(0xFFBE123C),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(wide ? 12 : 4),
-          ),
-        ),
-        onPressed: () async {
-          tenant.clear();
-          inventory.clear();
-          context.read<DepartmentProvider>().clear();
-          await auth.signOut();
-          if (mounted) {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              '/signin',
-              (route) => false,
-            );
-          }
-        },
-        icon: const Icon(Icons.logout_rounded, size: 18),
-        label: const Text(
-          'Log Out All Sessions',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-        ),
-      ),
+    final logout = SignOutCard(
+      onPressed: () async {
+        tenant.clear();
+        inventory.clear();
+        context.read<DepartmentProvider>().clear();
+        await auth.signOut();
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/signin',
+            (route) => false,
+          );
+        }
+      },
     );
     final updateButton = SizedBox(
       width: wide ? null : double.infinity,
       height: 44,
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.ink,
+          backgroundColor: AppTheme.primaryActionGreen,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(wide ? 8 : 4),
+            borderRadius: AppTheme.componentCorners,
           ),
         ),
         onPressed: () => AppUpdateHelper.openStore(context: context),
@@ -1980,15 +1952,15 @@ class _DashboardScreenState extends State<DashboardScreen>
       Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(corner),
+          color: Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: panelBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'CPMS Mobile',
+              'Food Op',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -2008,13 +1980,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           ],
         ),
       ),
-      const SizedBox(height: 36),
-      const Center(
-        child: Text(
-          'Developed by Bigburry Hypersystems',
-          style: TextStyle(fontSize: 11, color: AppTheme.muted),
-        ),
-      ),
+      const SizedBox(height: 16),
+      logout,
     ];
 
     final corporate = <Widget>[
@@ -2040,8 +2007,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       Container(
         padding: EdgeInsets.all(wide ? 20 : 18),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(corner),
+          color: Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: panelBorder),
         ),
         child: Column(
@@ -2052,7 +2019,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: const Row(
@@ -2110,7 +2077,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
@@ -2159,7 +2126,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: AppTheme.softSurface,
-                borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                borderRadius: AppTheme.componentCorners,
                 border: Border.all(color: AppTheme.workspaceBorder),
               ),
               child: Row(
@@ -2224,8 +2191,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       Container(
         padding: EdgeInsets.all(wide ? 20 : 18),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(corner),
+          color: Color(0xFF20242B),
+          borderRadius: AppTheme.componentCorners,
           border: Border.all(color: panelBorder),
         ),
         child: Column(
@@ -2238,12 +2205,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   height: 36,
                   decoration: BoxDecoration(
                     color: AppTheme.softSurface,
-                    borderRadius: BorderRadius.circular(wide ? 8 : 4),
+                    borderRadius: AppTheme.componentCorners,
                   ),
                   child: const Icon(
                     Icons.smartphone_outlined,
                     size: 20,
-                    color: Colors.black,
+                    color: Color(0xFFF3F4F6),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2286,8 +2253,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ],
         ),
       ),
-      SizedBox(height: wide ? 32 : 24),
-
+      const SizedBox(height: 16),
       logout,
       SizedBox(height: wide ? 32 : 24),
 
@@ -2320,31 +2286,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     ];
 
     final page = RefreshIndicator(
-      color: Colors.black,
+      color: Color(0xFFF3F4F6),
       onRefresh: _loadInitialData,
       child: Center(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 1600 : 1100),
+          constraints: const BoxConstraints(maxWidth: AppTheme.pageMaxWidth),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.symmetric(
-              horizontal: wide
-                  ? (MediaQuery.sizeOf(context).width >= 1024 ? 40 : 26)
-                  : horizontalPadding,
+              horizontal: horizontalPadding,
               vertical: wide ? 32 : 24,
             ),
             children: [
-              if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(child: heading),
-                    const SizedBox(width: 20),
-                    logout,
-                  ],
-                )
-              else
-                heading,
+              heading,
               SizedBox(height: wide ? 32 : 20),
               if (wide)
                 Row(
@@ -2379,7 +2333,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
     );
-    return wide ? ColoredBox(color: Colors.white, child: page) : page;
+    return wide ? ColoredBox(color: Color(0xFF20242B), child: page) : page;
   }
 
   // ==========================================
@@ -2394,7 +2348,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       color: Colors.transparent,
       child: InkWell(
         onTap: mod.onTap,
-        borderRadius: BorderRadius.circular(isWide ? 18 : 12),
+        borderRadius: AppTheme.componentCorners,
         splashColor: mod.iconColor.withValues(alpha: 0.12),
         highlightColor: mod.iconColor.withValues(alpha: 0.05),
         child: Padding(
@@ -2417,7 +2371,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     height: isWide ? 76 : 54,
                     decoration: BoxDecoration(
                       color: mod.bgColor,
-                      borderRadius: BorderRadius.circular(isWide ? 18 : 13),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(
                         color: mod.borderColor,
                         width: isWide ? 1.8 : 1.5,
@@ -2502,7 +2456,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             const SizedBox(width: 8),
             InkWell(
               onTap: () => ManageEmergencyContactsModal.show(context),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: AppTheme.componentCorners,
               child: Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: isWide ? 14 : 10,
@@ -2510,7 +2464,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFDCF5E7),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                   border: Border.all(
                     color: AppTheme.workspaceBorder,
                     width: 1.2,
@@ -2549,7 +2503,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppTheme.softSurface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: AppTheme.componentCorners,
               border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Row(
@@ -2642,7 +2596,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             height: isWide ? 48 : 42,
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(isWide ? 14 : 11),
+              borderRadius: AppTheme.componentCorners,
             ),
             child: Icon(icon, color: iconColor, size: isWide ? 24 : 20),
           ),
@@ -2692,12 +2646,12 @@ class _DashboardScreenState extends State<DashboardScreen>
           // Right Circular Call Button (Dark Forest Green)
           InkWell(
             onTap: () => _makePhoneCall(item.phoneNumber),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: AppTheme.componentCorners,
             child: Container(
               width: isWide ? 44 : 38,
               height: isWide ? 44 : 38,
               decoration: const BoxDecoration(
-                color: AppTheme.ink,
+                color: Color(0xFF394653),
                 shape: BoxShape.circle,
               ),
               child: Icon(

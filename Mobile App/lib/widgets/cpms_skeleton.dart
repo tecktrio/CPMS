@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// A local placeholder. Its animation repaints only the masked area.
@@ -61,8 +62,8 @@ class _CpmsSkeletonState extends State<CpmsSkeleton>
               height: widget.height,
               child: const DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                  color: Color(0xFF20242B),
+                  borderRadius: BorderRadius.all(Radius.circular(AppTheme.componentRadius)),
                 ),
               ),
             ),
@@ -74,9 +75,9 @@ class _CpmsSkeletonState extends State<CpmsSkeleton>
               begin: Alignment(x - 1, 0),
               end: Alignment(x + 1, 0),
               colors: const [
-                Color(0xffe2e2e2),
-                Color(0xfff7f7f7),
-                Color(0xffe2e2e2),
+                Color(0xFF343A44),
+                Color(0xFF20242B),
+                Color(0xFF343A44),
               ],
             ).createShader(bounds);
           },
@@ -106,7 +107,7 @@ class SkeletonRows extends StatelessWidget {
                 height: 60,
                 child: Row(
                   children: [
-                    CircleAvatar(radius: 18, backgroundColor: Colors.white),
+                    CircleAvatar(radius: 18, backgroundColor: Color(0xFF20242B)),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -138,8 +139,8 @@ class _Bar extends StatelessWidget {
     width: double.infinity,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(6)),
+        color: Color(0xFF20242B),
+        borderRadius: BorderRadius.all(Radius.circular(AppTheme.componentRadius)),
       ),
     ),
   );

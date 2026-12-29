@@ -15,7 +15,6 @@ import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
 import '../../widgets/cpms_skeleton.dart';
 import '../../widgets/app_footer.dart';
@@ -104,7 +103,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         MediaQuery.of(context).size.width >= OrderSplitView.minimumWidth;
 
     final createRoom = FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: AppTheme.adminStorage),
+      style: FilledButton.styleFrom(backgroundColor: AppTheme.primaryActionGreen, foregroundColor: Colors.white,),
       icon: const Icon(Icons.add_rounded),
       label: const Text('Create store room'),
       onPressed: () async {
@@ -134,7 +133,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
         backgroundColor: kIsWeb
-            ? const Color(0xFF4A154B)
+            ? const Color(0xFF111317)
             : AppTheme.adminCanvas,
         foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -179,24 +178,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                 ],
             ],
           ),
-          CpmsToolbarAction(
-            label: 'Refresh',
-            icon: const Icon(
-              Icons.refresh,
-              color: kIsWeb ? Colors.white : Colors.black,
-              size: 22,
-            ),
-            tooltip: 'Refresh',
-            onPressed: () {
-              inventory.loadStoreRooms();
-              inventory.loadItems();
-            },
-          ),
-          if (!CpmsWebNavActions.usesTopNav(context) && !widget.embedded)
-            const Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: UserProfileAvatar(),
-            ),
+
           const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
@@ -258,8 +240,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                              color: Color(0xFF20242B),
+                              borderRadius: AppTheme.componentCorners,
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
@@ -293,7 +275,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                         style: const TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w900,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                           height: 1.0,
                                         ),
                                       ),
@@ -302,7 +284,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                       height: 32,
                                       decoration: BoxDecoration(
                                         color: AppTheme.adminStorageTint,
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: AppTheme.componentCorners,
                                         border: Border.all(
                                           color: AppTheme.softSurface,
                                         ),
@@ -324,8 +306,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                              color: Color(0xFF20242B),
+                              borderRadius: AppTheme.componentCorners,
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
@@ -359,7 +341,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                         style: const TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w900,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                           height: 1.0,
                                         ),
                                       ),
@@ -368,7 +350,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                       height: 32,
                                       decoration: BoxDecoration(
                                         color: AppTheme.adminStorageTint,
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: AppTheme.componentCorners,
                                         border: Border.all(
                                           color: AppTheme.softSurface,
                                         ),
@@ -390,8 +372,8 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                              color: Color(0xFF20242B),
+                              borderRadius: AppTheme.componentCorners,
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
@@ -425,7 +407,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                         style: const TextStyle(
                                           fontSize: 22,
                                           fontWeight: FontWeight.w900,
-                                          color: Colors.black,
+                                          color: Color(0xFFF3F4F6),
                                           height: 1.0,
                                         ),
                                       ),
@@ -434,7 +416,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                       height: 32,
                                       decoration: BoxDecoration(
                                         color: AppTheme.adminStorageTint,
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: AppTheme.componentCorners,
                                         border: Border.all(
                                           color: AppTheme.softSurface,
                                         ),
@@ -485,7 +467,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                       style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w800,
-                                        color: Colors.black,
+                                        color: Color(0xFFF3F4F6),
                                       ),
                                     ),
                                     const SizedBox(height: 6),
@@ -620,7 +602,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                                 ),
                                 leading: Icon(
                                   Icons.folder_outlined,
-                                  color: const Color(0xFFD8C5DB),
+                                  color: const Color(0xFFCBD0D8),
                                 ),
                                 title: Text(
                                   room.roomName,
@@ -842,7 +824,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
               color: AppTheme.softSurface,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppTheme.componentCorners,
               border: Border.all(color: AppTheme.workspaceBorder),
             ),
             child: Text(
@@ -861,7 +843,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
               color: AppTheme.adminStorageTint,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: AppTheme.componentCorners,
             ),
             child: Text(
               '+$remaining more',
@@ -919,7 +901,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                       height: 32,
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: AppTheme.componentCorners,
                       ),
                       alignment: Alignment.center,
                       child: const Icon(
@@ -976,7 +958,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                         width: 22,
                         height: 22,
                         decoration: const BoxDecoration(
-                          color: AppTheme.ink,
+                          color: Color(0xFF394653),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -1026,7 +1008,7 @@ class _StoreRoomsListScreenState extends State<StoreRoomsListScreen> {
                           color: room.isActive
                               ? AppTheme.softSurface
                               : AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(
                             color: room.isActive
                                 ? AppTheme.workspaceBorder

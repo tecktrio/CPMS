@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,7 +12,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
 class AddTenantUserScreen extends StatefulWidget {
@@ -79,7 +79,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                 ? 'Staff user permissions updated successfully!'
                 : 'Staff user @${selectedUser!.userName} added successfully!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
       Navigator.pop(context);
@@ -102,12 +102,9 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          isEditing ? 'Update Staff Departments' : 'Add Staff Member',
-        ),
+        title: FoodOpLogo(pageLabel: isEditing ? 'Update Staff Departments' : 'Add Staff Member'),
         actions: const [
-          if (!kIsWeb) UserProfileAvatar(),
-          if (!kIsWeb) SizedBox(width: 4),
+
           CpmsWebNavActions(),
         ],
       ),
@@ -125,7 +122,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppTheme.softSurface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Row(
@@ -159,14 +156,14 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: AppTheme.componentCorners,
                         border: Border.all(color: AppTheme.workspaceBorder),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 20,
-                            backgroundColor: AppTheme.ink,
+                            backgroundColor: Color(0xFF394653),
                             child: Text(
                               (widget.existingUser!.fullName.isNotEmpty
                                       ? widget.existingUser!.fullName[0]
@@ -238,7 +235,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(color: AppTheme.workspaceBorder),
                         ),
                         child: Text(
@@ -271,7 +268,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFFBEB),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: AppTheme.componentCorners,
                           ),
                           child: const Text(
                             'No departments configured. Please create a department first.',
@@ -289,7 +286,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                             return Card(
                               margin: const EdgeInsets.only(bottom: 8),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: AppTheme.componentCorners,
                                 side: BorderSide(
                                   color: isChecked
                                       ? AppTheme.ink
@@ -298,7 +295,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                                 ),
                               ),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: AppTheme.componentCorners,
                                 onTap: () {
                                   setState(() {
                                     _selectedDepartmentId = d.departmentId;
@@ -339,8 +336,8 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                                         height: 20,
                                         decoration: BoxDecoration(
                                           color: isChecked
-                                              ? AppTheme.ink
-                                              : Colors.white,
+                                              ? Color(0xFF394653)
+                                              : Color(0xFF20242B),
                                           shape: BoxShape.circle,
                                           border: Border.all(
                                             color: isChecked
@@ -373,7 +370,7 @@ class _AddTenantUserScreenState extends State<AddTenantUserScreen> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),

@@ -291,7 +291,8 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
             );
             final actionButton = FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.ink,
+          foregroundColor: Colors.white,
+                backgroundColor: AppTheme.primaryActionGreen,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 14,
@@ -461,11 +462,7 @@ class _DepartmentWorkspaceViewState extends State<DepartmentWorkspaceView> {
     LayoutBuilder(
       builder: (context, constraints) {
         const gap = 12.0;
-        final columns = constraints.maxWidth >= 720
-            ? 3
-            : constraints.maxWidth >= 500
-            ? 2
-            : 1;
+        final columns = (constraints.maxWidth / 250).floor().clamp(1, 5);
         final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(
           spacing: gap,
@@ -577,32 +574,14 @@ class _WorkspaceModuleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, description) = switch (screen) {
-      DepartmentsListScreen() => (
-        AppTheme.adminPeople,
-        'Assign staff to departments',
-      ),
-      StoreRoomsListScreen() => (
-        AppTheme.adminStorage,
-        'Manage rooms and stock',
-      ),
-      OrderWorkScreen() => (
-        DepartmentWorkspace.productionManager.color,
-        'Plan production and assign supervisors',
-      ),
-      PurchaseOrdersListScreen() => (
-        DepartmentWorkspace.sales.color,
-        'Create and edit purchase orders',
-      ),
-      QcDailyReportsListScreen() => (
-        AppTheme.adminItems,
-        'View daily QC reports',
-      ),
-      RateChartScreen() => (
-        AppTheme.adminItems,
-        'Manage item prices by country',
-      ),
-      _ => (AppTheme.adminItems, 'Maintain the item catalog'),
+    final description = switch (screen) {
+      DepartmentsListScreen() => 'Assign staff to departments',
+      StoreRoomsListScreen() => 'Manage rooms and stock',
+      OrderWorkScreen() => 'Plan production and assign supervisors',
+      PurchaseOrdersListScreen() => 'Create and edit purchase orders',
+      QcDailyReportsListScreen() => 'View daily QC reports',
+      RateChartScreen() => 'Manage item prices by country',
+      _ => 'Maintain the item catalog',
     };
     final theme = Theme.of(context);
     return Card(
@@ -613,8 +592,8 @@ class _WorkspaceModuleTile extends StatelessWidget {
             Navigator.of(context)
                 .push(MaterialPageRoute<void>(builder: (_) => screen)),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 172),
-          padding: const EdgeInsets.all(14),
+          constraints: const BoxConstraints(minHeight: 156),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -622,8 +601,8 @@ class _WorkspaceModuleTile extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 22,
-                    backgroundColor: color,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppTheme.brandGreenBg,
+                    foregroundColor: AppTheme.brandGreen,
                     child: Icon(icon, size: 22),
                   ),
                   const Spacer(),
@@ -634,15 +613,15 @@ class _WorkspaceModuleTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(description, style: theme.textTheme.bodySmall),
+              Text(description, style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.secondaryInk)),
             ],
           ),
         ),
@@ -691,8 +670,8 @@ class _BannerManagementCard extends StatelessWidget {
                   children: [
                     CircleAvatar(
                       radius: 22,
-                      backgroundColor: DepartmentWorkspace.administrator.color,
-                      foregroundColor: Colors.white,
+                      backgroundColor: theme.colorScheme.primaryContainer,
+                      foregroundColor: theme.colorScheme.onPrimaryContainer,
                       child: const Icon(Icons.tv_outlined, size: 22),
                     ),
                     const SizedBox(width: 12),
@@ -723,7 +702,8 @@ class _BannerManagementCard extends StatelessWidget {
                 );
                 final openButton = FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: DepartmentWorkspace.administrator.color,
+                    backgroundColor: AppTheme.primaryActionGreen,
+                    foregroundColor: Colors.white,
                   ),
                   onPressed: () => _openPortal(context),
                   icon: const Icon(Icons.open_in_new_rounded, size: 16),

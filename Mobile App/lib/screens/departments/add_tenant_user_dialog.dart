@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import 'package:cpms_mobile/widgets/cpms_skeleton.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -82,7 +83,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                 ? 'Staff department assignments updated!'
                 : 'User $displayName added to organization departments!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
     } else {
@@ -101,7 +102,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
     final departments = tenant.tenantDepartments;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? 'Edit user' : 'Add user')),
+      appBar: AppBar(title: FoodOpLogo(pageLabel: isEditing ? 'Edit user' : 'Add user')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -120,7 +121,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: AppTheme.ink.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: AppTheme.componentCorners,
                         ),
                         child: Icon(
                           isEditing ? Icons.manage_accounts : Icons.person_add,
@@ -161,14 +162,14 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: AppTheme.componentCorners,
                         border: Border.all(color: AppTheme.workspaceBorder),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 16,
-                            backgroundColor: AppTheme.ink,
+                            backgroundColor: Color(0xFF394653),
                             child: Text(
                               (widget.existingUser!.fullName.isNotEmpty
                                       ? widget.existingUser!.fullName[0]
@@ -267,7 +268,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                               border: Border.all(
                                 color: AppTheme.workspaceBorder,
                               ),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppTheme.componentCorners,
                             ),
                             child: ListView.separated(
                               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -324,8 +325,8 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                                           height: 18,
                                           decoration: BoxDecoration(
                                             color: isChecked
-                                                ? AppTheme.ink
-                                                : Colors.white,
+                                                ? Color(0xFF394653)
+                                                : Color(0xFF20242B),
                                             shape: BoxShape.circle,
                                             border: Border.all(
                                               color: isChecked
@@ -366,7 +367,7 @@ class _AddTenantUserDialogState extends State<AddTenantUserDialog> {
                       const SizedBox(width: 12),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.ink,
+                          backgroundColor: AppTheme.primaryActionGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,

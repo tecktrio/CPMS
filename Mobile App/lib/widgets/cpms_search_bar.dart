@@ -38,8 +38,9 @@ class CpmsSearchBar extends StatelessWidget {
       height: height,
       margin: margin,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF68416B) : AppTheme.softSurface,
-        borderRadius: BorderRadius.circular(AppTheme.inputRadius),
+        color: Colors.transparent,
+        border: Border.all(color: AppTheme.strongBorder),
+        borderRadius: AppTheme.componentCorners,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -71,7 +72,7 @@ class CpmsSearchBar extends StatelessWidget {
                     hintText: hintText,
                     hintStyle: TextStyle(
                       color: dark
-                          ? const Color(0xFFD8C5DB)
+                          ? const Color(0xFFCBD0D8)
                           : AppTheme.secondaryInk,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w400,
@@ -118,7 +119,7 @@ class CpmsSearchBar extends StatelessWidget {
           if (filter != null)
             IconTheme.merge(
               data: IconThemeData(
-                color: dark ? const Color(0xFFD8C5DB) : AppTheme.ink,
+                color: dark ? const Color(0xFFCBD0D8) : AppTheme.ink,
               ),
               child: filter!,
             ),

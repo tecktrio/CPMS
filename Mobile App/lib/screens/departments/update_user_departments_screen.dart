@@ -15,7 +15,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/department_provider.dart';
 import '../../providers/tenant_provider.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/cpms_search_bar.dart';
 
 class UpdateUserDepartmentsScreen extends StatefulWidget {
@@ -118,7 +117,7 @@ class _UpdateUserDepartmentsScreenState
                 ? 'Staff user $displayName department reassigned successfully!'
                 : 'Staff user $displayName added to department successfully!',
           ),
-          backgroundColor: AppTheme.ink,
+          backgroundColor: Color(0xFF394653),
         ),
       );
       if (widget.embedded) {
@@ -158,7 +157,7 @@ class _UpdateUserDepartmentsScreenState
         primary: !widget.embedded,
         automaticallyImplyLeading: !widget.embedded,
         backgroundColor: kIsWeb
-            ? const Color(0xFF4A154B)
+            ? const Color(0xFF111317)
             : AppTheme.adminCanvas,
         foregroundColor: kIsWeb ? Colors.white : AppTheme.adminInk,
         surfaceTintColor: Colors.transparent,
@@ -167,7 +166,7 @@ class _UpdateUserDepartmentsScreenState
         leading: IconButton(
           icon: kIsWeb
               ? const BackButtonIcon()
-              : const Icon(Icons.arrow_back, color: Colors.black, size: 24),
+              : const Icon(Icons.arrow_back, color: Color(0xFFF3F4F6), size: 24),
           onPressed: () {
             if (widget.embedded) {
               widget.onClose?.call(false);
@@ -181,11 +180,7 @@ class _UpdateUserDepartmentsScreenState
           icon: Icons.manage_accounts_outlined,
         ),
         actions: [
-          if (!kIsWeb && !widget.embedded)
-            const Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: UserProfileAvatar(),
-            ),
+
           const CpmsWebNavActions(),
         ],
         bottom: const PreferredSize(
@@ -209,8 +204,8 @@ class _UpdateUserDepartmentsScreenState
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAFAFA),
-                      borderRadius: BorderRadius.circular(16),
+                      color: const Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.softSurface),
                     ),
                     child: Row(
@@ -221,7 +216,7 @@ class _UpdateUserDepartmentsScreenState
                           height: 44,
                           decoration: BoxDecoration(
                             color: AppTheme.workspaceBorder,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: AppTheme.componentCorners,
                           ),
                           alignment: Alignment.center,
                           child: const Icon(
@@ -243,7 +238,7 @@ class _UpdateUserDepartmentsScreenState
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
-                                  color: Colors.black,
+                                  color: Color(0xFFF3F4F6),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -288,14 +283,14 @@ class _UpdateUserDepartmentsScreenState
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: AppTheme.componentCorners,
                         border: Border.all(color: AppTheme.workspaceBorder),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 20,
-                            backgroundColor: AppTheme.ink,
+                            backgroundColor: Color(0xFF394653),
                             child: Text(
                               (widget.existingUser!.fullName.isNotEmpty
                                       ? widget.existingUser!.fullName[0]
@@ -344,7 +339,7 @@ class _UpdateUserDepartmentsScreenState
                             ),
                             decoration: BoxDecoration(
                               color: AppTheme.softSurface,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: AppTheme.componentCorners,
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
@@ -391,7 +386,7 @@ class _UpdateUserDepartmentsScreenState
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.black,
+                                color: Color(0xFFF3F4F6),
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -412,9 +407,9 @@ class _UpdateUserDepartmentsScreenState
                           ),
                           decoration: BoxDecoration(
                             color: _selectedDepartmentId != null
-                                ? AppTheme.ink
+                                ? Color(0xFF394653)
                                 : Colors.black,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: AppTheme.componentCorners,
                           ),
                           child: Text(
                             _selectedDepartmentId != null
@@ -468,7 +463,7 @@ class _UpdateUserDepartmentsScreenState
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: AppTheme.softSurface,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(color: AppTheme.workspaceBorder),
                         ),
                         child: const Text(
@@ -501,8 +496,8 @@ class _UpdateUserDepartmentsScreenState
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? AppTheme.softSurface
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(14),
+                                : Color(0xFF20242B),
+                            borderRadius: AppTheme.componentCorners,
                             border: Border.all(
                               color: isSelected
                                   ? AppTheme.ink
@@ -512,9 +507,9 @@ class _UpdateUserDepartmentsScreenState
                           ),
                           child: Material(
                             color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: AppTheme.componentCorners,
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: AppTheme.componentCorners,
                               onTap: () {
                                 setState(() {
                                   _selectedDepartmentId = dept.departmentId;
@@ -539,7 +534,7 @@ class _UpdateUserDepartmentsScreenState
                                               fontWeight: FontWeight.w800,
                                               color: isSelected
                                                   ? AppTheme.ink
-                                                  : Colors.black,
+                                                  : Color(0xFFF3F4F6),
                                             ),
                                           ),
                                           if (dept.description.isNotEmpty) ...[
@@ -562,8 +557,8 @@ class _UpdateUserDepartmentsScreenState
                                       height: 22,
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? AppTheme.ink
-                                            : Colors.white,
+                                            ? Color(0xFF394653)
+                                            : Color(0xFF20242B),
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: isSelected
@@ -598,10 +593,10 @@ class _UpdateUserDepartmentsScreenState
                     height: 50,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.adminPeople,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed: _canSubmit ? _submit : null,
                       child: _isSubmitting
@@ -637,7 +632,7 @@ class _UpdateUserDepartmentsScreenState
                       child: const Text(
                         'Cancel',
                         style: TextStyle(
-                          color: AppTheme.secondaryInk,
+                          color: Colors.white,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -649,14 +644,7 @@ class _UpdateUserDepartmentsScreenState
 
                   // 8. Footer
                   const Center(
-                    child: Text(
-                      'Developed by Bigburry Hypersystems',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppTheme.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                    child: const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 16),
                 ],

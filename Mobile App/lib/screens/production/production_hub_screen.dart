@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -155,7 +156,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: borderColor),
       ),
       child: Row(
@@ -221,20 +222,12 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     return Scaffold(
       backgroundColor: AppTheme.softSurface,
       appBar: AppBar(
-        backgroundColor: kIsWeb ? const Color(0xFF4A154B) : Colors.white,
+        backgroundColor: kIsWeb ? const Color(0xFF111317) : Color(0xFF181B20),
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
-        title: Text(
-          widget.queue?.title ??
-              (isSupervisor ? 'Production lines' : 'Production Hub'),
-          style: const TextStyle(
-            color: kIsWeb ? Colors.white : AppTheme.ink,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-          ),
-        ),
+        centerTitle: false,
+        title: FoodOpLogo(pageLabel: widget.queue?.title ??
+              (isSupervisor ? 'Production lines' : 'Production Hub')),
         actions: [
           CpmsExportButton(
             title: 'Production Orders',
@@ -286,8 +279,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                   Container(
                     padding: const EdgeInsets.all(32),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14),
+                      color: Color(0xFF20242B),
+                      borderRadius: AppTheme.componentCorners,
                       border: Border.all(color: AppTheme.workspaceBorder),
                     ),
                     child: Column(
@@ -453,8 +446,8 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: Color(0xFF20242B),
+        borderRadius: AppTheme.componentCorners,
         border: Border.all(color: AppTheme.workspaceBorder),
         boxShadow: [
           BoxShadow(
@@ -497,7 +490,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                   .loadPurchaseOrders(),
                             )
                           : null,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: AppTheme.componentCorners,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -505,7 +498,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: _getStatusBg(po.status),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: AppTheme.componentCorners,
                           border: Border.all(
                             color: _getStatusBorder(po.status),
                           ),
@@ -536,13 +529,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     // Export Full Production, QC, Supervisors & Users Report Button
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 8,
                         ),
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         side: const BorderSide(color: AppTheme.workspaceBorder),
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed: () async {
                         final prodProv = context.read<ProductionProvider>();
@@ -594,14 +588,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                       icon: const Icon(
                         Icons.file_download_outlined,
                         size: 14,
-                        color: AppTheme.ink,
+                        color: Colors.white,
                       ),
                       label: const Text(
                         'Export',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.ink,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -610,15 +604,16 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                     if (canManageProd)
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
-                          backgroundColor: Colors.white,
+                          backgroundColor: AppTheme.primaryActionGreen,
                           side: const BorderSide(
                             color: AppTheme.workspaceBorder,
                           ),
-                          shape: const StadiumBorder(),
+                          shape: AppTheme.componentShape,
                         ),
                         onPressed: () =>
                             ProductionStatusDialogs.showStatusChangeModal(
@@ -631,14 +626,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                         icon: const Icon(
                           Icons.sync_alt,
                           size: 14,
-                          color: AppTheme.ink,
+                          color: Colors.white,
                         ),
                         label: const Text(
                           'Status',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.ink,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -727,7 +722,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: daysLeftBg,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: AppTheme.componentCorners,
                             border: Border.all(color: daysLeftBorder),
                           ),
                           child: Text(
@@ -747,7 +742,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
 
                 // Progress Indicator
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: AppTheme.componentCorners,
                   child: LinearProgressIndicator(
                     value: isPacker
                         ? packingProgress
@@ -840,7 +835,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              color: const Color(0xFFFAFAFA),
+              color: const Color(0xFF20242B),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1017,7 +1012,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                       height: 28,
                                       decoration: BoxDecoration(
                                         color: AppTheme.softSurface,
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: AppTheme.componentCorners,
                                         border: Border.all(
                                           color: AppTheme.workspaceBorder,
                                         ),
@@ -1083,7 +1078,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                     ? const Color(0xFFFFFBEB)
                                                     : AppTheme.softSurface,
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color:
                                                       item.completedCartons >=
@@ -1152,9 +1147,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             Container(
                                               height: 30,
                                               decoration: BoxDecoration(
-                                                color: Colors.white,
+                                                color: Color(0xFF20242B),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color: AppTheme.strongBorder,
                                                 ),
@@ -1303,7 +1298,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                     ? AppTheme.softSurface
                                                     : AppTheme.softSurface,
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color:
                                                       item.packedCartons >=
@@ -1365,9 +1360,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             Container(
                                               height: 30,
                                               decoration: BoxDecoration(
-                                                color: Colors.white,
+                                                color: Color(0xFF20242B),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color: AppTheme.strongBorder,
                                                 ),
@@ -1511,7 +1506,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                     ? AppTheme.softSurface
                                                     : const Color(0xFFFFFBEB),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color: item.qcPassed
                                                       ? AppTheme.workspaceBorder
@@ -1568,7 +1563,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                         .loadPurchaseOrders(),
                                                   ),
                                               borderRadius:
-                                                  BorderRadius.circular(6),
+                                                  AppTheme.componentCorners,
                                               child: Container(
                                                 height: 30,
                                                 padding:
@@ -1578,9 +1573,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                 decoration: BoxDecoration(
                                                   color: item.qcPassed
                                                       ? AppTheme.softSurface
-                                                      : AppTheme.ink,
+                                                      : Color(0xFF394653),
                                                   borderRadius:
-                                                      BorderRadius.circular(6),
+                                                      AppTheme.componentCorners,
                                                   border: Border.all(
                                                     color: item.qcPassed
                                                         ? AppTheme.strongBorder
@@ -1645,7 +1640,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                     ? AppTheme.softSurface
                                                     : AppTheme.softSurface,
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color:
                                                       item.shippedCartons >=
@@ -1709,9 +1704,9 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                             Container(
                                               height: 30,
                                               decoration: BoxDecoration(
-                                                color: Colors.white,
+                                                color: Color(0xFF20242B),
                                                 borderRadius:
-                                                    BorderRadius.circular(6),
+                                                    AppTheme.componentCorners,
                                                 border: Border.all(
                                                   color: AppTheme.strongBorder,
                                                 ),
@@ -1975,9 +1970,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                       color:
                                                           AppTheme.softSurface,
                                                       borderRadius:
-                                                          BorderRadius.circular(
-                                                            5,
-                                                          ),
+                                                          AppTheme.componentCorners,
                                                       border: Border.all(
                                                         color: AppTheme
                                                             .workspaceBorder,
@@ -2023,9 +2016,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                         0xFFFFFBEB,
                                                       ),
                                                       borderRadius:
-                                                          BorderRadius.circular(
-                                                            5,
-                                                          ),
+                                                          AppTheme.componentCorners,
                                                       border: Border.all(
                                                         color: const Color(
                                                           0xFFFDE68A,
@@ -2069,9 +2060,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppTheme.softSurface,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
+                                          borderRadius: AppTheme.componentCorners,
                                           border: Border.all(
                                             color: AppTheme.workspaceBorder,
                                           ),
@@ -2182,31 +2171,31 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
                                                         : Icons
                                                               .person_add_alt_1_outlined,
                                                     size: 14,
-                                                    color: AppTheme.ink,
+                                                    color: Colors.white,
                                                   ),
                                                   label: Text(
                                                     label,
                                                     style: const TextStyle(
-                                                      color: AppTheme.ink,
+                                                      color: Colors.white,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       fontSize: 12,
                                                     ),
                                                   ),
                                                   style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
                                                     side: const BorderSide(
                                                       color:
                                                           AppTheme.strongBorder,
                                                     ),
-                                                    backgroundColor:
-                                                        AppTheme.softSurface,
+                                                    backgroundColor: AppTheme.primaryActionGreen,
                                                     padding:
                                                         const EdgeInsets.symmetric(
                                                           horizontal: 10,
                                                           vertical: 8,
                                                         ),
                                                     shape:
-                                                        const StadiumBorder(),
+                                                        AppTheme.componentShape,
                                                   ),
                                                 );
                                               },
@@ -2385,9 +2374,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Produced Cartons',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                border: AppTheme.inputBorder,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
@@ -2401,14 +2388,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.secondaryInk),
+              style: TextStyle(color: Colors.white),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () {
               final val =
@@ -2480,9 +2467,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Packed Cartons',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                border: AppTheme.inputBorder,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
@@ -2496,14 +2481,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.secondaryInk),
+              style: TextStyle(color: Colors.white),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () {
               final val =
@@ -2578,9 +2563,7 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
               autofocus: true,
               decoration: InputDecoration(
                 labelText: 'Shipped Cartons',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                border: AppTheme.inputBorder,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 10,
@@ -2594,14 +2577,14 @@ class _ProductionHubScreenState extends State<ProductionHubScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.secondaryInk),
+              style: TextStyle(color: Colors.white),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.ink,
+              backgroundColor: AppTheme.primaryActionGreen,
               foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
+              shape: AppTheme.componentShape,
             ),
             onPressed: () {
               final val =

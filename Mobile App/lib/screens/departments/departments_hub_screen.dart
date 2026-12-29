@@ -1,3 +1,4 @@
+import 'package:cpms_mobile/widgets/food_op_logo.dart';
 import '../../widgets/cpms_web_nav_actions.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -10,7 +11,6 @@ import 'package:provider/provider.dart';
 import '../../core/constants/permissions.dart';
 import '../../providers/tenant_provider.dart';
 import 'departments_list_screen.dart';
-import '../../widgets/user_profile_avatar.dart';
 import '../../widgets/app_footer.dart';
 
 class DepartmentsHubScreen extends StatelessWidget {
@@ -29,10 +29,9 @@ class DepartmentsHubScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Staff & Roles Hub'),
+        title: FoodOpLogo(pageLabel: 'Staff & Roles Hub'),
         actions: const [
-          if (!kIsWeb) UserProfileAvatar(),
-          if (!kIsWeb) SizedBox(width: 4),
+
           CpmsWebNavActions(),
         ],
       ),
@@ -46,7 +45,7 @@ class DepartmentsHubScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppTheme.softSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppTheme.componentCorners,
                   border: Border.all(color: AppTheme.workspaceBorder),
                 ),
                 child: const Row(
@@ -162,11 +161,11 @@ class DepartmentsHubScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.componentCorners,
         side: const BorderSide(color: AppTheme.workspaceBorder),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppTheme.componentCorners,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -177,7 +176,7 @@ class DepartmentsHubScreen extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppTheme.componentCorners,
                 ),
                 child: Icon(icon, color: color, size: 22),
               ),
@@ -209,7 +208,7 @@ class DepartmentsHubScreen extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: AppTheme.softSurface,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppTheme.componentCorners,
                       ),
                       child: Text(
                         'Requires: $permissionId',

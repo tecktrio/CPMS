@@ -139,7 +139,7 @@ class _SuccessScreenState extends State<SuccessScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF181B20),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -172,7 +172,7 @@ class _SuccessScreenState extends State<SuccessScreen>
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w900,
-                      color: Colors.black,
+                      color: Color(0xFFF3F4F6),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -191,10 +191,10 @@ class _SuccessScreenState extends State<SuccessScreen>
                     height: 52,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.ink,
+                        backgroundColor: AppTheme.primaryActionGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        shape: const StadiumBorder(),
+                        shape: AppTheme.componentShape,
                       ),
                       onPressed:
                           widget.onContinue ??
