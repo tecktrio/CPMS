@@ -49,6 +49,11 @@ Widget buildPlatformSignageEmbed(String url) {
     ui_web.platformViewRegistry.registerViewFactory(viewId, (int id) {
       final iframe = web.HTMLIFrameElement()
         ..src = url
+        // This is a display-only banner. A DOM iframe can otherwise capture
+        // touches intended for Flutter's drawer and modal overlays.
+        ..style.setProperty('pointer-events', 'none')
+        ..style.display = 'block'
+        ..tabIndex = -1
         ..style.border = 'none'
         ..style.width = '100%'
         ..style.height = '100%'
@@ -57,5 +62,5 @@ Widget buildPlatformSignageEmbed(String url) {
       return iframe;
     });
   }
-  return HtmlElementView(viewType: viewId);
+  return IgnorePointer(child: HtmlElementView(viewType: viewId));
 }
