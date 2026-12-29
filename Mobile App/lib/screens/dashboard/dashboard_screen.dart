@@ -550,6 +550,16 @@ class _DashboardScreenState extends State<DashboardScreen>
           );
         },
       ),
+      _DashboardModuleItem(
+        title: 'Manage\nBanner',
+        subtitle: 'Manage dashboard signage in ScreenPilot',
+        icon: Icons.tv_rounded,
+        iconColor: AppTheme.ink,
+        bgColor: AppTheme.softSurface,
+        borderColor: AppTheme.workspaceBorder,
+        isPermitted: isAdmin,
+        onTap: _openBannerManager,
+      ),
     ];
 
     final allowedModules = modules.where((m) => m.isPermitted).toList();
@@ -782,7 +792,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
               SizedBox(height: isWide ? 28 : 16),
 
-              // 2. Apps Launcher Row/Wrap (Responsive: 5 on wide/tablet, 3-4 on mobile)
+              // 2. Apps Launcher Row/Wrap (Responsive: up to 6 on wide screens, 3-4 on mobile)
               if (allowedModules.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -831,9 +841,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final width = constraints.maxWidth;
-                    // On tablet/web, show all 5 modules across the row as in reference image.
-                    // On mobile, clamp columns between 3 and 4.
-                    final count = (width >= 560 || isWide)
+                    // Keep all six admin modules on one row when space allows.
+                    // On mobile, preserve the existing 3-4 columns.
+                    final count = width >= 740 && allowedModules.length > 5
+                        ? 6
+                        : (width >= 560 || isWide)
                         ? 5
                         : (width / 88).floor().clamp(3, 4);
                     final spacing = isWide ? 16.0 : 6.0;
@@ -2347,6 +2359,26 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ==========================================
   Widget _buildBannerAd({required bool isWide}) {
     return SignageEmbedBanner(isWide: isWide);
+  }
+
+  Future<void> _openBannerManager() async {
+    final uri = Uri.https('screenpilot.bigburry.com', '/login');
+    try {
+      final opened = await launchUrl(
+        uri,
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+        webOnlyWindowName: '_self',
+      );
+      if (opened) return;
+    } catch (_) {
+      // Report failure without exposing internal launch errors.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open ScreenPilot. Please try again.')),
+    );
   }
 
   Widget _buildAppModuleItem(_DashboardModuleItem mod, {required bool isWide}) {
