@@ -1,7 +1,8 @@
 import 'package:cpms_mobile/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'auth_browser_edges_stub.dart' if (dart.library.js_interop) 'auth_browser_edges_web.dart';
 
-/// Tracks the active dedicated credit in a desktop account artwork panel.
+/// Suppresses the fixed app-shell credit on authentication screens.
 class AppCreditPlacement {
   static const text = 'Developed by BigBurry Hypersystems';
   static final inlineVisible = ValueNotifier<bool>(false);
@@ -14,6 +15,7 @@ class AppCreditPlacement {
       _owners.remove(owner);
     }
     inlineVisible.value = _owners.isNotEmpty;
+    setAuthBrowserEdges(_owners.isNotEmpty);
   }
 }
 

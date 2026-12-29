@@ -623,6 +623,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                             );
                             return SafeArea(
                               top: !useTopNav,
+                              bottom: !useTopNav,
                               child: activeNavIndex == 2 && workspace != null
                                   ? DepartmentWorkspaceView(
                                       key: ValueKey((

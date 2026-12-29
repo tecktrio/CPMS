@@ -1,0 +1,1 @@
+void setAuthBrowserEdges(bool active) {}

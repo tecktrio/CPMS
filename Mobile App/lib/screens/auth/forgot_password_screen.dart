@@ -167,7 +167,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.workspaceCanvas,
+      backgroundColor: FoodOpAuthLayout.scaffoldBackground(context),
       body: FoodOpAuthLayout(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -232,7 +232,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextFormField(
             controller: _usernameController,
             keyboardType: TextInputType.text,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: FoodOpAuthLayout.inputFontSize(context)),
             decoration: InputDecoration(
               hintText: 'e.g. johndoe',
               prefixIcon: const Icon(Icons.alternate_email, size: 20, color: AppTheme.muted),
@@ -367,7 +367,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextFormField(
             controller: _emailLookupController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: FoodOpAuthLayout.inputFontSize(context)),
             decoration: InputDecoration(
               hintText: 'operator@example.com',
               prefixIcon: const Icon(Icons.email_outlined, size: 20, color: AppTheme.muted),
@@ -460,8 +460,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           backgroundColor: AppTheme.ink.withValues(alpha: 0.15),
                           child: Text(
                             uName.isNotEmpty ? uName[0].toUpperCase() : '?',
-                            style: const TextStyle(
-                              fontSize: 14,
+                            style: TextStyle(
+                              fontSize: FoodOpAuthLayout.inputFontSize(context),
                               fontWeight: FontWeight.w800,
                               color: AppTheme.ink,
                             ),
@@ -474,8 +474,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             children: [
                               Text(
                                 '@$uName',
-                                style: const TextStyle(
-                                  fontSize: 14,
+                                style: TextStyle(
+                                  fontSize: FoodOpAuthLayout.inputFontSize(context),
                                   fontWeight: FontWeight.w800,
                                   color: AppTheme.ink,
                                 ),
@@ -650,7 +650,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextFormField(
             controller: _passwordController,
             obscureText: _obscurePassword,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: FoodOpAuthLayout.inputFontSize(context)),
             decoration: InputDecoration(
               hintText: '••••••••',
               prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.muted),
@@ -692,7 +692,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextFormField(
             controller: _confirmPasswordController,
             obscureText: _obscureConfirmPassword,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: FoodOpAuthLayout.inputFontSize(context)),
             decoration: InputDecoration(
               hintText: '••••••••',
               prefixIcon: const Icon(Icons.lock_outline, size: 20, color: AppTheme.muted),

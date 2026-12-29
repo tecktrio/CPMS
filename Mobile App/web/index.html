@@ -19,10 +19,14 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Food Op · Production Management">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#181B20" media="(max-width: 959px)" id="foodop-mobile-theme">
+  <meta name="theme-color" content="#181B20" media="(min-width: 960px)">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Food Op">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -32,6 +36,22 @@
   <title>Food Op</title>
   <link rel="manifest" href="manifest.json">
   <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #181b20; -webkit-text-size-adjust: 100%; }
+    :root { color-scheme: dark; }
+    /* On mobile auth routes the document itself owns the artwork, so it
+       extends into every safe area exposed by the browser. Flutter renders
+       the controls above this single continuous image. */
+    @media (max-width: 959px) {
+      html[data-foodop-auth] {
+        background-color: #102F21;
+        background-image: linear-gradient(rgba(16, 23, 22, .722), rgba(16, 23, 22, .722)), url('assets/assets/images/foodop/auth-emerald.jpg');
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+      }
+      html[data-foodop-auth] body { background: transparent; }
+    }
+
     #cpms-startup {
       position: fixed;
       inset: 0;

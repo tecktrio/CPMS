@@ -135,7 +135,7 @@ class _SignInScreenState extends State<SignInScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.workspaceCanvas,
+      backgroundColor: FoodOpAuthLayout.scaffoldBackground(context),
       body: FoodOpAuthLayout(
         desktopMessages: const [
           'Welcome back.',
@@ -205,11 +205,11 @@ class _SignInScreenState extends State<SignInScreen> {
                           controller: _usernameController,
                           keyboardType: TextInputType.text,
                           textInputAction: TextInputAction.next,
-                          onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                          onEditingComplete: _passwordFocus.requestFocus,
                           onChanged: _clearError,
                           autocorrect: false,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),
@@ -239,11 +239,11 @@ class _SignInScreenState extends State<SignInScreen> {
                           controller: _passwordController,
                           focusNode: _passwordFocus,
                           textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _handleSignIn(),
+                          onEditingComplete: _handleSignIn,
                           onChanged: _clearError,
                           obscureText: _obscurePassword,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),

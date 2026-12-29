@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/theme/app_theme.dart';
 import 'app_footer.dart';
 
@@ -12,21 +12,36 @@ class FoodOpAuthLayout extends StatelessWidget {
   final List<String> desktopMessages;
   static const double splitWidth = 960;
 
+  static bool usesDocumentArtwork(BuildContext context) => kIsWeb && MediaQuery.sizeOf(context).width < splitWidth;
+
+  static Color scaffoldBackground(BuildContext context) => usesDocumentArtwork(context) ? Colors.transparent : AppTheme.workspaceCanvas;
+
+  static double inputFontSize(BuildContext context) => MediaQuery.sizeOf(context).width < splitWidth ? 16 : 14;
+
   Widget _formPanel(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: math.max(0, constraints.maxHeight - 56)),
-        child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: child)),
+        child: Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: child,
+        )),
       ),
     ),
   );
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    const artwork = RepaintBoundary(child: CustomPaint(painter: _EmeraldTexture(), child: SizedBox.expand()));
+    const artwork = RepaintBoundary(
+      child: ColoredBox(
+        color: Color(0xFF102F21),
+        child: Image(image: AssetImage('assets/images/foodop/auth-emerald.jpg'), fit: BoxFit.cover, filterQuality: FilterQuality.low, excludeFromSemantics: true, gaplessPlayback: true),
+      ),
+    );
     if (constraints.maxWidth >= splitWidth) {
       return Row(children: [
+        const _AuthFooterSuppression(),
         Expanded(flex: 58, child: Stack(fit: StackFit.expand, children: [
           artwork,
           if (desktopMessages.isNotEmpty) ...[
@@ -35,9 +50,7 @@ class FoodOpAuthLayout extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const _InlineAuthCredit(),
-                const SizedBox(height: 10),
-                _RotatingAuthMessage(messages: desktopMessages),
+                RepaintBoundary(child: _RotatingAuthMessage(messages: desktopMessages)),
               ],
             )),
           ],
@@ -46,28 +59,30 @@ class FoodOpAuthLayout extends StatelessWidget {
       ]);
     }
     return Stack(fit: StackFit.expand, children: [
-      artwork,
-      const ColoredBox(color: Color(0xB8101716)),
+      if (!usesDocumentArtwork(context)) ...[
+        artwork,
+        const ColoredBox(color: Color(0xB8101716)),
+      ],
       SafeArea(child: _formPanel(context)),
+      const Positioned(top: 0, left: 0, child: _AuthFooterSuppression()),
     ]);
   });
 }
 
-class _InlineAuthCredit extends StatefulWidget {
-  const _InlineAuthCredit();
+class _AuthFooterSuppression extends StatefulWidget {
+  const _AuthFooterSuppression();
   @override
-  State<_InlineAuthCredit> createState() => _InlineAuthCreditState();
+  State<_AuthFooterSuppression> createState() => _AuthFooterSuppressionState();
 }
 
-class _InlineAuthCreditState extends State<_InlineAuthCredit> {
+class _AuthFooterSuppressionState extends State<_AuthFooterSuppression> {
   @override
   Widget build(BuildContext context) {
     final active = ModalRoute.of(context)?.isCurrent ?? true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) AppCreditPlacement.setInlineVisible(this, active);
     });
-    return const Text(AppCreditPlacement.text,
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: Color(0xFFD0DED3)));
+    return const SizedBox.shrink();
   }
 
   @override
@@ -130,59 +145,4 @@ class _RotatingAuthMessageState extends State<_RotatingAuthMessage> {
       ),
     );
   });
-}
-
-/// A resolution-independent abstract emerald background. The fine contour lines
-/// and seeded grain render like a textured image at every display size.
-class _EmeraldTexture extends CustomPainter {
-  const _EmeraldTexture();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF102F21), Color(0xFF0A2018), Color(0xFF07140F)],
-    ).createShader(rect));
-    canvas.drawRect(rect, Paint()..shader = const RadialGradient(
-      center: Alignment(-0.65, -0.55), radius: 1.15,
-      colors: [Color(0xFF287443), Color(0x22164C2E), Color(0x00071910)],
-      stops: [0, .55, 1],
-    ).createShader(rect));
-    canvas.drawRect(rect, Paint()..shader = const RadialGradient(
-      center: Alignment(0.9, 0.7), radius: .95,
-      colors: [Color(0xFF124B2C), Color(0x00124B2C)],
-    ).createShader(rect));
-    final ribbon = Path()
-      ..moveTo(-w * .4, h * .78)
-      ..cubicTo(w * .12, h * .98, w * .23, h * .08, w * 1.25, h * .18)
-      ..lineTo(w * 1.25, h * .44)
-      ..cubicTo(w * .42, h * .21, w * .32, h * 1.12, -w * .4, h * 1.02)
-      ..close();
-    canvas.drawPath(ribbon, Paint()..shader = LinearGradient(
-      begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [const Color(0xFF287745).withValues(alpha: .38), const Color(0xFF113E28).withValues(alpha: .05)],
-    ).createShader(rect));
-    final lines = Paint()..style = PaintingStyle.stroke..strokeWidth = .7;
-    for (var i = 0; i < 82; i++) {
-      final t = i / 81;
-      final y = h * (-.27 + 1.58 * t);
-      final path = Path()..moveTo(-w * .15, y)
-        ..cubicTo(w * .26, y + h * .28, w * .42, y - h * .47, w * 1.17, y - h * .37);
-      lines.color = Color.lerp(const Color(0xFFBADBC3), const Color(0xFF357D4B), t)!.withValues(alpha: .045 + .045 * math.sin(t * math.pi));
-      canvas.drawPath(path, lines);
-    }
-    final rng = math.Random(71);
-    final light = <Offset>[], dark = <Offset>[];
-    for (var i = 0; i < 11000; i++) {
-      final point = Offset(rng.nextDouble() * w, rng.nextDouble() * h);
-      (i.isEven ? light : dark).add(point);
-    }
-    canvas.drawPoints(ui.PointMode.points, light, Paint()..color = const Color(0x16C6F0D0)..strokeWidth = 1);
-    canvas.drawPoints(ui.PointMode.points, dark, Paint()..color = const Color(0x19020A05)..strokeWidth = 1);
-  }
-
-  @override
-  bool shouldRepaint(covariant _EmeraldTexture oldDelegate) => false;
 }

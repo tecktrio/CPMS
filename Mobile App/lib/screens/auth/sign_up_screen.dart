@@ -105,7 +105,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: AppTheme.workspaceCanvas,
+      backgroundColor: FoodOpAuthLayout.scaffoldBackground(context),
       body: FoodOpAuthLayout(
         child: Form(
                     key: _formKey,
@@ -152,9 +152,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         TextFormField(
                           controller: _nameController,
                           textInputAction: TextInputAction.next,
-                          onFieldSubmitted: (_) => _usernameFocus.requestFocus(),
-                          style: const TextStyle(
-                            fontSize: 14,
+                          onEditingComplete: _usernameFocus.requestFocus,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),
@@ -190,11 +190,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           controller: _usernameController,
                           focusNode: _usernameFocus,
                           textInputAction: TextInputAction.next,
-                          onFieldSubmitted: (_) => _emailFocus.requestFocus(),
+                          onEditingComplete: _emailFocus.requestFocus,
                           keyboardType: TextInputType.text,
                           autocorrect: false,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),
@@ -236,10 +236,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           controller: _emailController,
                           focusNode: _emailFocus,
                           textInputAction: TextInputAction.next,
-                          onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                          onEditingComplete: _passwordFocus.requestFocus,
                           keyboardType: TextInputType.emailAddress,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),
@@ -289,10 +289,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           controller: _passwordController,
                           focusNode: _passwordFocus,
                           textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _handleSignUp(),
+                          onEditingComplete: _handleSignUp,
                           obscureText: _obscurePassword,
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: FoodOpAuthLayout.inputFontSize(context),
                             fontWeight: FontWeight.w600,
                             color: Color(0xFFF3F4F6),
                           ),
