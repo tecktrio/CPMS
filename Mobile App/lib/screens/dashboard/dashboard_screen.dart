@@ -25,6 +25,7 @@ import '../../providers/purchase_order_provider.dart';
 import '../../providers/tenant_provider.dart';
 import '../../providers/emergency_contacts_provider.dart';
 import 'department_alerts_page.dart';
+import 'about_page.dart';
 import 'department_workspace.dart';
 import 'manage_emergency_contacts_modal.dart';
 import 'signage_embed_banner.dart';
@@ -719,6 +720,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         horizontalPadding: horizontalPadding,
         tenant: tenant,
       );
+    }
+
+    if (effectiveNavIndex == 4) {
+      return const AboutPage();
     }
 
     // Default: Modules Operations Tab (Tab 2)

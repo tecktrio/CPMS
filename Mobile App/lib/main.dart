@@ -20,7 +20,6 @@ import 'screens/tenant/tenant_selector_screen.dart';
 import 'utils/app_update_helper.dart';
 import 'widgets/cpms_web_nav_actions.dart';
 import 'widgets/success_screen.dart';
-import 'widgets/app_footer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,12 +91,7 @@ class CpmsMobileApp extends StatelessWidget {
             successfulWrites: client.successfulWrites,
             child: child!,
           );
-          final frame = Column(
-            children: [
-              Expanded(child: overlay),
-              const PinnedAppFooter(),
-            ],
-          );
+          final frame = overlay;
           if (!CpmsWebNavActions.usesTopNav(context)) return frame;
           return Theme(
             data: AppTheme.topNavTheme(Theme.of(context)),

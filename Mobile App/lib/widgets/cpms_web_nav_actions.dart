@@ -44,11 +44,12 @@ class CpmsWebNavActions extends StatelessWidget {
   static bool isCompact(BuildContext context) =>
       MediaQuery.sizeOf(context).width < 800;
 
-  static const labels = {2: 'Home', 1: 'Notifications', 3: 'Account'};
+  static const labels = {2: 'Home', 1: 'Notifications', 3: 'Account', 4: 'About'};
   static const icons = {
     2: Icons.home_outlined,
     1: Icons.notifications_none_outlined,
     3: Icons.account_circle_outlined,
+    4: Icons.info_outline_rounded,
   };
 
   static void navigateTo(BuildContext context, int index) {
