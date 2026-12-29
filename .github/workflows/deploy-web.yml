@@ -1,0 +1,52 @@
+name: Food Op Web CI
+
+on:
+  push:
+    branches: [codex, main]
+    paths:
+      - 'Mobile App/**'
+      - '.github/workflows/deploy-web.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Mobile App/**'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: food-op-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Mobile App
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Build Flutter web release
+        run: flutter build web --release --no-pub --no-wasm-dry-run --base-href / --pwa-strategy=none
+      - name: Verify release files and record commit
+        run: |
+          test -s build/web/index.html
+          test -s build/web/main.dart.js
+          grep -q 'https://api.cpms.bigburry.com' build/web/env.js
+          printf '{"commit":"%s"}\n' "$GITHUB_SHA" > build/web/release.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: food-op-web
+          path: Mobile App/build/web
+          include-hidden-files: true
+          retention-days: 7
