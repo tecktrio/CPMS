@@ -1,4 +1,4 @@
-name: Food Op Web CI
+name: Food Op Web CI/CD
 
 on:
   push:
@@ -6,11 +6,13 @@ on:
     paths:
       - 'Mobile App/**'
       - '.github/workflows/deploy-web.yml'
+      - '.github/scripts/publish_foodop_web.py'
   pull_request:
     branches: [main]
     paths:
       - 'Mobile App/**'
       - '.github/workflows/deploy-web.yml'
+      - '.github/scripts/publish_foodop_web.py'
   workflow_dispatch:
 
 permissions:
@@ -50,3 +52,21 @@ jobs:
           path: Mobile App/build/web
           include-hidden-files: true
           retention-days: 7
+
+  deploy-web:
+    needs: build-web
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: Production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: food-op-web
+          path: food-op-web
+      - name: Publish verified web release over FTPS
+        env:
+          FTPS_USERNAME: ${{ secrets.CPMS_FTPS_USERNAME }}
+          FTPS_PASSWORD: ${{ secrets.CPMS_FTPS_PASSWORD }}
+        run: python3 .github/scripts/publish_foodop_web.py food-op-web
